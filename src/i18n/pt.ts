@@ -2,11 +2,17 @@ const pt = {
   common: {
     loading: "Carregando...",
     comingSoon: "Em breve.",
+    logout: "Sair",
   },
   tabs: {
     today: "Hoje",
     diary: "Diário",
     exercises: "Exercícios",
+  },
+  home: {
+    placeholderNote:
+      "O Dashboard de verdade ainda não foi implementado — esta tela só confirma que o login funcionou.",
+    loggedInAs: "Logado como {{email}}",
   },
   login: {
     title: "Entrar",

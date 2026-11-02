@@ -4,11 +4,17 @@ const en: Dictionary = {
   common: {
     loading: "Loading...",
     comingSoon: "Coming soon.",
+    logout: "Log out",
   },
   tabs: {
     today: "Today",
     diary: "Diary",
     exercises: "Exercises",
+  },
+  home: {
+    placeholderNote:
+      "The real Dashboard isn't built yet — this screen just confirms login worked.",
+    loggedInAs: "Logged in as {{email}}",
   },
   login: {
     title: "Log in",
