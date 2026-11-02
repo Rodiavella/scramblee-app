@@ -8,6 +8,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
+import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
 import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
 import { SetStepsDialog } from "@/components/dashboard/SetStepsDialog";
@@ -16,13 +17,21 @@ import {
   dailyMetricQueryKey,
   useTodayDailyMetric,
 } from "@/hooks/dashboard/useTodayDailyMetric";
+import { useLatestCheckIn } from "@/hooks/dashboard/useLatestCheckIn";
+import { useLatestWeeklyCheckIn } from "@/hooks/dashboard/useLatestWeeklyCheckIn";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
+import { useWeeklyBalance } from "@/hooks/dashboard/useWeeklyBalance";
 import { useWorkoutSessions } from "@/hooks/dashboard/useWorkoutSessions";
 import { useWorkouts } from "@/hooks/dashboard/useWorkouts";
 import { useLocale } from "@/i18n";
 import { calculateWaterGoalMl } from "@/lib/hydration";
-import { dayRange, toDateOnlyString } from "@/lib/date-utils";
+import {
+  daysUntilNextCheckIn,
+  dayRange,
+  MIN_CHECK_IN_INTERVAL_DAYS,
+  toDateOnlyString,
+} from "@/lib/date-utils";
 import { colors } from "@/theme/colors";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 
@@ -44,6 +53,9 @@ export default function TodayScreen() {
   const dailyMetricQuery = useTodayDailyMetric(dateOnly, enabled);
   const workoutSessionsQuery = useWorkoutSessions(enabled);
   const workoutsQuery = useWorkouts(enabled);
+  const latestCheckInQuery = useLatestCheckIn(enabled);
+  const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
+  const weeklyBalanceQuery = useWeeklyBalance(enabled);
 
   const dismissWorkoutsCardMutation = useMutation({
     mutationFn: () => updatePreference({ hideWeeklyWorkoutsCard: true }),
@@ -146,6 +158,42 @@ export default function TodayScreen() {
               hidden={user?.preference?.hideWeeklyWorkoutsCard ?? false}
               onDismiss={() => dismissWorkoutsCardMutation.mutate()}
             />
+            {dayGoal &&
+              (() => {
+                const effectiveTdee =
+                  latestWeeklyCheckInQuery.data?.getUpdatedKcal ??
+                  dayGoal.tdeeAtStart ??
+                  null;
+                return (
+                  <GoalTrendCard
+                    goal={dayGoal.goal}
+                    daysUntilCheckIn={
+                      user?.preference?.checkInWeekday
+                        ? daysUntilNextCheckIn(
+                            latestCheckInQuery.data &&
+                              !latestCheckInQuery.data.onboarding
+                              ? new Date(latestCheckInQuery.data.date)
+                              : null,
+                            user.preference.checkInWeekday,
+                            MIN_CHECK_IN_INTERVAL_DAYS,
+                          )
+                        : null
+                    }
+                    plannedBalance={
+                      effectiveTdee != null
+                        ? dayGoal.calorieGoal - effectiveTdee
+                        : null
+                    }
+                    days={weeklyBalanceQuery.data?.days ?? []}
+                    tdee={effectiveTdee}
+                    basal={user?.basalMetabolicRate ?? null}
+                    updatedAt={latestCheckInQuery.data?.date ?? null}
+                    checkInPaceKgPerWeek={
+                      latestWeeklyCheckInQuery.data?.paceKgPerWeek ?? null
+                    }
+                  />
+                );
+              })()}
           </>
         )}
       </ScrollView>
