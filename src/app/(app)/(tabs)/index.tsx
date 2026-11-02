@@ -1,13 +1,23 @@
+import { useState } from "react";
 import { LogOut } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
-import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
+import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
+import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
+import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
+import { SetStepsDialog } from "@/components/dashboard/SetStepsDialog";
+import {
+  dailyMetricQueryKey,
+  useTodayDailyMetric,
+} from "@/hooks/dashboard/useTodayDailyMetric";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
+import { calculateWaterGoalMl } from "@/lib/hydration";
 import { dayRange, toDateOnlyString } from "@/lib/date-utils";
 import { colors } from "@/theme/colors";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
@@ -16,6 +26,9 @@ export default function TodayScreen() {
   const { user, logout } = useAuth();
   const { t } = useLocale();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const [waterDialogOpen, setWaterDialogOpen] = useState(false);
+  const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
 
   const today = new Date();
   const dateOnly = toDateOnlyString(today);
@@ -24,10 +37,20 @@ export default function TodayScreen() {
 
   const foodLogsQuery = useTodayFoodLogs(from, to, enabled);
   const goalByDateQuery = useTodayGoal(dateOnly, enabled);
+  const dailyMetricQuery = useTodayDailyMetric(dateOnly, enabled);
 
   const dayGoal = goalByDateQuery.data;
   const dayTotals = sumNutrition((foodLogsQuery.data ?? []).map(nutritionFromLog));
   const nutritionLoading = foodLogsQuery.isLoading || goalByDateQuery.isLoading;
+
+  const waterGoalMl =
+    user?.preference != null
+      ? calculateWaterGoalMl(user.weight, user.preference.waterMlPerKg)
+      : null;
+
+  function invalidateDailyMetric() {
+    void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateOnly) });
+  }
 
   return (
     <View className="flex-1 bg-background">
@@ -99,9 +122,33 @@ export default function TodayScreen() {
                 {t("dashboard.nutrition.noGoal")}
               </AppText>
             )}
+            <DayMetricsCard
+              metric={dailyMetricQuery.data}
+              waterGoalMl={waterGoalMl}
+              stepsGoal={user?.preference?.dailyStepsGoal ?? null}
+              onAddWater={() => setWaterDialogOpen(true)}
+              onEditSteps={() => setStepsDialogOpen(true)}
+            />
           </>
         )}
       </ScrollView>
+
+      <AddWaterDialog
+        open={waterDialogOpen}
+        onOpenChange={setWaterDialogOpen}
+        date={dateOnly}
+        onAdded={invalidateDailyMetric}
+      />
+
+      {stepsDialogOpen && (
+        <SetStepsDialog
+          open={stepsDialogOpen}
+          onOpenChange={setStepsDialogOpen}
+          date={dateOnly}
+          currentSteps={dailyMetricQuery.data?.steps ?? null}
+          onSaved={invalidateDailyMetric}
+        />
+      )}
     </View>
   );
 }

@@ -5,6 +5,11 @@ const en: Dictionary = {
     loading: "Loading...",
     comingSoon: "Coming soon.",
     logout: "Log out",
+    cancel: "Cancel",
+    save: "Save",
+    saving: "Saving...",
+    add: "Add",
+    edit: "Edit",
   },
   tabs: {
     today: "Today",
@@ -31,6 +36,28 @@ const en: Dictionary = {
       carbs: "Carbs",
       fat: "Fat",
     },
+    metrics: {
+      waterLabel: "Water",
+      stepsLabel: "Steps",
+    },
+  },
+  addWaterDialog: {
+    title: "Add water",
+    description: "How much water did you just drink?",
+    unit: "mL",
+    genericError: "Couldn't add the water.",
+    cancel: "Cancel",
+    adding: "Adding...",
+    add: "Add",
+  },
+  setStepsDialog: {
+    title: "Log steps",
+    descriptionOtherDay:
+      "How many steps did you take that day? Only count steps that weren't logged as another activity.",
+    description:
+      "How many steps have you taken today? Only count steps that weren't logged as another activity.",
+    unit: "steps",
+    genericError: "Couldn't log the steps.",
   },
   login: {
     title: "Log in",

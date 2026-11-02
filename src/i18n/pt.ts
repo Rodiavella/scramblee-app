@@ -3,6 +3,11 @@ const pt = {
     loading: "Carregando...",
     comingSoon: "Em breve.",
     logout: "Sair",
+    cancel: "Cancelar",
+    save: "Salvar",
+    saving: "Salvando...",
+    add: "Adicionar",
+    edit: "Editar",
   },
   tabs: {
     today: "Hoje",
@@ -29,6 +34,28 @@ const pt = {
       carbs: "Carboidrato",
       fat: "Gordura",
     },
+    metrics: {
+      waterLabel: "Água",
+      stepsLabel: "Passos",
+    },
+  },
+  addWaterDialog: {
+    title: "Adicionar água",
+    description: "Quanto de água você acabou de beber?",
+    unit: "mL",
+    genericError: "Não foi possível adicionar a água.",
+    cancel: "Cancelar",
+    adding: "Adicionando...",
+    add: "Adicionar",
+  },
+  setStepsDialog: {
+    title: "Registrar passos",
+    descriptionOtherDay:
+      "Quantos passos você deu nesse dia? Conte apenas passos que não foram registrados como outra atividade.",
+    description:
+      "Quantos passos você deu hoje no dia? Conte apenas passos que não foram registrados como outra atividade.",
+    unit: "passos",
+    genericError: "Não foi possível registrar os passos.",
   },
   login: {
     title: "Entrar",
