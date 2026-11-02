@@ -38,6 +38,13 @@ const pt = {
       waterLabel: "Água",
       stepsLabel: "Passos",
     },
+    weeklyWorkouts: {
+      title: "Treinos esta semana",
+      ofPlanned: "de {{count}} planejados",
+      empty: "Nenhum treino por aqui ainda. Que tal montar o primeiro?",
+      create: "Criar treino",
+      dismiss: "Não treino",
+    },
   },
   addWaterDialog: {
     title: "Adicionar água",

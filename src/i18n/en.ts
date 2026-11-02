@@ -40,6 +40,13 @@ const en: Dictionary = {
       waterLabel: "Water",
       stepsLabel: "Steps",
     },
+    weeklyWorkouts: {
+      title: "Workouts this week",
+      ofPlanned: "of {{count}} planned",
+      empty: "No workouts here yet. How about building the first one?",
+      create: "Create workout",
+      dismiss: "I don't train",
+    },
   },
   addWaterDialog: {
     title: "Add water",

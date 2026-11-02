@@ -2,7 +2,8 @@ import { useState } from "react";
 import { LogOut } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { updatePreference } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
@@ -10,12 +11,15 @@ import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
 import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
 import { SetStepsDialog } from "@/components/dashboard/SetStepsDialog";
+import { WeeklyWorkoutsCard } from "@/components/dashboard/WeeklyWorkoutsCard";
 import {
   dailyMetricQueryKey,
   useTodayDailyMetric,
 } from "@/hooks/dashboard/useTodayDailyMetric";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
+import { useWorkoutSessions } from "@/hooks/dashboard/useWorkoutSessions";
+import { useWorkouts } from "@/hooks/dashboard/useWorkouts";
 import { useLocale } from "@/i18n";
 import { calculateWaterGoalMl } from "@/lib/hydration";
 import { dayRange, toDateOnlyString } from "@/lib/date-utils";
@@ -38,6 +42,13 @@ export default function TodayScreen() {
   const foodLogsQuery = useTodayFoodLogs(from, to, enabled);
   const goalByDateQuery = useTodayGoal(dateOnly, enabled);
   const dailyMetricQuery = useTodayDailyMetric(dateOnly, enabled);
+  const workoutSessionsQuery = useWorkoutSessions(enabled);
+  const workoutsQuery = useWorkouts(enabled);
+
+  const dismissWorkoutsCardMutation = useMutation({
+    mutationFn: () => updatePreference({ hideWeeklyWorkoutsCard: true }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["me"] }),
+  });
 
   const dayGoal = goalByDateQuery.data;
   const dayTotals = sumNutrition((foodLogsQuery.data ?? []).map(nutritionFromLog));
@@ -128,6 +139,12 @@ export default function TodayScreen() {
               stepsGoal={user?.preference?.dailyStepsGoal ?? null}
               onAddWater={() => setWaterDialogOpen(true)}
               onEditSteps={() => setStepsDialogOpen(true)}
+            />
+            <WeeklyWorkoutsCard
+              sessions={workoutSessionsQuery.data ?? []}
+              planned={workoutsQuery.data?.length ?? null}
+              hidden={user?.preference?.hideWeeklyWorkoutsCard ?? false}
+              onDismiss={() => dismissWorkoutsCardMutation.mutate()}
             />
           </>
         )}
