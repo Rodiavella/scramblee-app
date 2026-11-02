@@ -6,6 +6,9 @@ type BottomSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
+  /** Fires once the native slide-up animation finishes — use it to
+   * autofocus an input without the keyboard racing the animation. */
+  onShow?: () => void;
 };
 
 /**
@@ -16,7 +19,7 @@ type BottomSheetProps = {
  * rather than a gesture-driven library, same "no fake affordances" call as
  * elsewhere — no drag-to-dismiss, just backdrop tap / content scroll.
  */
-export function BottomSheet({ open, onOpenChange, children }: BottomSheetProps) {
+export function BottomSheet({ open, onOpenChange, children, onShow }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -25,6 +28,7 @@ export function BottomSheet({ open, onOpenChange, children }: BottomSheetProps) 
       transparent
       animationType="slide"
       onRequestClose={() => onOpenChange(false)}
+      onShow={onShow}
     >
       <Pressable
         className="flex-1 justify-end bg-black/50"

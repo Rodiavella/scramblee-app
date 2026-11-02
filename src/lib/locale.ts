@@ -70,6 +70,20 @@ const MONTH_SHORT_EN = [
   "Nov",
   "Dec",
 ];
+const MONTH_SHORT_PT = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
 
 /** "15 de outubro" (PT) / "Oct 15" (EN) — the day+month half of the food
  * diary's header date, ported from date-utils.ts's formatDiaryHeaderDate. */
@@ -102,4 +116,47 @@ export function formatDiaryHeaderDate(
   const weekday = formatWeekdayLong(date, locale).replace("-feira", "");
   const capitalized = weekday.charAt(0).toUpperCase() + weekday.slice(1);
   return `${capitalized}, ${dayMonth}`;
+}
+
+/**
+ * Ported from fitmate-frontend's lib/date-utils.ts formatDayDate —
+ * "terça, 28 out" (PT, long weekday minus "-feira" + short month without
+ * the trailing period) / "Tue, Oct 28" (EN, short weekday + short month).
+ */
+export function formatDayDate(date: Date, locale: Locale): string {
+  if (locale === "EN") {
+    return `${formatWeekdayShort(date, locale)}, ${MONTH_SHORT_EN[date.getMonth()]} ${date.getDate()}`;
+  }
+  const weekday = formatWeekdayLong(date, locale).replace("-feira", "");
+  return `${weekday}, ${date.getDate()} ${MONTH_SHORT_PT[date.getMonth()]}`;
+}
+
+/** Ported from fitmate-frontend's lib/date-utils.ts formatDayLabel —
+ * "Hoje"/"Ontem"/"Amanhã" or the full formatDayDate otherwise. */
+export function formatDayLabel(
+  date: Date,
+  locale: Locale,
+  t: (key: TranslationKey) => string,
+): string {
+  const today = new Date();
+  if (isSameDay(date, today)) return t("common.today");
+  if (isSameDay(date, addDays(today, -1))) return t("common.yesterday");
+  if (isSameDay(date, addDays(today, 1))) return t("common.tomorrow");
+  return formatDayDate(date, locale);
+}
+
+/** Ported from fitmate-frontend's lib/date-utils.ts formatRecentDateLabel —
+ * "Hoje"/"Ontem" or a plain numeric date (dd/mm/yyyy PT, mm/dd/yyyy EN). */
+export function formatRecentDateLabel(
+  date: Date,
+  locale: Locale,
+  t: (key: TranslationKey) => string,
+): string {
+  const today = new Date();
+  if (isSameDay(date, today)) return t("common.today");
+  if (isSameDay(date, addDays(today, -1))) return t("common.yesterday");
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+  return locale === "EN" ? `${month}/${day}/${year}` : `${day}/${month}/${year}`;
 }

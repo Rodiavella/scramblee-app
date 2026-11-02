@@ -17,3 +17,7 @@ export function sanitizeDecimalInput(
 export function parseDecimalInput(raw: string): number {
   return Number(raw.replace(",", "."));
 }
+
+export function sanitizeIntegerInput(raw: string): string | null {
+  return /^\d*$/.test(raw) ? raw : null;
+}
