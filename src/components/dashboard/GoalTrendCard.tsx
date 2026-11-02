@@ -94,7 +94,7 @@ export function GoalTrendCard({
   return (
     <Card className="gap-5">
       <View className="flex-row items-start justify-between gap-3">
-        <View className="gap-1">
+        <View className="flex-1 gap-1">
           <AppText variant="caption" color="mutedForeground">
             {t("dashboard.goalTrend.title")}
           </AppText>
@@ -108,6 +108,7 @@ export function GoalTrendCard({
             label={t("dashboard.goalTrend.makeCheckInAction")}
             variant="primary"
             size="sm"
+            className="shrink-0"
             onPress={() => {}}
           />
         ) : (
@@ -134,7 +135,11 @@ export function GoalTrendCard({
       <View className="flex-row gap-4">
         <View className="flex-1 gap-1">
           <View className="flex-row items-center gap-1">
-            <AppText variant="caption" color="mutedForeground">
+            <AppText
+              variant="caption"
+              color="mutedForeground"
+              className="flex-1"
+            >
               {t("dashboard.goalTrend.expenditureLabel")}{" "}
               {t("dashboard.goalTrend.expenditureAbbr")}
             </AppText>
@@ -158,7 +163,11 @@ export function GoalTrendCard({
 
         <View className="flex-1 gap-1">
           <View className="flex-row items-center gap-1">
-            <AppText variant="caption" color="mutedForeground">
+            <AppText
+              variant="caption"
+              color="mutedForeground"
+              className="flex-1"
+            >
               {t("dashboard.goalTrend.basalLabel")}{" "}
               {t("dashboard.goalTrend.basalAbbr")}
             </AppText>
