@@ -134,7 +134,7 @@ export function GoalTrendCard({
 
       <View className="flex-row gap-4">
         <View className="flex-1 gap-1">
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row items-start gap-1">
             <AppText
               variant="caption"
               color="mutedForeground"
@@ -162,7 +162,7 @@ export function GoalTrendCard({
         </View>
 
         <View className="flex-1 gap-1">
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row items-start gap-1">
             <AppText
               variant="caption"
               color="mutedForeground"
