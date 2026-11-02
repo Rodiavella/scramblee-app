@@ -1,45 +1,43 @@
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Dumbbell, House, NotebookPen } from "lucide-react-native";
+import { ChartColumn, Dumbbell, Settings, Utensils } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
-import { Text } from "react-native";
+import { View } from "react-native";
 import { useLocale } from "@/i18n";
 import { colors } from "@/theme/colors";
-import { textStyles } from "@/theme/typography";
 
-const ICON_SIZE = 22;
+const ICON_SIZE = 20;
+const ACTIVE_STROKE_WIDTH = 2;
+const INACTIVE_STROKE_WIDTH = 1.5;
+const ACTIVE_BAR = { width: 32, height: 2 };
 
+/**
+ * Icon-only, matching the web BottomNav ((protected)/layout.tsx) exactly:
+ * same 4 icons/order (ChartColumn, Utensils, Dumbbell, Settings), no text
+ * label (only an accessibility label), active tab in primary color with a
+ * thicker stroke and a small bar above the icon.
+ */
 function tabIcon(Icon: LucideIcon) {
   function TabIcon({ focused }: { focused: boolean }) {
     return (
-      <Icon
-        size={ICON_SIZE}
-        color={focused ? colors.primary : colors.mutedForeground}
-      />
+      <View className="items-center gap-2">
+        <View
+          style={{
+            width: ACTIVE_BAR.width,
+            height: ACTIVE_BAR.height,
+            borderRadius: ACTIVE_BAR.height / 2,
+            backgroundColor: focused ? colors.primary : "transparent",
+          }}
+        />
+        <Icon
+          size={ICON_SIZE}
+          color={focused ? colors.primary : colors.mutedForeground}
+          strokeWidth={focused ? ACTIVE_STROKE_WIDTH : INACTIVE_STROKE_WIDTH}
+        />
+      </View>
     );
   }
   return TabIcon;
-}
-
-function tabLabel(label: string) {
-  function TabLabel({ focused }: { focused: boolean }) {
-    return (
-      <Text
-        style={[
-          textStyles.caption,
-          {
-            color: focused ? colors.foreground : colors.mutedForeground,
-            fontFamily: focused
-              ? textStyles.button.fontFamily
-              : textStyles.caption.fontFamily,
-          },
-        ]}
-      >
-        {label}
-      </Text>
-    );
-  }
-  return TabLabel;
 }
 
 export default function TabsLayout() {
@@ -50,10 +48,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarShowLabel: false,
         tabBarStyle: {
-          height: 60 + insets.bottom,
+          height: 56 + insets.bottom,
           paddingBottom: insets.bottom,
-          paddingTop: 8,
+          paddingTop: 10,
           backgroundColor: colors.background,
           borderTopWidth: 1,
           borderTopColor: colors.card,
@@ -63,22 +62,29 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: tabIcon(House),
-          tabBarLabel: tabLabel(t("tabs.today")),
+          tabBarIcon: tabIcon(ChartColumn),
+          tabBarAccessibilityLabel: t("tabs.today"),
         }}
       />
       <Tabs.Screen
         name="diario"
         options={{
-          tabBarIcon: tabIcon(NotebookPen),
-          tabBarLabel: tabLabel(t("tabs.diary")),
+          tabBarIcon: tabIcon(Utensils),
+          tabBarAccessibilityLabel: t("tabs.diary"),
         }}
       />
       <Tabs.Screen
         name="exercicios"
         options={{
           tabBarIcon: tabIcon(Dumbbell),
-          tabBarLabel: tabLabel(t("tabs.exercises")),
+          tabBarAccessibilityLabel: t("tabs.exercises"),
+        }}
+      />
+      <Tabs.Screen
+        name="configuracoes"
+        options={{
+          tabBarIcon: tabIcon(Settings),
+          tabBarAccessibilityLabel: t("tabs.settings"),
         }}
       />
     </Tabs>

@@ -1,22 +1,17 @@
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { AppText } from "@/components/ui/AppText";
-import { colors, type ColorToken } from "@/theme/colors";
+import { colors } from "@/theme/colors";
 import { formatNumber } from "@/lib/format-number";
+import { MACRO_COLOR_TOKEN, type Macro } from "@/lib/macros";
 
-export type Macro = "protein" | "carbs" | "fat";
+export type { Macro };
 
 const SIZE = 90;
 const STROKE = 2.25;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const START_ROTATION = 90;
-
-const MACRO_COLOR_TOKEN: Record<Macro, ColorToken> = {
-  protein: "macroProtein",
-  carbs: "macroCarbs",
-  fat: "macroFat",
-};
 
 type MacroRingProps = {
   macro: Macro;

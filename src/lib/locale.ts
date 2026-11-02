@@ -1,4 +1,6 @@
 import type { Locale } from "@/types/locale";
+import type { TranslationKey } from "@/i18n/translate";
+import { addDays, isSameDay } from "./date-utils";
 
 /**
  * Hand-rolled weekday name tables instead of `toLocaleDateString` —
@@ -38,4 +40,66 @@ export function formatWeekdayShort(date: Date, locale: Locale): string {
 export function formatWeekdayLong(date: Date, locale: Locale): string {
   const table = locale === "EN" ? WEEKDAY_LONG_EN : WEEKDAY_LONG_PT;
   return table[date.getDay()];
+}
+
+const MONTH_LONG_PT = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+const MONTH_SHORT_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** "15 de outubro" (PT) / "Oct 15" (EN) — the day+month half of the food
+ * diary's header date, ported from date-utils.ts's formatDiaryHeaderDate. */
+function formatDayMonth(date: Date, locale: Locale): string {
+  if (locale === "EN") {
+    return `${MONTH_SHORT_EN[date.getMonth()]} ${date.getDate()}`;
+  }
+  return `${date.getDate()} de ${MONTH_LONG_PT[date.getMonth()]}`;
+}
+
+/**
+ * Ported from fitmate-frontend's lib/date-utils.ts formatDiaryHeaderDate —
+ * "Hoje, 15 de outubro" / "Ontem, 15 de outubro" / "Terça, 15 de outubro".
+ * The web version strips "-feira" off the PT long weekday name for this
+ * specific label ("terça-feira" -> "Terça") — formatWeekdayLong keeps the
+ * suffix because other call sites need the full name, so it's stripped
+ * only here.
+ */
+export function formatDiaryHeaderDate(
+  date: Date,
+  locale: Locale,
+  t: (key: TranslationKey) => string,
+): string {
+  const dayMonth = formatDayMonth(date, locale);
+  const today = new Date();
+  if (isSameDay(date, today)) return `${t("common.today")}, ${dayMonth}`;
+  if (isSameDay(date, addDays(today, -1))) {
+    return `${t("common.yesterday")}, ${dayMonth}`;
+  }
+  const weekday = formatWeekdayLong(date, locale).replace("-feira", "");
+  const capitalized = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+  return `${capitalized}, ${dayMonth}`;
 }

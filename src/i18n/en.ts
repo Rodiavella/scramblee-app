@@ -10,11 +10,18 @@ const en: Dictionary = {
     saving: "Saving...",
     add: "Add",
     edit: "Edit",
+    today: "Today",
+    yesterday: "Yesterday",
   },
   tabs: {
     today: "Today",
     diary: "Diary",
     exercises: "Exercises",
+    settings: "Settings",
+  },
+  day: {
+    previousAria: "Previous day",
+    nextAria: "Next day",
   },
   dashboard: {
     greeting: "Hi, {{name}}",
@@ -90,6 +97,12 @@ const en: Dictionary = {
     adding: "Adding...",
     add: "Add",
   },
+  foodDiary: {
+    consumed: "Consumed",
+    overGoal: "{{amount}} kcal over target",
+    logNow: "Log now",
+    now: "NOW",
+  },
   setStepsDialog: {
     title: "Log steps",
     descriptionOtherDay:
@@ -119,13 +132,13 @@ const en: Dictionary = {
     title: "Create account",
     comingSoon: "Signing up from the app isn't available yet.",
   },
-  diary: {
-    title: "Diary",
-    comingSoon: "The food diary isn't available here yet.",
-  },
   exercises: {
     title: "Exercises",
     comingSoon: "Workouts aren't available here yet.",
+  },
+  settings: {
+    title: "Settings",
+    comingSoon: "Settings aren't available here yet.",
   },
 };
 

@@ -8,11 +8,18 @@ const pt = {
     saving: "Salvando...",
     add: "Adicionar",
     edit: "Editar",
+    today: "Hoje",
+    yesterday: "Ontem",
   },
   tabs: {
     today: "Hoje",
     diary: "Diário",
     exercises: "Exercícios",
+    settings: "Configurações",
+  },
+  day: {
+    previousAria: "Dia anterior",
+    nextAria: "Próximo dia",
   },
   dashboard: {
     greeting: "Olá, {{name}}",
@@ -89,6 +96,12 @@ const pt = {
     adding: "Adicionando...",
     add: "Adicionar",
   },
+  foodDiary: {
+    consumed: "Consumido",
+    overGoal: "{{amount}} kcal acima da meta",
+    logNow: "Registrar agora",
+    now: "AGORA",
+  },
   setStepsDialog: {
     title: "Registrar passos",
     descriptionOtherDay:
@@ -118,13 +131,13 @@ const pt = {
     title: "Criar conta",
     comingSoon: "O cadastro pelo app ainda não está disponível.",
   },
-  diary: {
-    title: "Diário",
-    comingSoon: "O diário alimentar ainda não está disponível aqui.",
-  },
   exercises: {
     title: "Exercícios",
     comingSoon: "Os treinos ainda não estão disponíveis aqui.",
+  },
+  settings: {
+    title: "Configurações",
+    comingSoon: "As configurações ainda não estão disponíveis aqui.",
   },
 };
 

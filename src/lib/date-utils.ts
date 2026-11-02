@@ -73,3 +73,18 @@ export function dayRange(day: Date): { from: string; to: string } {
   const end = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59);
   return { from: toNaiveIsoString(start), to: toNaiveIsoString(end) };
 }
+
+export function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/** The API's naive datetime strings encode the logging user's local digits
+ * as if they were UTC (see PROJECT_CONTEXT.md's naiveDateTime fix) — read
+ * them back with UTC getters, never local ones. */
+export function naiveDateTimeHour(apiDateString: string): number {
+  return new Date(apiDateString).getUTCHours();
+}
