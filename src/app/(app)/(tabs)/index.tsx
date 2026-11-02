@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { LogOut } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updatePreference } from "@/api/users";
-import { useAuth } from "@/auth/AuthContext";
+import { ME_QUERY_KEY, useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
@@ -42,6 +42,7 @@ export default function TodayScreen() {
   const queryClient = useQueryClient();
   const [waterDialogOpen, setWaterDialogOpen] = useState(false);
   const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const today = new Date();
   const dateOnly = toDateOnlyString(today);
@@ -75,6 +76,31 @@ export default function TodayScreen() {
     void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateOnly) });
   }
 
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+      foodLogsQuery.refetch(),
+      goalByDateQuery.refetch(),
+      dailyMetricQuery.refetch(),
+      workoutSessionsQuery.refetch(),
+      workoutsQuery.refetch(),
+      latestCheckInQuery.refetch(),
+      latestWeeklyCheckInQuery.refetch(),
+      weeklyBalanceQuery.refetch(),
+    ]).finally(() => setRefreshing(false));
+  }, [
+    queryClient,
+    foodLogsQuery,
+    goalByDateQuery,
+    dailyMetricQuery,
+    workoutSessionsQuery,
+    workoutsQuery,
+    latestCheckInQuery,
+    latestWeeklyCheckInQuery,
+    weeklyBalanceQuery,
+  ]);
+
   return (
     <View className="flex-1 bg-background">
       <View
@@ -105,6 +131,13 @@ export default function TodayScreen() {
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-4 px-4 pb-6"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.mutedForeground}
+          />
+        }
       >
         {nutritionLoading ? (
           <AppText
