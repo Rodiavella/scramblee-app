@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { router } from "expo-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Droplet, Moon } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,10 +51,10 @@ const MACROS: { key: Macro; indicatorClassName: string }[] = [
  * y-offset tracking per row, RN has no scrollIntoView), and no date
  * picker on tapping the header date (no equivalent of the web's
  * <input type="date"> — would need a native picker library not yet
- * installed). Tapping an hour/item to add or edit a log is a no-op —
- * there's no /food-diary/log screen (search/scan/create food/create
- * recipe) or edit sheet on mobile yet; same "no fake destinations" call
- * already made for GoalTrendCard/WeeklyWorkoutsCard.
+ * installed). Tapping an hour/"+ Adicionar" opens /food-diary/log for
+ * that hour; tapping an already-logged item is still a no-op (editing or
+ * removing a log has no screen on mobile yet — same "no fake
+ * destinations" call already made for GoalTrendCard/WeeklyWorkoutsCard).
  */
 export default function DiaryScreen() {
   const { user } = useAuth();
@@ -108,6 +109,10 @@ export default function DiaryScreen() {
 
   function invalidateWater() {
     void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateOnly) });
+  }
+
+  function openHour(hour: number) {
+    router.push({ pathname: "/food-diary/log", params: { day: dateOnly, hour: String(hour) } });
   }
 
   const macroValues: Record<Macro, { value: number; goal: number }> = {
@@ -253,7 +258,7 @@ export default function DiaryScreen() {
               logs={byHour.get(hour) ?? []}
               isToday={isToday}
               currentHour={today.getHours()}
-              onOpen={() => {}}
+              onOpen={() => openHour(hour)}
               onEditLog={() => {}}
             />
           ))}
@@ -265,7 +270,7 @@ export default function DiaryScreen() {
             logs={byHour.get(hour) ?? []}
             isToday={isToday}
             currentHour={today.getHours()}
-            onOpen={() => {}}
+            onOpen={() => openHour(hour)}
             onEditLog={() => {}}
           />
         ))}

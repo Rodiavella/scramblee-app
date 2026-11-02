@@ -88,3 +88,12 @@ export function isSameDay(a: Date, b: Date): boolean {
 export function naiveDateTimeHour(apiDateString: string): number {
   return new Date(apiDateString).getUTCHours();
 }
+
+export function naiveDateTimeDay(apiDateString: string): Date {
+  const date = new Date(apiDateString);
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+export function dateForHour(day: Date, hour: number): Date {
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0, 0);
+}

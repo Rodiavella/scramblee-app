@@ -19,12 +19,11 @@ type HourRowProps = {
 };
 
 /**
- * Ported from fitmate-frontend's food-diary/page.tsx HourRow. Tapping an
- * empty hour or "+ Adicionar" (onOpen) and tapping a logged item
- * (onEditLog) are both no-ops for now — there's no equivalent of the
- * web's /food-diary/log (search/scan/create) screen or the edit/portion
- * sheet on mobile yet. Documented as a pending gap rather than invented,
- * same "no fake destinations" call made for GoalTrendCard/WeeklyWorkoutsCard.
+ * Ported from fitmate-frontend's food-diary/page.tsx HourRow. onOpen
+ * (tapping an empty hour or "+ Adicionar") navigates to /food-diary/log.
+ * onEditLog (tapping an already-logged item) is still a no-op — there's
+ * no edit/portion sheet for an existing log on mobile yet, same "no fake
+ * destinations" call made for GoalTrendCard/WeeklyWorkoutsCard.
  */
 export function HourRow({
   hour,
