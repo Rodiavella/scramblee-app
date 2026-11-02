@@ -9,10 +9,18 @@ const pt = {
     diary: "Diário",
     exercises: "Exercícios",
   },
-  home: {
-    placeholderNote:
-      "O Dashboard de verdade ainda não foi implementado — esta tela só confirma que o login funcionou.",
-    loggedInAs: "Logado como {{email}}",
+  dashboard: {
+    greeting: "Olá, {{name}}",
+    subtitle: "Essas são as suas informações nutricionais",
+    nutrition: {
+      noGoal: "Nenhuma meta definida para este dia.",
+    },
+    remainingCalories: {
+      title: "Calorias Restantes",
+      goalLabel: "Meta de Calorias",
+      consumedLabel: "Calorias Consumidas",
+      aboveGoal: "{{value}} kcal acima da meta",
+    },
   },
   login: {
     title: "Entrar",

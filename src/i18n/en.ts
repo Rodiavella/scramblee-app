@@ -11,10 +11,18 @@ const en: Dictionary = {
     diary: "Diary",
     exercises: "Exercises",
   },
-  home: {
-    placeholderNote:
-      "The real Dashboard isn't built yet — this screen just confirms login worked.",
-    loggedInAs: "Logged in as {{email}}",
+  dashboard: {
+    greeting: "Hi, {{name}}",
+    subtitle: "These are your nutritional information",
+    nutrition: {
+      noGoal: "No goal set for this day.",
+    },
+    remainingCalories: {
+      title: "Calories Remaining",
+      goalLabel: "Calorie goal",
+      consumedLabel: "Calories consumed",
+      aboveGoal: "{{value}} kcal above goal",
+    },
   },
   login: {
     title: "Log in",
