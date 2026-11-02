@@ -1,0 +1,33 @@
+export type BodyFatMethod =
+  | "BIOIMPEDANCE"
+  | "SKINFOLD_CALIPER"
+  | "DEXA"
+  | "VISUAL_ESTIMATE"
+  | "OTHER";
+
+export type CheckInDecision = "MAINTAIN" | "ADJUST" | "CHANGE_PLAN";
+
+/** Trimmed to the fields the dashboard actually reads (date, onboarding,
+ * paceKgPerWeek, getUpdatedKcal) plus the rest of the base check-in shape
+ * for honesty with what the API really returns. */
+export type CheckIn = {
+  id: string;
+  userId: string;
+  userGoalId: string | null;
+  date: string;
+  weight: number;
+  bodyFatPercent: number | null;
+  bodyFatMethod: BodyFatMethod | null;
+  onboarding: boolean;
+  periodStart: string | null;
+  periodEnd: string | null;
+  paceKgPerWeek: number | null;
+  rhoKcalPerKg: number | null;
+  avgIntakeKcal: number | null;
+  daysConsidered: number | null;
+  getWeekKcal: number | null;
+  getPreviousKcal: number | null;
+  getUpdatedKcal: number | null;
+  calorieGoalRecalculated: number | null;
+  decision: CheckInDecision | null;
+};
