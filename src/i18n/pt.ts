@@ -21,6 +21,14 @@ const pt = {
       consumedLabel: "Calorias Consumidas",
       aboveGoal: "{{value}} kcal acima da meta",
     },
+    macrosCard: {
+      title: "Macros Consumidos",
+    },
+    macros: {
+      protein: "Proteína",
+      carbs: "Carboidrato",
+      fat: "Gordura",
+    },
   },
   login: {
     title: "Entrar",

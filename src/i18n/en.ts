@@ -23,6 +23,14 @@ const en: Dictionary = {
       consumedLabel: "Calories consumed",
       aboveGoal: "{{value}} kcal above goal",
     },
+    macrosCard: {
+      title: "Macros Consumed",
+    },
+    macros: {
+      protein: "Protein",
+      carbs: "Carbs",
+      fat: "Fat",
+    },
   },
   login: {
     title: "Log in",

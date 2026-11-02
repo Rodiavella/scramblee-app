@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
 import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
+import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
@@ -72,6 +73,22 @@ export default function TodayScreen() {
             <RemainingCaloriesCard
               consumed={dayTotals.calories}
               goal={dayGoal?.calorieGoal}
+            />
+            <MacrosRingCard
+              totals={{
+                protein: dayTotals.protein,
+                carbs: dayTotals.carbs,
+                fat: dayTotals.fat,
+              }}
+              goals={
+                dayGoal
+                  ? {
+                      protein: dayGoal.proteinGoal,
+                      carbs: dayGoal.carbGoal,
+                      fat: dayGoal.fatGoal,
+                    }
+                  : null
+              }
             />
             {!dayGoal && (
               <AppText
