@@ -558,7 +558,125 @@ const pt = {
   },
   settings: {
     title: "Configurações",
-    comingSoon: "As configurações ainda não estão disponíveis aqui.",
+    loadError: "Não foi possível carregar suas configurações.",
+    language: {
+      title: "Idioma",
+      description: "Idioma da interface.",
+    },
+    checkin: {
+      title: "Check-in",
+      description: "Com que frequência você quer acompanhar seu progresso.",
+      weekdayLabel: "Dia do check-in de peso",
+      frequencyLabel: "Frequência das medidas corporais",
+      error: "Não foi possível salvar suas preferências.",
+      success: "Preferências salvas.",
+    },
+    hydration: {
+      title: "Hidratação",
+      description: "Quanto de água você quer beber por dia.",
+      label: "Água por kg de peso corporal (mL)",
+      recommendation: "Recomendação da OMS: entre {{min}} e {{max}} mL por kg.",
+      preview: "Pra {{weight}}kg, isso representa {{ml}} mL ({{liters}}) de água por dia.",
+      error: "Não foi possível salvar sua preferência de hidratação.",
+      success: "Preferência salva.",
+    },
+    weeklyFeedback: {
+      title: "Feedback semanal",
+      description: "Um resumo amigável da sua semana, no dia do check-in.",
+      label: "Receber o feedback semanal",
+      hint: "Compara seus registros e seu peso desde o último check-in. Você pode desligar quando quiser.",
+      error: "Não foi possível salvar sua preferência.",
+    },
+    measurementSystem: {
+      title: "Sistema de medidas",
+      description: "Como você prefere ver peso e altura.",
+      metric: "Métrico (kg, cm)",
+      imperial: "Imperial (lb, ft/in)",
+      hint: "Seus dados já cadastrados são mantidos e convertidos automaticamente. Por enquanto, a escolha vale para o cadastro; as demais telas serão adaptadas.",
+      error: "Não foi possível salvar sua preferência.",
+    },
+    stepsGoal: {
+      title: "Meta de passos",
+      description: "Quantos passos você quer dar por dia.",
+      label: "Passos por dia",
+      hint: "Entre 0 e 100.000 passos.",
+      error: "Não foi possível salvar sua meta de passos.",
+      success: "Meta salva.",
+    },
+    bodyFat: {
+      title: "% de gordura corporal",
+      description: "Como calcular seu % de gordura nos check-ins.",
+      formulaLabel: "Fórmula",
+      manual: "Manual",
+      skinfold3Site: "Dobras cutâneas (3 pontos)",
+      skinfold7Site: "Dobras cutâneas (7 pontos)",
+      manualHint: "Você informa o % de gordura diretamente, se souber.",
+      skinfold3SiteHint:
+        "Estimado a partir de 3 dobras cutâneas (Jackson & Pollock). Mais rápido, um pouco menos preciso que o de 7 pontos.",
+      skinfold7SiteHint:
+        "Estimado a partir de 7 dobras cutâneas (Jackson & Pollock). Mais trabalhoso de medir, mas mais preciso.",
+      error: "Não foi possível salvar sua preferência.",
+      success: "Preferência salva.",
+    },
+    expenditure: {
+      title: "Gasto calórico",
+      description: "Como o gasto calórico estimado do dia é calculado.",
+      stepsLabel: "Incluir os passos na estimativa",
+      stepsHint:
+        "Estima as calorias gastas caminhando a partir dos passos registrados. Desative se seu contador já conta caminhadas e corridas que você registra como atividade, ou se preferir não usar essa estimativa.",
+      error: "Não foi possível salvar sua preferência.",
+      success: "Preferência salva.",
+    },
+    deleteAccount: {
+      title: "Excluir conta",
+      description:
+        "Sua conta e todos os seus dados são excluídos imediatamente e de forma definitiva. Não tem como desfazer.",
+      trigger: "Excluir minha conta",
+      reasonTitle: "Vamos sentir sua falta, {{name}}",
+      reasonDescription:
+        "Nos ajude a melhorar, por que você está deixando o Scramblee?",
+      reasonOptions: {
+        notUsing: "Não estou usando o app com frequência",
+        missingFeatures: "Faltam funcionalidades que eu precisava",
+        foundAlternative: "Encontrei um app melhor",
+        tooComplicated: "Achei complicado de usar",
+        privacyConcerns: "Preocupações com privacidade",
+        other: "Outro motivo",
+        preferNotToSay: "Prefiro não informar",
+      },
+      reasonDetailLabel: "Seu feedback é muito importante!",
+      continueAction: "Continuar",
+      dialogTitle: "Sentiremos sua falta",
+      dialogDescription:
+        "Digite sua senha para confirmar a exclusão de sua conta. Seus dados serão excluídos permanentemente.",
+      passwordLabel: "Senha",
+      error: "Não foi possível processar o pedido.",
+      confirm: "Excluir conta",
+      confirming: "Excluindo...",
+    },
+  },
+  measurementFrequency: {
+    EVERY_CHECKIN: {
+      label: "Toda vez que eu fizer check-in",
+      description: "Junto com o peso, todo check-in semanal.",
+    },
+    EVERY_15_DAYS: {
+      label: "A cada 15 dias",
+      description: "Só uma parte dos check-ins semanais.",
+    },
+    MONTHLY: {
+      label: "Uma vez por mês",
+      description: "Mais espaçado, só pra acompanhar a tendência.",
+    },
+    NEVER: {
+      label: "Nunca",
+      description: "Só o peso no check-in, sem medidas.",
+    },
+  },
+  languageSwitcher: {
+    label: "Idioma",
+    pt: "Português",
+    en: "English",
   },
 };
 

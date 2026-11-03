@@ -1,16 +1,14 @@
-import { useState } from "react";
+import { forwardRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
 import { colors } from "@/theme/colors";
 import { textStyles } from "@/theme/typography";
 import type { TextFieldProps } from "./TextField";
 
-export function PasswordField({
-  label,
-  error,
-  style,
-  ...rest
-}: TextFieldProps) {
+export const PasswordField = forwardRef<
+  React.ComponentRef<typeof TextInput>,
+  TextFieldProps
+>(function PasswordField({ label, error, style, ...rest }, ref) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -27,6 +25,7 @@ export function PasswordField({
         ].join(" ")}
       >
         <TextInput
+          ref={ref}
           className="flex-1 py-2.5"
           secureTextEntry={!visible}
           placeholderTextColor={colors.mutedForeground}
@@ -53,4 +52,4 @@ export function PasswordField({
       )}
     </View>
   );
-}
+});

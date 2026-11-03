@@ -553,7 +553,124 @@ const en: Dictionary = {
   },
   settings: {
     title: "Settings",
-    comingSoon: "Settings aren't available here yet.",
+    loadError: "Couldn't load your settings.",
+    language: {
+      title: "Language",
+      description: "Interface language.",
+    },
+    checkin: {
+      title: "Check-in",
+      description: "How often you want to track your progress.",
+      weekdayLabel: "Weigh-in day",
+      frequencyLabel: "Body measurements frequency",
+      error: "Couldn't save your preferences.",
+      success: "Preferences saved.",
+    },
+    hydration: {
+      title: "Hydration",
+      description: "How much water you want to drink per day.",
+      label: "Water per kg of body weight (mL)",
+      recommendation: "WHO recommendation: between {{min}} and {{max}} mL per kg.",
+      preview: "For {{weight}}kg, that's {{ml}} mL ({{liters}}) of water per day.",
+      error: "Couldn't save your hydration preference.",
+      success: "Preference saved.",
+    },
+    weeklyFeedback: {
+      title: "Weekly feedback",
+      description: "A friendly summary of your week, on check-in day.",
+      label: "Receive weekly feedback",
+      hint: "Compares your logs and weight since your last check-in. You can turn it off anytime.",
+      error: "Couldn't save your preference.",
+    },
+    measurementSystem: {
+      title: "Measurement system",
+      description: "How you prefer to see weight and height.",
+      metric: "Metric (kg, cm)",
+      imperial: "Imperial (lb, ft/in)",
+      hint: "Your saved data is kept and converted automatically. For now the choice applies to sign-up; other screens will be adapted.",
+      error: "Couldn't save your preference.",
+    },
+    stepsGoal: {
+      title: "Steps goal",
+      description: "How many steps you want to take per day.",
+      label: "Steps per day",
+      hint: "Between 0 and 100.000 steps.",
+      error: "Couldn't save your steps goal.",
+      success: "Goal saved.",
+    },
+    bodyFat: {
+      title: "Body fat %",
+      description: "How to calculate your body fat % on check-ins.",
+      formulaLabel: "Formula",
+      manual: "Manual",
+      skinfold3Site: "Skinfolds (3-site)",
+      skinfold7Site: "Skinfolds (7-site)",
+      manualHint: "You enter the body fat % directly, if you know it.",
+      skinfold3SiteHint:
+        "Estimated from 3 skinfold sites (Jackson & Pollock). Faster, slightly less accurate than the 7-site one.",
+      skinfold7SiteHint:
+        "Estimated from 7 skinfold sites (Jackson & Pollock). More work to measure, but more accurate.",
+      error: "Couldn't save your preference.",
+      success: "Preference saved.",
+    },
+    expenditure: {
+      title: "Calorie expenditure",
+      description: "How the day's estimated calorie expenditure is calculated.",
+      stepsLabel: "Include steps in the estimate",
+      stepsHint:
+        "Estimates the calories burned walking from your logged steps. Turn it off if your step counter already includes walks and runs you log as an activity, or if you'd rather not use this estimate.",
+      error: "Couldn't save your preference.",
+      success: "Preference saved.",
+    },
+    deleteAccount: {
+      title: "Delete account",
+      description:
+        "Your account and all its data are deleted immediately and permanently. This cannot be undone.",
+      trigger: "Delete my account",
+      reasonTitle: "We'll miss you, {{name}}",
+      reasonDescription: "Help us improve — why are you leaving Scramblee?",
+      reasonOptions: {
+        notUsing: "I'm not using the app much",
+        missingFeatures: "It's missing features I needed",
+        foundAlternative: "I found a better app",
+        tooComplicated: "I found it too complicated to use",
+        privacyConcerns: "Privacy concerns",
+        other: "Other reason",
+        preferNotToSay: "Prefer not to say",
+      },
+      reasonDetailLabel: "Your feedback matters a lot to us!",
+      continueAction: "Continue",
+      dialogTitle: "We'll miss you",
+      dialogDescription:
+        "Enter your password to confirm the deletion of your account. Your data will be permanently deleted.",
+      passwordLabel: "Password",
+      error: "Couldn't process the request.",
+      confirm: "Delete account",
+      confirming: "Deleting...",
+    },
+  },
+  measurementFrequency: {
+    EVERY_CHECKIN: {
+      label: "Every time I check in",
+      description: "Along with weight, on every weekly check-in.",
+    },
+    EVERY_15_DAYS: {
+      label: "Every 15 days",
+      description: "Only some of the weekly check-ins.",
+    },
+    MONTHLY: {
+      label: "Once a month",
+      description: "More spaced out, just to track the trend.",
+    },
+    NEVER: {
+      label: "Never",
+      description: "Just weight at check-in, no measurements.",
+    },
+  },
+  languageSwitcher: {
+    label: "Language",
+    pt: "Português",
+    en: "English",
   },
 };
 

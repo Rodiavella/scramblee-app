@@ -6,9 +6,13 @@ import { textStyles } from "@/theme/typography";
 export type TextFieldProps = TextInputProps & {
   label?: string;
   error?: string;
+  /** Marks the border red without rendering an error line below — for
+   * callers that only need the aria-invalid-style visual cue (matching
+   * the web's `aria-invalid` on a field with no inline message). */
+  invalid?: boolean;
 };
 
-export function TextField({ label, error, style, ...rest }: TextFieldProps) {
+export function TextField({ label, error, invalid, style, ...rest }: TextFieldProps) {
   return (
     <View className="gap-1.5">
       {label && (
@@ -19,7 +23,7 @@ export function TextField({ label, error, style, ...rest }: TextFieldProps) {
       <TextInput
         className={[
           "rounded-md border px-3 py-2.5",
-          error ? "border-destructive" : "border-input",
+          error || invalid ? "border-destructive" : "border-input",
         ].join(" ")}
         placeholderTextColor={colors.mutedForeground}
         style={[textStyles.bodyMd, { color: colors.foreground }, style]}

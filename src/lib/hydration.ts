@@ -1,5 +1,15 @@
+export const WHO_WATER_ML_PER_KG_MIN = 35;
+export const WHO_WATER_ML_PER_KG_MAX = 40;
+
 export function calculateWaterGoalMl(weightKg: number, mlPerKg: number): number {
   return Math.round(weightKg * mlPerKg);
+}
+
+/** Ported from fitmate-frontend's lib/hydration.ts formatLiters — used only
+ * in the Settings hydration preview, deliberately always a period (not the
+ * app's usual comma-decimal), matching the web as-is. */
+export function formatLiters(ml: number): string {
+  return `${(ml / 1000).toFixed(3)}L`;
 }
 
 /**

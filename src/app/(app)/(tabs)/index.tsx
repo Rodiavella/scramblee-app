@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
-import { LogOut } from "lucide-react-native";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updatePreference } from "@/api/users";
@@ -36,7 +35,7 @@ import { colors } from "@/theme/colors";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 
 export default function TodayScreen() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { t } = useLocale();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -103,29 +102,13 @@ export default function TodayScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <View
-        className="flex-row items-start justify-between px-4 pb-2"
-        style={{ paddingTop: insets.top + 12 }}
-      >
-        <View className="gap-1">
-          <AppText variant="headingLg">
-            {t("dashboard.greeting", { name: user?.firstName ?? "" })}
-          </AppText>
-          <AppText variant="bodySm" color="mutedForeground">
-            {t("dashboard.subtitle")}
-          </AppText>
-        </View>
-        {/* Placeholder for the avatar/settings entry point from
-            telas-principais-spec.md §1 — there's no Settings screen yet,
-            so this is a stand-in that at least lets the account log out. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("common.logout")}
-          onPress={() => void logout()}
-          className="rounded-full p-2 active:bg-accent"
-        >
-          <LogOut size={20} color={colors.mutedForeground} />
-        </Pressable>
+      <View className="gap-1 px-4 pb-2" style={{ paddingTop: insets.top + 12 }}>
+        <AppText variant="headingLg">
+          {t("dashboard.greeting", { name: user?.firstName ?? "" })}
+        </AppText>
+        <AppText variant="bodySm" color="mutedForeground">
+          {t("dashboard.subtitle")}
+        </AppText>
       </View>
 
       <ScrollView
