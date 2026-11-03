@@ -30,4 +30,12 @@ export type CheckIn = {
   getUpdatedKcal: number | null;
   calorieGoalRecalculated: number | null;
   decision: CheckInDecision | null;
+  calorieGoalBefore: number | null;
+  calorieGoalAfter: number | null;
+  proteinGoalBefore: number | null;
+  proteinGoalAfter: number | null;
+  carbGoalBefore: number | null;
+  carbGoalAfter: number | null;
+  fatGoalBefore: number | null;
+  fatGoalAfter: number | null;
 };

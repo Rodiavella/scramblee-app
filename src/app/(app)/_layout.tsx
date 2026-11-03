@@ -14,6 +14,8 @@ export default function AppLayout() {
   useEffect(() => {
     if (phase === "profile" && pathname !== "/onboarding") {
       router.replace("/onboarding");
+    } else if (phase === "measurements" && pathname !== "/onboarding/measurements") {
+      router.replace("/onboarding/measurements");
     }
   }, [phase, pathname]);
 

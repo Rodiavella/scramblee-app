@@ -56,6 +56,20 @@ const MONTH_LONG_PT = [
   "novembro",
   "dezembro",
 ];
+const MONTH_LONG_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 const MONTH_SHORT_EN = [
   "Jan",
   "Feb",
@@ -84,6 +98,15 @@ const MONTH_SHORT_PT = [
   "nov",
   "dez",
 ];
+
+/** "15 out" (PT) / "Oct 15" (EN) — short day+month, no weekday, used in the
+ * weekly check-in's header ("Check-in · 15 out"). */
+export function formatShortDayMonth(date: Date, locale: Locale): string {
+  if (locale === "EN") {
+    return `${MONTH_SHORT_EN[date.getMonth()]} ${date.getDate()}`;
+  }
+  return `${date.getDate()} ${MONTH_SHORT_PT[date.getMonth()]}`;
+}
 
 /** "15 de outubro" (PT) / "Oct 15" (EN) — the day+month half of the food
  * diary's header date, ported from date-utils.ts's formatDiaryHeaderDate. */
@@ -129,6 +152,17 @@ export function formatDayDate(date: Date, locale: Locale): string {
   }
   const weekday = formatWeekdayLong(date, locale).replace("-feira", "");
   return `${weekday}, ${date.getDate()} ${MONTH_SHORT_PT[date.getMonth()]}`;
+}
+
+/** Ported from fitmate-frontend's lib/date-utils.ts formatFullDayDate —
+ * "quinta, 15 de outubro" (PT) / "Thursday, October 15" (EN). Used by the
+ * weekly check-in and post-onboarding measurements flows. */
+export function formatFullDayDate(date: Date, locale: Locale): string {
+  if (locale === "EN") {
+    return `${formatWeekdayLong(date, locale)}, ${MONTH_LONG_EN[date.getMonth()]} ${date.getDate()}`;
+  }
+  const weekday = formatWeekdayLong(date, locale).replace("-feira", "");
+  return `${weekday}, ${date.getDate()} de ${MONTH_LONG_PT[date.getMonth()]}`;
 }
 
 /** Ported from fitmate-frontend's lib/date-utils.ts formatDayLabel —

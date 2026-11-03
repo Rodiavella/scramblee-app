@@ -276,7 +276,7 @@ export default function OnboardingScreen() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ["active-goal"] });
-      router.replace("/");
+      router.replace("/onboarding/measurements");
     },
   });
 

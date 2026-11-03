@@ -1,4 +1,5 @@
 import { CircleAlert } from "lucide-react-native";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
@@ -18,12 +19,12 @@ import type { Goal } from "@/types/goal";
 import type { WeeklyBalanceDay } from "@/types/weeklyBalance";
 
 /**
- * Ported from fitmate-frontend's goal-trend-card.tsx. Two deliberate gaps
- * vs. the web version, both already flagged in the plan (decision D / "no
- * fake destinations"): tapping a day's bar does nothing (the web opens the
- * food diary for that day — there's no diary screen with a selected-day
- * concept here yet), and "Fazer check-in" is a no-op (there's no /check-in
- * screen on mobile yet).
+ * Ported from fitmate-frontend's goal-trend-card.tsx. One remaining
+ * deliberate gap vs. the web version (decision D / "no fake
+ * destinations"): tapping a day's bar does nothing — the web opens the
+ * food diary for that day, but there's no diary screen with a
+ * selected-day concept here yet. "Fazer check-in" now navigates to
+ * /check-in (was a no-op before that screen existed).
  */
 
 const WEEKLY_RATE_SCALE_MAX = weeklyChangeKg(DELTA_RANGE.max);
@@ -109,7 +110,7 @@ export function GoalTrendCard({
             variant="primary"
             size="sm"
             className="shrink-0"
-            onPress={() => {}}
+            onPress={() => router.push("/check-in")}
           />
         ) : (
           daysUntilCheckIn != null && (
