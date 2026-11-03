@@ -18,6 +18,30 @@ Depois de rodar, aponte a câmera do iPhone pro QR code que aparece no terminal 
 
 A URL da API vem de `EXPO_PUBLIC_API_URL` (`.env`/`.env.example`) — por padrão aponta pra produção (`https://api.scramblee.app`).
 
+## Android: contador de passos precisa de um build de desenvolvimento
+
+O Expo Go **não** serve pra testar o contador de passos no Android — ele usa
+um módulo nativo local (`modules/steps-history/`, veja mais abaixo) que só
+existe num build de verdade. No iPhone/Expo Go isso não é um problema (a
+leitura de passos lá usa só o `expo-sensors`, sem módulo nativo nenhum).
+
+```bash
+npx eas login          # uma vez só, mesma conta Expo do login acima
+npx eas build:configure  # só na primeira vez, se ainda não tiver um projectId em app.json
+npx eas build --profile development --platform android
+```
+
+Isso gera um `.apk` (perfil `development` em `eas.json`) — baixe e instale
+no aparelho ou emulador Android (precisa ser uma imagem **com Google Play**
+completo, não só "Google APIs", senão a Recording API usada pro histórico
+de passos não funciona). Depois de instalado, roda `pnpm start` normalmente
+e abre pelo app instalado (não pelo Expo Go) — ele já vem com o cliente de
+desenvolvimento (`expo-dev-client`) pra conectar no Metro.
+
+Só precisa gerar um `.apk` novo quando o código **nativo** mudar (ex.:
+editar algo em `modules/steps-history/android/`) — mudança de JS/TS
+continua com Fast Refresh normal, sem precisar rebuildar.
+
 ## Estrutura
 
 - `src/app/` — rotas (Expo Router), grupos `(auth)` e `(app)`.
@@ -27,3 +51,5 @@ A URL da API vem de `EXPO_PUBLIC_API_URL` (`.env`/`.env.example`) — por padrã
 - `src/theme/` — tokens de design (cores, tipografia, espaçamento), espelhando `design-system.md` do monorepo.
 - `src/i18n/` — dicionários PT/EN e o helper `t()`.
 - `src/lib/` — funções puras portadas do `fitmate-frontend` (datas, formatação, etc).
+- `src/steps/` — contador de passos automático (`StepsProvider`/`useSteps()`, wrapper `pedometer.ts`).
+- `modules/steps-history/` — módulo nativo local (Android-only) usado só pelo `pedometer.ts`, pra ler histórico de passos via Play Services (ver seção acima).

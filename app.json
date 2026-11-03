@@ -10,7 +10,7 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "NSMotionUsageDescription": "Usamos o sensor de movimento do seu iPhone para contar seus passos automaticamente e mostrar seu progresso no Scramblee."
+        "NSMotionUsageDescription": "Usamos o sensor de movimento do seu celular para contar seus passos automaticamente e mostrar seu progresso no Scramblee."
       }
     },
     "android": {
@@ -28,6 +28,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-dev-client",
       [
         "expo-splash-screen",
         {
