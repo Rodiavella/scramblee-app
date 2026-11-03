@@ -10,7 +10,6 @@ import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
 import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
 import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
-import { SetStepsDialog } from "@/components/dashboard/SetStepsDialog";
 import { WeeklyWorkoutsCard } from "@/components/dashboard/WeeklyWorkoutsCard";
 import {
   dailyMetricQueryKey,
@@ -40,7 +39,6 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [waterDialogOpen, setWaterDialogOpen] = useState(false);
-  const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const today = new Date();
@@ -166,7 +164,6 @@ export default function TodayScreen() {
               waterGoalMl={waterGoalMl}
               stepsGoal={user?.preference?.dailyStepsGoal ?? null}
               onAddWater={() => setWaterDialogOpen(true)}
-              onEditSteps={() => setStepsDialogOpen(true)}
             />
             <WeeklyWorkoutsCard
               sessions={workoutSessionsQuery.data ?? []}
@@ -220,16 +217,6 @@ export default function TodayScreen() {
         date={dateOnly}
         onAdded={invalidateDailyMetric}
       />
-
-      {stepsDialogOpen && (
-        <SetStepsDialog
-          open={stepsDialogOpen}
-          onOpenChange={setStepsDialogOpen}
-          date={dateOnly}
-          currentSteps={dailyMetricQuery.data?.steps ?? null}
-          onSaved={invalidateDailyMetric}
-        />
-      )}
     </View>
   );
 }

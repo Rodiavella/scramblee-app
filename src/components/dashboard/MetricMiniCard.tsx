@@ -20,9 +20,9 @@ type MetricMiniCardProps = {
   goal: number | null;
   unit: string;
   indicatorColor: ColorToken;
-  actionLabel: string;
-  onAction: () => void;
-  isEditing: boolean;
+  actionLabel?: string;
+  onAction?: () => void;
+  isEditing?: boolean;
   formatValue?: (value: number) => string;
   progressKey: string;
 };
@@ -99,13 +99,15 @@ export function MetricMiniCard({
         />
       </View>
 
-      <Button
-        label={actionLabel}
-        variant="secondary"
-        onPress={onAction}
-        icon={<ActionIcon size={16} color={colors.foreground} />}
-        className="w-full"
-      />
+      {actionLabel && onAction && (
+        <Button
+          label={actionLabel}
+          variant="secondary"
+          onPress={onAction}
+          icon={<ActionIcon size={16} color={colors.foreground} />}
+          className="w-full"
+        />
+      )}
     </Card>
   );
 }

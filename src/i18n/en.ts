@@ -123,6 +123,16 @@ const en: Dictionary = {
     permissionButton: "Allow camera",
     hint: "Point the camera at the barcode",
   },
+  steps: {
+    checking: "Loading steps...",
+    permissionTitle: "Count your steps automatically",
+    permissionDescription: "We use your phone's motion sensor to count your steps automatically and show your progress in Scramblee.",
+    permissionButton: "Allow",
+    deniedTitle: "Motion permission turned off",
+    deniedDescription: "To count your steps automatically, enable Motion & Fitness access in your system settings.",
+    openSettingsButton: "Open Settings",
+    unavailable: "This device doesn't have a steps sensor available.",
+  },
   foodLog: {
     searchPlaceholder: "Search food or recipe",
     recent: "Recent",

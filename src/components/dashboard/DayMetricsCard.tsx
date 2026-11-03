@@ -1,7 +1,11 @@
 import { View } from "react-native";
 import type { DailyMetric } from "@/types/dailyMetric";
+import { Card } from "@/components/ui/Card";
+import { AppText } from "@/components/ui/AppText";
+import { StepsPermissionNotice } from "./StepsPermissionNotice";
 import { useLocale } from "@/i18n";
 import { formatLitersValue } from "@/lib/hydration";
+import { useSteps } from "@/steps/StepsProvider";
 import { MetricMiniCard } from "./MetricMiniCard";
 
 type DayMetricsCardProps = {
@@ -9,18 +13,11 @@ type DayMetricsCardProps = {
   waterGoalMl: number | null;
   stepsGoal: number | null;
   onAddWater: () => void;
-  onEditSteps: () => void;
 };
 
-export function DayMetricsCard({
-  metric,
-  waterGoalMl,
-  stepsGoal,
-  onAddWater,
-  onEditSteps,
-}: DayMetricsCardProps) {
+export function DayMetricsCard({ metric, waterGoalMl, stepsGoal, onAddWater }: DayMetricsCardProps) {
   const { t } = useLocale();
-  const hasSteps = metric?.steps != null;
+  const steps = useSteps();
 
   return (
     <View className="flex-row gap-4">
@@ -36,17 +33,23 @@ export function DayMetricsCard({
         formatValue={formatLitersValue}
         progressKey="dashboard.metric.water"
       />
-      <MetricMiniCard
-        title={t("dashboard.metrics.stepsLabel")}
-        value={metric?.steps ?? 0}
-        goal={stepsGoal}
-        unit=""
-        indicatorColor="steps"
-        actionLabel={hasSteps ? t("common.edit") : t("common.add")}
-        onAction={onEditSteps}
-        isEditing={hasSteps}
-        progressKey="dashboard.metric.steps"
-      />
+      {steps.status === "granted" ? (
+        <MetricMiniCard
+          title={t("dashboard.metrics.stepsLabel")}
+          value={steps.todaySteps ?? 0}
+          goal={stepsGoal}
+          unit=""
+          indicatorColor="steps"
+          progressKey="dashboard.metric.steps"
+        />
+      ) : steps.status !== "disabled" ? (
+        <Card className="flex-1 gap-3">
+          <AppText variant="caption" color="mutedForeground">
+            {t("dashboard.metrics.stepsLabel")}
+          </AppText>
+          <StepsPermissionNotice status={steps.status} onRequestPermission={steps.requestPermission} />
+        </Card>
+      ) : null}
     </View>
   );
 }

@@ -122,6 +122,16 @@ const pt = {
     permissionButton: "Permitir câmera",
     hint: "Aponte a câmera para o código de barras",
   },
+  steps: {
+    checking: "Carregando passos...",
+    permissionTitle: "Contar seus passos automaticamente",
+    permissionDescription: "Usamos o sensor de movimento do seu celular para contar seus passos automaticamente e mostrar seu progresso no Scramblee.",
+    permissionButton: "Permitir",
+    deniedTitle: "Permissão de movimento desativada",
+    deniedDescription: "Para contar seus passos automaticamente, ative o acesso a Movimento e Fitness nas configurações do sistema.",
+    openSettingsButton: "Abrir Ajustes",
+    unavailable: "Este aparelho não tem um sensor de passos disponível.",
+  },
   foodLog: {
     searchPlaceholder: "Buscar alimento ou receita",
     recent: "Recentes",

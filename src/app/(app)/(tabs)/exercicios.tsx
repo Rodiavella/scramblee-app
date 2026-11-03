@@ -21,7 +21,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { RegisterActivityModal } from "@/components/activities/RegisterActivityModal";
-import { StepsBottomSheet } from "@/components/activities/StepsBottomSheet";
+import { StepsPermissionNotice } from "@/components/dashboard/StepsPermissionNotice";
 import { ApiError } from "@/api/client";
 import { deleteActivity, getActivities } from "@/api/activities";
 import { getDailyMetricByDate } from "@/api/dailyMetrics";
@@ -32,6 +32,7 @@ import {
   getWorkoutSessions,
 } from "@/api/workoutSessions";
 import { deleteWorkout, getWorkouts } from "@/api/workouts";
+import { useSteps } from "@/steps/StepsProvider";
 import { useLocale } from "@/i18n";
 import { addDays, isSameDay, toDateOnlyString } from "@/lib/date-utils";
 import { formatDayLabel, formatDiaryHeaderDate } from "@/lib/locale";
@@ -60,7 +61,6 @@ export default function ActivitiesHubScreen() {
 
   const [day, setDay] = useState(() => new Date());
   const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
-  const [stepsSheetOpen, setStepsSheetOpen] = useState(false);
   const [concurrencySheetOpen, setConcurrencySheetOpen] = useState(false);
   const [pendingWorkoutId, setPendingWorkoutId] = useState<string | undefined>();
   const [startError, setStartError] = useState<string | null>(null);
@@ -102,7 +102,8 @@ export default function ActivitiesHubScreen() {
     queryKey: dailyMetricQueryKey,
     queryFn: () => getDailyMetricByDate(dateOnly),
   });
-  const daySteps = dailyMetricQuery.data?.steps ?? 0;
+  const steps = useSteps();
+  const daySteps = isToday ? steps.todaySteps ?? 0 : dailyMetricQuery.data?.steps ?? 0;
   const stepsGoal = user?.preference?.dailyStepsGoal ?? 0;
   const stepsTrackingEnabled = stepsGoal > 0;
 
@@ -213,25 +214,22 @@ export default function ActivitiesHubScreen() {
 
         {stepsTrackingEnabled && (
           <Card className="gap-2">
-            <View className="flex-row items-center justify-between gap-3">
-              <AppText variant="caption" color="mutedForeground">
-                {t("activities.hub.stepsLabel")}
-              </AppText>
-              <Pressable
-                onPress={() => setStepsSheetOpen(true)}
-                className="flex-row items-center gap-1"
-              >
-                <Pencil size={14} color={colors.foreground} />
-                <AppText variant="label">{t("activities.hub.stepsRegister")}</AppText>
-              </Pressable>
-            </View>
-            <View className="flex-row items-baseline gap-1">
-              <AppText variant="numberLg">{daySteps.toLocaleString()}</AppText>
-              <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                / {stepsGoal.toLocaleString()}
-              </AppText>
-            </View>
-            <ProgressBar value={daySteps} goal={stepsGoal} indicatorClassName="bg-steps" />
+            <AppText variant="caption" color="mutedForeground">
+              {t("activities.hub.stepsLabel")}
+            </AppText>
+            {isToday && steps.status !== "granted" && steps.status !== "disabled" ? (
+              <StepsPermissionNotice status={steps.status} onRequestPermission={steps.requestPermission} />
+            ) : (
+              <>
+                <View className="flex-row items-baseline gap-1">
+                  <AppText variant="numberLg">{daySteps.toLocaleString()}</AppText>
+                  <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                    / {stepsGoal.toLocaleString()}
+                  </AppText>
+                </View>
+                <ProgressBar value={daySteps} goal={stepsGoal} indicatorClassName="bg-steps" />
+              </>
+            )}
           </Card>
         )}
 
@@ -395,15 +393,6 @@ export default function ActivitiesHubScreen() {
           )}
         </Card>
       </ScrollView>
-
-      {stepsSheetOpen && (
-        <StepsBottomSheet
-          day={day}
-          onOpenChange={setStepsSheetOpen}
-          currentSteps={dailyMetricQuery.data?.steps ?? null}
-          onSaved={() => void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey })}
-        />
-      )}
 
       <RegisterActivityModal
         open={registerSheetOpen}
