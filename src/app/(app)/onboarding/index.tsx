@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
 import { IntensitySlider } from "@/components/ui/IntensitySlider";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { TextField } from "@/components/ui/TextField";
@@ -37,6 +38,7 @@ import {
 } from "@/lib/schemas/goal";
 import { calculateWaterGoalMl, formatLitersValue, WHO_WATER_ML_PER_KG_MIN } from "@/lib/hydration";
 import { DAY_OF_WEEK_OPTIONS } from "@/lib/workout-constants";
+import { useSteps } from "@/steps/StepsProvider";
 import { colors } from "@/theme/colors";
 import type { Goal } from "@/types/goal";
 import type { ActivityLevel, MeasurementFrequency, Sex, Weekday } from "@/types/user";
@@ -135,6 +137,7 @@ export default function OnboardingScreen() {
   const user = auth.user;
   const { t } = useLocale();
   const queryClient = useQueryClient();
+  const steps = useSteps();
 
   const [stepIndex, setStepIndex] = useState(() =>
     initialIndexFromCheckpoint(user?.preference?.onboardingStep),
@@ -619,6 +622,15 @@ export default function OnboardingScreen() {
           </AppText>
           <Stepper value={stepsGoal} onChange={setStepsGoal} min={0} max={30000} step={500} />
         </View>
+
+        {stepsGoal > 0 && steps.status === "undetermined" && (
+          <View className="gap-2 rounded-md bg-card p-3">
+            <AppText variant="bodySm" color="mutedForeground">
+              {t("steps.permissionDescription")}
+            </AppText>
+            <Button label={t("steps.allowButton")} variant="secondary" onPress={steps.requestPermission} />
+          </View>
+        )}
       </OnboardingStep>
     );
   }

@@ -128,6 +128,7 @@ const en: Dictionary = {
     permissionTitle: "Count your steps automatically",
     permissionDescription: "We use your phone's motion sensor to count your steps automatically and show your progress in Scramblee.",
     permissionButton: "Allow",
+    allowButton: "Allow access",
     deniedTitle: "Motion permission turned off",
     deniedDescription: "To count your steps automatically, enable Motion & Fitness access in your system settings.",
     openSettingsButton: "Open Settings",

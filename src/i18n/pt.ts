@@ -127,6 +127,7 @@ const pt = {
     permissionTitle: "Contar seus passos automaticamente",
     permissionDescription: "Usamos o sensor de movimento do seu celular para contar seus passos automaticamente e mostrar seu progresso no Scramblee.",
     permissionButton: "Permitir",
+    allowButton: "Permitir acesso",
     deniedTitle: "Permissão de movimento desativada",
     deniedDescription: "Para contar seus passos automaticamente, ative o acesso a Movimento e Fitness nas configurações do sistema.",
     openSettingsButton: "Abrir Ajustes",
