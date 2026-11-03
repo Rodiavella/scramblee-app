@@ -79,7 +79,6 @@ export default function FoodLogScreen() {
   const [createFoodPrefillKey, setCreateFoodPrefillKey] = useState(0);
   const [addedCount, setAddedCount] = useState(0);
   const [toast, setToast] = useState<{ message: string; logId: string } | null>(null);
-  const [notFoundBarcode, setNotFoundBarcode] = useState(false);
   const [ingredientMode, setIngredientMode] = useState(false);
   const [ingredients, setIngredients] = useState<PendingIngredient[]>([]);
 
@@ -104,12 +103,11 @@ export default function FoodLogScreen() {
 
   const barcodeMutation = useMutation({
     mutationFn: getFoodByBarcode,
-    onSuccess: (food) => {
+    onSuccess: (food, code) => {
       if (food) {
-        setNotFoundBarcode(false);
         setSelectedFood(food);
       } else {
-        setNotFoundBarcode(true);
+        goToCreateFood("", code);
       }
     },
   });
@@ -132,7 +130,6 @@ export default function FoodLogScreen() {
   function goToCreateFood(name: string, barcode?: string) {
     setSearch(name);
     if (barcode) setInitialBarcode(barcode);
-    setNotFoundBarcode(false);
     setCreateFoodPrefillKey((key) => key + 1);
     setActiveTab("create-food");
   }
@@ -140,7 +137,6 @@ export default function FoodLogScreen() {
   function handleFoodCreated(food: Food) {
     setActiveTab("add");
     setIngredientMode(false);
-    setNotFoundBarcode(false);
     setSelectedFood(food);
   }
 
@@ -247,17 +243,6 @@ export default function FoodLogScreen() {
             </View>
             <Button label={t("common.search")} variant="secondary" onPress={handleManualBarcodeSubmit} />
           </View>
-          {notFoundBarcode && (
-            <View className="gap-2 rounded-md bg-card p-3">
-              <AppText variant="bodySm">{t("foodLog.barcodeNotFoundTitle")}</AppText>
-              <Button
-                label={t("foodLog.registerWithCode")}
-                variant="ghost"
-                className="self-start"
-                onPress={() => goToCreateFood("", initialBarcode)}
-              />
-            </View>
-          )}
         </View>
 
         <View style={{ display: activeTab === "add" ? "flex" : "none" }} className="gap-1">
