@@ -252,7 +252,7 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
                   }}
                 >
                   {option === "FIXED"
-                    ? t("createFood.basisFixed", { unit: `100${unitAbbr}` })
+                    ? t("createFood.basisFixed", { unit: unitAbbr })
                     : t("createFood.basisPortion")}
                 </AppText>
               </Pressable>

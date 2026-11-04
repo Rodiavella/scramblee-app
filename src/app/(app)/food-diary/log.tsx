@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChefHat, ChevronRight, Plus, ScanBarcode, Search, X } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -138,6 +138,9 @@ export default function FoodLogScreen() {
     setActiveTab("add");
     setIngredientMode(false);
     setSelectedFood(food);
+    setSearch("");
+    setInitialBarcode(undefined);
+    setCreateFoodPrefillKey((key) => key + 1);
   }
 
   function handleRecipeCreated(food: Food) {
@@ -164,7 +167,7 @@ export default function FoodLogScreen() {
   ];
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={{ paddingTop: insets.top + 12 }} className="gap-3 px-4 pb-3">
         <View className="flex-row items-center justify-between gap-3">
           <Pressable
@@ -226,7 +229,12 @@ export default function FoodLogScreen() {
         )}
       </View>
 
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-6">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-4 px-4 pb-6"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <View style={{ display: activeTab === "scan" ? "flex" : "none" }} className="gap-3">
           {activeTab === "scan" && <BarcodeScanner onDetected={handleDetected} />}
           <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
@@ -392,7 +400,7 @@ export default function FoodLogScreen() {
           bottomInset={insets.bottom}
         />
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
