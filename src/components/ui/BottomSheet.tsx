@@ -1,4 +1,4 @@
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/theme/colors";
 
@@ -30,31 +30,40 @@ export function BottomSheet({ open, onOpenChange, children, onShow }: BottomShee
       onRequestClose={() => onOpenChange(false)}
       onShow={onShow}
     >
-      <Pressable
-        className="flex-1 justify-end bg-black/50"
-        onPress={() => onOpenChange(false)}
+      <KeyboardAvoidingView
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Pressable onPress={() => {}} style={{ maxHeight: "85%" }}>
-          <View
-            className="rounded-t-lg bg-card"
-            style={{ paddingBottom: insets.bottom + 16 }}
-          >
-            <View className="items-center py-3">
-              <View
-                style={{
-                  width: 36,
-                  height: 4,
-                  borderRadius: 2,
-                  backgroundColor: colors.border,
-                }}
-              />
+        <Pressable
+          className="flex-1 justify-end bg-black/50"
+          onPress={() => onOpenChange(false)}
+        >
+          <Pressable onPress={() => {}} style={{ maxHeight: "85%" }}>
+            <View
+              className="rounded-t-lg bg-card"
+              style={{ paddingBottom: insets.bottom + 16 }}
+            >
+              <View className="items-center py-3">
+                <View
+                  style={{
+                    width: 36,
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: colors.border,
+                  }}
+                />
+              </View>
+              <ScrollView
+                contentContainerClassName="gap-4 px-4 pb-2"
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets
+              >
+                {children}
+              </ScrollView>
             </View>
-            <ScrollView contentContainerClassName="gap-4 px-4 pb-2">
-              {children}
-            </ScrollView>
-          </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

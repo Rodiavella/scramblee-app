@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
 import { ApiError } from "@/api/client";
 import { getExerciseLastPerformance } from "@/api/exercises";
 import {
@@ -649,6 +650,7 @@ function SessionExperience({
                           <View className="rounded-md border border-input px-2 py-1">
                             <TextInput
                               keyboardType="number-pad"
+                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                               placeholder={row.targetDurationSec != null ? String(row.targetDurationSec) : t("activities.session.durationPlaceholder")}
                               placeholderTextColor={colors.mutedForeground}
                               value={row.durationSec}
@@ -664,6 +666,7 @@ function SessionExperience({
                             <View className="rounded-md border border-input px-2 py-1">
                               <TextInput
                                 keyboardType="decimal-pad"
+                                inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                                 placeholder={t("activities.session.weightPlaceholder")}
                                 placeholderTextColor={colors.mutedForeground}
                                 value={row.weight}
@@ -677,6 +680,7 @@ function SessionExperience({
                             <View className="rounded-md border border-input px-2 py-1">
                               <TextInput
                                 keyboardType="number-pad"
+                                inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                                 placeholder={
                                   row.targetRepsMin != null || row.targetRepsMax != null
                                     ? `${row.targetRepsMin ?? "?"}-${row.targetRepsMax ?? "?"}`
@@ -719,6 +723,7 @@ function SessionExperience({
                               <View className="rounded-md border border-input px-2 py-1">
                                 <TextInput
                                   keyboardType="decimal-pad"
+                                  inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                                   placeholder={t("activities.session.weightPlaceholder")}
                                   placeholderTextColor={colors.mutedForeground}
                                   value={drop.weight}
@@ -732,6 +737,7 @@ function SessionExperience({
                               <View className="rounded-md border border-input px-2 py-1">
                                 <TextInput
                                   keyboardType="number-pad"
+                                  inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                                   placeholder={t("activities.session.repsPlaceholder")}
                                   placeholderTextColor={colors.mutedForeground}
                                   value={drop.reps}

@@ -5,6 +5,7 @@ import { addWater } from "@/api/dailyMetrics";
 import { ApiError } from "@/api/client";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
+import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
 import { useLocale } from "@/i18n";
 import { colors } from "@/theme/colors";
 import { textStyles } from "@/theme/typography";
@@ -75,6 +76,7 @@ export function AddWaterDialog({
               value={amount}
               onChangeText={(text) => setAmount(text.replace(/[^0-9]/g, ""))}
               keyboardType="number-pad"
+              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
               autoFocus
               className="flex-1 rounded-md border border-input px-3 py-2.5"
               style={[textStyles.bodyMd, { color: colors.foreground }]}

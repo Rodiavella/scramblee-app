@@ -19,6 +19,7 @@ const pt = {
     back: "Voltar",
     continue: "Continuar",
     optional: "opcional",
+    done: "Concluir",
   },
   tabs: {
     today: "Hoje",

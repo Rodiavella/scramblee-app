@@ -21,6 +21,7 @@ const en: Dictionary = {
     back: "Back",
     continue: "Continue",
     optional: "optional",
+    done: "Done",
   },
   tabs: {
     today: "Today",

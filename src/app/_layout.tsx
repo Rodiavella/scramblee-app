@@ -5,6 +5,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { NumericKeyboardAccessory } from "@/components/ui/NumericKeyboardAccessory";
 import { LocaleProvider } from "@/i18n";
 import { useAppFonts } from "@/theme/useAppFonts";
 
@@ -50,6 +51,7 @@ export default function RootLayout() {
         <AuthProvider>
           <RootNavigator />
         </AuthProvider>
+        <NumericKeyboardAccessory />
       </LocaleProvider>
     </QueryClientProvider>
   );

@@ -1,5 +1,6 @@
-import { Text, TextInput, View } from "react-native";
+import { Platform, Text, TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
+import { NUMERIC_KEYBOARD_ACCESSORY_ID, NUMERIC_KEYBOARD_TYPES } from "@/components/ui/NumericKeyboardAccessory";
 import { colors } from "@/theme/colors";
 import { textStyles } from "@/theme/typography";
 
@@ -12,7 +13,13 @@ export type TextFieldProps = TextInputProps & {
   invalid?: boolean;
 };
 
-export function TextField({ label, error, invalid, style, ...rest }: TextFieldProps) {
+export function TextField({ label, error, invalid, style, keyboardType, inputAccessoryViewID, ...rest }: TextFieldProps) {
+  const resolvedAccessoryViewID =
+    inputAccessoryViewID ??
+    (Platform.OS === "ios" && keyboardType && NUMERIC_KEYBOARD_TYPES.has(keyboardType)
+      ? NUMERIC_KEYBOARD_ACCESSORY_ID
+      : undefined);
+
   return (
     <View className="gap-1.5">
       {label && (
@@ -27,6 +34,8 @@ export function TextField({ label, error, invalid, style, ...rest }: TextFieldPr
         ].join(" ")}
         placeholderTextColor={colors.mutedForeground}
         style={[textStyles.bodyMd, { color: colors.foreground }, style]}
+        keyboardType={keyboardType}
+        inputAccessoryViewID={resolvedAccessoryViewID}
         {...rest}
       />
       {error && (

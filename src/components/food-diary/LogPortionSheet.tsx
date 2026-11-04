@@ -25,12 +25,6 @@ import type { FoodLog } from "@/types/foodLog";
 import type { Nutrition } from "@/lib/nutrition";
 
 const MAX_QUANTITY_BASE_UNITS = 5000;
-const QUANTITY_SHORTCUTS = [
-  { value: 0.5, label: "½" },
-  { value: 1, label: "1" },
-  { value: 1.5, label: "1½" },
-  { value: 2, label: "2" },
-];
 
 const MACRO_FILL_COLOR: Record<Macro, string> = {
   protein: colors.macroProtein,
@@ -206,32 +200,6 @@ export function LogPortionSheet({
           </AppText>
         )}
       </View>
-
-      {isPortionUnit && (
-        <View className="flex-row gap-2">
-          {QUANTITY_SHORTCUTS.map(({ value, label }) => {
-            const active = Math.abs(quantityNumber - value) < 0.001;
-            return (
-              <Pressable
-                key={value}
-                onPress={() => setQuantityInput(toInputValue(value))}
-                className="flex-1 items-center rounded-full py-1.5"
-                style={{ backgroundColor: active ? colors.foreground : colors.muted }}
-              >
-                <AppText
-                  variant="label"
-                  style={{
-                    fontFamily: fontFamily.bold,
-                    color: active ? colors.background : colors.foreground,
-                  }}
-                >
-                  {label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
 
       <View className="gap-3 rounded-md bg-muted p-3">
         <View className="flex-row items-baseline justify-between gap-3">

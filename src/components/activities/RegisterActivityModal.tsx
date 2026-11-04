@@ -16,6 +16,7 @@ import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { IntensitySlider } from "@/components/ui/IntensitySlider";
+import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { ApiError } from "@/api/client";
 import { createActivity } from "@/api/activities";
@@ -154,6 +155,7 @@ export function RegisterActivityModal({ open, day, onOpenChange, onActivityCreat
           <View className="flex-row items-baseline gap-1.5 self-start rounded-md border border-input px-2 py-1">
             <TextInput
               keyboardType="number-pad"
+              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
               value={duration}
               onChangeText={(text) => {
                 const next = sanitizeIntegerInput(text);
@@ -173,6 +175,7 @@ export function RegisterActivityModal({ open, day, onOpenChange, onActivityCreat
             <View className="flex-row items-baseline gap-1.5 self-start rounded-md border border-input px-2 py-1">
               <TextInput
                 keyboardType="decimal-pad"
+                inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                 value={distance}
                 onChangeText={(text) => {
                   const next = sanitizeDecimalInput(text);
@@ -193,6 +196,7 @@ export function RegisterActivityModal({ open, day, onOpenChange, onActivityCreat
             <View className="self-start rounded-md border border-input px-2 py-1">
               <TextInput
                 keyboardType="number-pad"
+                inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                 value={floors}
                 onChangeText={(text) => {
                   const next = sanitizeIntegerInput(text);
@@ -233,6 +237,7 @@ export function RegisterActivityModal({ open, day, onOpenChange, onActivityCreat
           <View className="self-start rounded-md border border-input px-2 py-1">
             <TextInput
               keyboardType="number-pad"
+              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
               value={caloriesOverride}
               onChangeText={(text) => {
                 const next = sanitizeIntegerInput(text);

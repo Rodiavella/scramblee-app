@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { ApiError } from "@/api/client";
 import type { CreateWorkoutPayload } from "@/api/workouts";
@@ -400,6 +401,7 @@ export function WorkoutBuilderForm({
                           <View className="rounded-md border border-input px-2 py-1">
                             <TextInput
                               keyboardType="number-pad"
+                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                               placeholder={t("workoutBuilder.durationPlaceholder")}
                               placeholderTextColor={colors.mutedForeground}
                               value={set.durationSec}
@@ -419,6 +421,7 @@ export function WorkoutBuilderForm({
                           <View className="rounded-md border border-input px-2 py-1">
                             <TextInput
                               keyboardType="number-pad"
+                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                               placeholder={t("workoutBuilder.repsMinPlaceholder")}
                               placeholderTextColor={colors.mutedForeground}
                               value={set.repsMin}
@@ -435,6 +438,7 @@ export function WorkoutBuilderForm({
                           <View className="rounded-md border border-input px-2 py-1">
                             <TextInput
                               keyboardType="number-pad"
+                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                               placeholder={t("workoutBuilder.repsMaxPlaceholder")}
                               placeholderTextColor={colors.mutedForeground}
                               value={set.repsMax}
@@ -470,6 +474,7 @@ export function WorkoutBuilderForm({
                         <View className="rounded-md border border-input px-2 py-1">
                           <TextInput
                             keyboardType="number-pad"
+                            inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                             placeholder={t("workoutBuilder.repsMinPlaceholder")}
                             placeholderTextColor={colors.mutedForeground}
                             value={set.rirMin}
@@ -486,6 +491,7 @@ export function WorkoutBuilderForm({
                         <View className="rounded-md border border-input px-2 py-1">
                           <TextInput
                             keyboardType="number-pad"
+                            inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
                             placeholder={t("workoutBuilder.repsMaxPlaceholder")}
                             placeholderTextColor={colors.mutedForeground}
                             value={set.rirMax}
