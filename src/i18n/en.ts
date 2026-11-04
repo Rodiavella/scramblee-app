@@ -89,8 +89,10 @@ const en: Dictionary = {
       outOfAverage: "outside the average",
       expenditureLabel: "Total Daily Energy Expenditure",
       expenditureAbbr: "(TDEE)",
+      expenditureAbbrShort: "TDEE",
       basalLabel: "Basal Metabolic Rate",
       basalAbbr: "(BMR)",
+      basalAbbrShort: "BMR",
       updatedAt: "updated at the check-in on {{weekday}}",
       expenditureInfo:
         "How much you burn per day on average, adding your basal rate and activity.",

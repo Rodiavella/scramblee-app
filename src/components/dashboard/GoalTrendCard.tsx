@@ -1,21 +1,15 @@
-import { CircleAlert } from "lucide-react-native";
-import { router } from "expo-router";
 import { View } from "react-native";
 import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { InfoTip } from "@/components/ui/InfoTip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { WeeklyBalanceChart } from "@/components/dashboard/WeeklyBalanceChart";
 import { useLocale } from "@/i18n";
 import { toDateOnlyString } from "@/lib/date-utils";
 import { formatWeekdayLong } from "@/lib/locale";
-import { formatNumber } from "@/lib/format-number";
 import { DELTA_RANGE, weeklyChangeKg } from "@/lib/goal-calculator";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
-import type { Goal } from "@/types/goal";
 import type { WeeklyBalanceDay } from "@/types/weeklyBalance";
 
 /**
@@ -23,8 +17,12 @@ import type { WeeklyBalanceDay } from "@/types/weeklyBalance";
  * deliberate gap vs. the web version (decision D / "no fake
  * destinations"): tapping a day's bar does nothing — the web opens the
  * food diary for that day, but there's no diary screen with a
- * selected-day concept here yet. "Fazer check-in" now navigates to
- * /check-in (was a no-op before that screen existed).
+ * selected-day concept here yet.
+ *
+ * The header (objective name + days-until-check-in badge) and the GET/
+ * TMB row used to live at the top of this card — they were moved into
+ * RemainingCaloriesCard per the user's request, so this card now starts
+ * directly with the trend/pace section.
  */
 
 const WEEKLY_RATE_SCALE_MAX = weeklyChangeKg(DELTA_RANGE.max);
@@ -39,23 +37,15 @@ function formatSignedKg(value: number): string {
 }
 
 type GoalTrendCardProps = {
-  goal: Goal;
-  daysUntilCheckIn: number | null;
   plannedBalance: number | null;
   days: WeeklyBalanceDay[];
-  tdee: number | null;
-  basal: number | null;
   updatedAt: string | null;
   checkInPaceKgPerWeek?: number | null;
 };
 
 export function GoalTrendCard({
-  goal,
-  daysUntilCheckIn,
   plannedBalance,
   days,
-  tdee,
-  basal,
   updatedAt,
   checkInPaceKgPerWeek,
 }: GoalTrendCardProps) {
@@ -94,106 +84,9 @@ export function GoalTrendCard({
 
   return (
     <Card className="gap-5">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-1">
-          <AppText variant="caption" color="mutedForeground">
-            {t("dashboard.goalTrend.title")}
-          </AppText>
-          <AppText variant="headingXl">
-            {t(`dashboard.goal.types.${goal}`)}
-          </AppText>
-        </View>
-
-        {daysUntilCheckIn === 0 ? (
-          <Button
-            label={t("dashboard.goalTrend.makeCheckInAction")}
-            variant="primary"
-            size="sm"
-            className="shrink-0"
-            onPress={() => router.push("/check-in")}
-          />
-        ) : (
-          daysUntilCheckIn != null && (
-            <View className="flex-row shrink-0 items-center gap-1 rounded-full bg-muted px-3 py-1.5">
-              {daysUntilCheckIn === 1 && (
-                <CircleAlert size={14} color={colors.foreground} />
-              )}
-              <AppText
-                variant="caption"
-                style={{ fontFamily: fontFamily.bold }}
-              >
-                {daysUntilCheckIn === 1
-                  ? t("dashboard.goalTrend.checkInTomorrow")
-                  : t("dashboard.goalTrend.checkInInDays", {
-                      count: String(daysUntilCheckIn),
-                    })}
-              </AppText>
-            </View>
-          )
-        )}
-      </View>
-
-      <View className="flex-row gap-4">
-        <View className="flex-1 gap-1">
-          <View className="flex-row items-start gap-1">
-            <AppText
-              variant="caption"
-              color="mutedForeground"
-              className="flex-1"
-            >
-              {t("dashboard.goalTrend.expenditureLabel")}{" "}
-              {t("dashboard.goalTrend.expenditureAbbr")}
-            </AppText>
-            <InfoTip label={t("dashboard.goalTrend.expenditureInfo")}>
-              {t("dashboard.goalTrend.expenditureInfo")}
-            </InfoTip>
-          </View>
-          <View className="flex-row items-baseline gap-1">
-            <AppText variant="numberMd">
-              {tdee != null ? formatNumber(tdee) : "—"}
-            </AppText>
-            <AppText
-              variant="caption"
-              color="mutedForeground"
-              style={{ fontFamily: fontFamily.bold }}
-            >
-              kcal
-            </AppText>
-          </View>
-        </View>
-
-        <View className="flex-1 gap-1">
-          <View className="flex-row items-start gap-1">
-            <AppText
-              variant="caption"
-              color="mutedForeground"
-              className="flex-1"
-            >
-              {t("dashboard.goalTrend.basalLabel")}{" "}
-              {t("dashboard.goalTrend.basalAbbr")}
-            </AppText>
-            <InfoTip label={t("dashboard.goalTrend.basalInfo")}>
-              {t("dashboard.goalTrend.basalInfo")}
-            </InfoTip>
-          </View>
-          <View className="flex-row items-baseline gap-1">
-            <AppText variant="numberMd">
-              {basal != null ? formatNumber(basal) : "—"}
-            </AppText>
-            <AppText
-              variant="caption"
-              color="mutedForeground"
-              style={{ fontFamily: fontFamily.bold }}
-            >
-              kcal
-            </AppText>
-          </View>
-        </View>
-      </View>
-
       {plannedBalance != null && (
         <>
-          <View className="gap-3 border-t border-border pt-5">
+          <View className="gap-3">
             <View className="flex-row items-baseline justify-between">
               <View className="gap-1">
                 <AppText variant="caption" color="mutedForeground">

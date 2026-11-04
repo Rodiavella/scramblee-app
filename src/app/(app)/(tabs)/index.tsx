@@ -64,6 +64,18 @@ export default function TodayScreen() {
   const dayTotals = sumNutrition((foodLogsQuery.data ?? []).map(nutritionFromLog));
   const nutritionLoading = foodLogsQuery.isLoading || goalByDateQuery.isLoading;
 
+  const effectiveTdee =
+    latestWeeklyCheckInQuery.data?.getUpdatedKcal ?? dayGoal?.tdeeAtStart ?? null;
+  const daysUntilCheckIn = user?.preference?.checkInWeekday
+    ? daysUntilNextCheckIn(
+        latestCheckInQuery.data && !latestCheckInQuery.data.onboarding
+          ? new Date(latestCheckInQuery.data.date)
+          : null,
+        user.preference.checkInWeekday,
+        MIN_CHECK_IN_INTERVAL_DAYS,
+      )
+    : null;
+
   const waterGoalMl =
     user?.preference != null
       ? calculateWaterGoalMl(user.weight, user.preference.waterMlPerKg)
@@ -133,6 +145,10 @@ export default function TodayScreen() {
             <RemainingCaloriesCard
               consumed={dayTotals.calories}
               goal={dayGoal?.calorieGoal}
+              objective={dayGoal?.goal ?? null}
+              daysUntilCheckIn={daysUntilCheckIn}
+              tdee={effectiveTdee}
+              basal={user?.basalMetabolicRate ?? null}
             />
             <MacrosRingCard
               totals={{
@@ -171,42 +187,20 @@ export default function TodayScreen() {
               hidden={user?.preference?.hideWeeklyWorkoutsCard ?? false}
               onDismiss={() => dismissWorkoutsCardMutation.mutate()}
             />
-            {dayGoal &&
-              (() => {
-                const effectiveTdee =
-                  latestWeeklyCheckInQuery.data?.getUpdatedKcal ??
-                  dayGoal.tdeeAtStart ??
-                  null;
-                return (
-                  <GoalTrendCard
-                    goal={dayGoal.goal}
-                    daysUntilCheckIn={
-                      user?.preference?.checkInWeekday
-                        ? daysUntilNextCheckIn(
-                            latestCheckInQuery.data &&
-                              !latestCheckInQuery.data.onboarding
-                              ? new Date(latestCheckInQuery.data.date)
-                              : null,
-                            user.preference.checkInWeekday,
-                            MIN_CHECK_IN_INTERVAL_DAYS,
-                          )
-                        : null
-                    }
-                    plannedBalance={
-                      effectiveTdee != null
-                        ? dayGoal.calorieGoal - effectiveTdee
-                        : null
-                    }
-                    days={weeklyBalanceQuery.data?.days ?? []}
-                    tdee={effectiveTdee}
-                    basal={user?.basalMetabolicRate ?? null}
-                    updatedAt={latestCheckInQuery.data?.date ?? null}
-                    checkInPaceKgPerWeek={
-                      latestWeeklyCheckInQuery.data?.paceKgPerWeek ?? null
-                    }
-                  />
-                );
-              })()}
+            {dayGoal && (
+              <GoalTrendCard
+                plannedBalance={
+                  effectiveTdee != null
+                    ? dayGoal.calorieGoal - effectiveTdee
+                    : null
+                }
+                days={weeklyBalanceQuery.data?.days ?? []}
+                updatedAt={latestCheckInQuery.data?.date ?? null}
+                checkInPaceKgPerWeek={
+                  latestWeeklyCheckInQuery.data?.paceKgPerWeek ?? null
+                }
+              />
+            )}
           </>
         )}
       </ScrollView>

@@ -87,8 +87,10 @@ const pt = {
       outOfAverage: "fora da média",
       expenditureLabel: "Gasto Energético Total",
       expenditureAbbr: "(GET)",
+      expenditureAbbrShort: "GET",
       basalLabel: "Taxa Metabólica Basal",
       basalAbbr: "(TMB)",
+      basalAbbrShort: "TMB",
       updatedAt: "atualizado no check-in de {{weekday}}",
       expenditureInfo:
         "Quanto você gasta por dia em média, somando o basal e a sua atividade.",
