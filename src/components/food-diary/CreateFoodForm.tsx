@@ -7,6 +7,7 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { MacroDot } from "@/components/ui/MacroDot";
 import { NumericField } from "@/components/ui/NumericField";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError } from "@/api/client";
@@ -21,7 +22,6 @@ import { fontFamily } from "@/theme/typography";
 import type { Food } from "@/types/food";
 
 type PortionDraft = { tempId: string; label: string; gramsEquivalent: string };
-type PortionBasis = "FIXED" | "PORTION";
 
 type CreateFoodFormProps = {
   initialName: string;
@@ -58,8 +58,6 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
   });
 
   const [portions, setPortions] = useState<PortionDraft[]>([]);
-  const [portionBasis, setPortionBasis] = useState<PortionBasis>("FIXED");
-  const [customPortionName, setCustomPortionName] = useState("");
 
   const mutation = useMutation({
     mutationFn: (data: CreateFoodPayload) => createFood(data),
@@ -70,7 +68,6 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
   const baseUnit = form.watch("baseUnit");
   const unitAbbr = baseUnit === "MILLILITER" ? "mL" : "g";
 
-  const portionWeightValue = form.watch("portionWeight");
   const proteinValue = form.watch("protein");
   const carbsValue = form.watch("carbs");
   const fatValue = form.watch("fat");
@@ -132,19 +129,12 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
   const hasInvalidPortion = portions.some(
     (item) => item.label.trim().length === 0 || !(parseDecimalInput(item.gramsEquivalent) > 0),
   );
-  const customPortionValid =
-    portionBasis !== "PORTION" ||
-    (customPortionName.trim().length > 0 && parseDecimalInput(portionWeightValue || "0") > 0);
 
   function onSubmit(data: CreateFoodFormOutput) {
-    if (hasInvalidPortion || !customPortionValid) return;
-    const allPortions =
-      portionBasis === "PORTION" && customPortionName.trim()
-        ? [{ label: customPortionName.trim(), gramsEquivalent: data.portionWeight }, ...validPortions]
-        : validPortions;
+    if (hasInvalidPortion) return;
     void submitPayload({
       ...data,
-      portions: allPortions.length > 0 ? allPortions : undefined,
+      portions: validPortions.length > 0 ? validPortions : undefined,
       barcode: initialBarcode,
       barcodeType: initialBarcode ? "OTHER" : undefined,
     });
@@ -230,56 +220,12 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
         />
       </View>
 
-      <View className="gap-2">
-        <AppText variant="label" color="mutedForeground">
-          {t("createFood.basisLabel")}
-        </AppText>
-        <View className="flex-row gap-2">
-          {(["FIXED", "PORTION"] as const).map((option) => {
-            const active = portionBasis === option;
-            return (
-              <Pressable
-                key={option}
-                onPress={() => setPortionBasis(option)}
-                className="flex-1 items-center rounded-full py-2"
-                style={{ backgroundColor: active ? colors.foreground : colors.muted }}
-              >
-                <AppText
-                  variant="label"
-                  style={{
-                    fontFamily: fontFamily.bold,
-                    color: active ? colors.background : colors.foreground,
-                  }}
-                >
-                  {option === "FIXED"
-                    ? t("createFood.basisFixed", { unit: unitAbbr })
-                    : t("createFood.basisPortion")}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {portionBasis === "FIXED" ? (
-          <NumericField
-            control={form.control}
-            name="portionWeight"
-            label={t("createFood.portionLabel", { unit: unitAbbr })}
-          />
-        ) : (
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextField
-                label={t("createFood.portionNamePlaceholder")}
-                value={customPortionName}
-                onChangeText={setCustomPortionName}
-              />
-            </View>
-            <View style={{ width: 96 }}>
-              <NumericField control={form.control} name="portionWeight" label={unitAbbr} />
-            </View>
-          </View>
-        )}
+      <View className="gap-1.5">
+        <NumericField
+          control={form.control}
+          name="portionWeight"
+          label={t("createFood.portionLabel", { unit: unitAbbr })}
+        />
         {errors.portionWeight && (
           <AppText variant="caption" color="destructive">
             {errors.portionWeight.message}
@@ -288,15 +234,41 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
       </View>
 
       <NumericField control={form.control} name="calories" label={t("createFood.caloriesLabel")} />
-      <NumericField control={form.control} name="carbs" label={t("createFood.carbsLabel")} />
+
+      <View className="gap-1.5">
+        <View className="flex-row items-center gap-1.5">
+          <MacroDot macro="carbs" />
+          <AppText variant="label" color="mutedForeground">
+            {t("createFood.carbsLabel")}
+          </AppText>
+        </View>
+        <NumericField control={form.control} name="carbs" />
+      </View>
 
       <View className="gap-3 border-l-2 border-border pl-3">
         <NumericField control={form.control} name="sugars" label={t("createFood.sugarsLabel")} />
         <NumericField control={form.control} name="addedSugars" label={t("createFood.addedSugarsLabel")} />
       </View>
 
-      <NumericField control={form.control} name="protein" label={t("createFood.proteinLabel")} />
-      <NumericField control={form.control} name="fat" label={t("createFood.fatLabel")} />
+      <View className="gap-1.5">
+        <View className="flex-row items-center gap-1.5">
+          <MacroDot macro="protein" />
+          <AppText variant="label" color="mutedForeground">
+            {t("createFood.proteinLabel")}
+          </AppText>
+        </View>
+        <NumericField control={form.control} name="protein" />
+      </View>
+
+      <View className="gap-1.5">
+        <View className="flex-row items-center gap-1.5">
+          <MacroDot macro="fat" />
+          <AppText variant="label" color="mutedForeground">
+            {t("createFood.fatLabel")}
+          </AppText>
+        </View>
+        <NumericField control={form.control} name="fat" />
+      </View>
 
       <View className="gap-3 border-l-2 border-border pl-3">
         <NumericField control={form.control} name="saturatedFat" label={t("createFood.saturatedFatLabel")} />
@@ -315,7 +287,7 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
       <NumericField control={form.control} name="fiber" label={t("createFood.fiberLabel")} />
       <NumericField control={form.control} name="sodium" label={t("createFood.sodiumLabel")} />
 
-      <View className="gap-2">
+      <View className="mt-4 gap-2">
         <AppText variant="label">{t("createFood.namedPortionsTitle")}</AppText>
         <AppText variant="caption" color="mutedForeground">
           {t("createFood.namedPortionsHint", { unit: unitAbbr })}
@@ -360,7 +332,7 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
         />
       </View>
 
-      <View className="flex-row gap-2">
+      <View className="mt-4 flex-row gap-2">
         <Button label={t("createFood.cancel")} variant="secondary" className="flex-1" onPress={onCancel} />
         <Button
           label={
@@ -371,7 +343,7 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
                 : t("createFood.create")
           }
           className="flex-1"
-          disabled={mutation.isPending || checkingDuplicates || hasInvalidPortion || !customPortionValid}
+          disabled={mutation.isPending || checkingDuplicates || hasInvalidPortion}
           onPress={() => void form.handleSubmit(onSubmit)()}
         />
       </View>
