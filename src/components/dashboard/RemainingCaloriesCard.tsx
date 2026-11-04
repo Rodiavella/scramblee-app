@@ -88,7 +88,7 @@ export function RemainingCaloriesCard({
           </View>
 
           <View className="mt-6 flex-row gap-4">
-            <View className="flex-1 items-center gap-1">
+            <View className="flex-1 gap-1 rounded-md bg-muted p-4">
               <View className="flex-row items-center gap-1">
                 <AppText variant="caption" color="mutedForeground">
                   {t("dashboard.goalTrend.expenditureAbbrShort")}
@@ -111,7 +111,7 @@ export function RemainingCaloriesCard({
               </View>
             </View>
 
-            <View className="flex-1 items-center gap-1">
+            <View className="flex-1 gap-1 rounded-md bg-muted p-4">
               <View className="flex-row items-center gap-1">
                 <AppText variant="caption" color="mutedForeground">
                   {t("dashboard.goalTrend.basalAbbrShort")}
