@@ -95,8 +95,9 @@ const en: Dictionary = {
       basalAbbrShort: "BMR",
       updatedAt: "updated at the check-in on {{weekday}}",
       expenditureInfo:
-        "How much you burn per day on average, adding your basal rate and activity.",
-      basalInfo: "How much your body burns at rest, just to keep working.",
+        "Total Daily Energy Expenditure: how much you burn per day on average, adding your basal rate and activity.",
+      basalInfo:
+        "Basal Metabolic Rate: how much your body burns at rest, just to keep working.",
       today: "Today",
     },
   },

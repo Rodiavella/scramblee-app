@@ -93,9 +93,9 @@ const pt = {
       basalAbbrShort: "TMB",
       updatedAt: "atualizado no check-in de {{weekday}}",
       expenditureInfo:
-        "Quanto você gasta por dia em média, somando o basal e a sua atividade.",
+        "Gasto Energético Total: quanto você gasta por dia em média, somando o basal e a sua atividade.",
       basalInfo:
-        "Quanto o seu corpo gasta em repouso, só para se manter funcionando.",
+        "Taxa Metabólica Basal: quanto o seu corpo gasta em repouso, só para se manter funcionando.",
       today: "Hoje",
     },
   },
