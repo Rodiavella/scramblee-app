@@ -330,6 +330,35 @@ const pt = {
     invalidCode: "Código inválido ou expirado.",
     genericError: "Não foi possível confirmar o código. Tente novamente.",
   },
+  resetPassword: {
+    emailTitle: "Esqueceu a senha?",
+    emailSubtitle:
+      "Acontece. Informe o email da sua conta e a gente manda um código para criar uma nova.",
+    emailLabel: "Email",
+    sendCodeButton: "Enviar código",
+    sendingCode: "Enviando...",
+    backToLogin: "Voltar para o login",
+    genericError: "Não foi possível enviar o código. Tente novamente.",
+    codeSubtitlePrefix: "Se existir uma conta com ",
+    codeSubtitleSuffix: ", você vai receber um código de 6 dígitos em instantes.",
+    newPasswordTitle: "Crie uma nova senha",
+    newPasswordSubtitle: "Depois disso, você entra com ela em todos os seus aparelhos.",
+    newPasswordLabel: "Nova senha",
+    newPasswordPlaceholder: "Mínimo de 8 caracteres",
+    newPasswordHint: "Toque no olho para conferir o que você digitou.",
+    saveButton: "Salvar nova senha",
+    saving: "Salvando...",
+    saveGenericError: "Não foi possível salvar a nova senha. Tente novamente.",
+    doneTitle: "Senha nova, vida nova",
+    doneSubtitle:
+      "Sua senha foi alterada. Por segurança, encerramos as sessões nos outros aparelhos.",
+    doneAction: "Entrar",
+    schema: {
+      invalidEmail: "E-mail inválido",
+      passwordTooShort: "A senha precisa ter no mínimo 8 caracteres",
+      passwordTooLong: "A senha pode ter no máximo 72 caracteres",
+    },
+  },
   onboarding: {
     genericError: "Não foi possível salvar. Tente novamente.",
     body: {

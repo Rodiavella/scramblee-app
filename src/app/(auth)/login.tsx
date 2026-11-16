@@ -2,7 +2,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { loginUser } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
@@ -110,18 +110,13 @@ export default function LoginScreen() {
               />
             )}
           />
-          {/*
-           * The prototype shows this link but has no reset-password
-           * flow screens of its own, and the backend endpoints for it
-           * (/auth/password-reset/*, already live for the web app)
-           * aren't wired up on mobile yet — kept visual-only for now,
-           * per the user's explicit call, until that flow is built.
-           */}
-          <Pressable className="self-end" onPress={() => {}}>
-            <AppText variant="bodySm" color="primary">
-              {t("login.forgotPassword")}
-            </AppText>
-          </Pressable>
+          <View className="items-end">
+            <Link href="/forgot-password">
+              <AppText variant="bodySm" color="primary">
+                {t("login.forgotPassword")}
+              </AppText>
+            </Link>
+          </View>
         </View>
       </View>
     </AuthScreenLayout>

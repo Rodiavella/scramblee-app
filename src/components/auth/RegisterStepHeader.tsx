@@ -1,5 +1,5 @@
-import { ChevronLeft } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { AuthBackButton } from "@/components/auth/AuthBackButton";
 import { colors } from "@/theme/colors";
 
 type RegisterStepHeaderProps = {
@@ -25,14 +25,7 @@ export function RegisterStepHeader({
 }: RegisterStepHeaderProps) {
   return (
     <View className="gap-4">
-      <Pressable
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel={backLabel}
-        className="-ml-1 size-8 items-center justify-center"
-      >
-        <ChevronLeft size={22} color={colors.foreground} />
-      </Pressable>
+      <AuthBackButton label={backLabel} onPress={onBack} />
       <View className="flex-row gap-1.5" accessibilityLabel={progressLabel}>
         {Array.from({ length: totalSteps }, (_, index) => (
           <View
