@@ -4,8 +4,27 @@ const MIN_YEAR = 1900;
 
 export const MIN_USER_AGE_YEARS = 18;
 
-export function formatBirthDateInput(rawValue: string): string {
-  const digits = rawValue.replace(/\D/g, "").slice(0, 8);
+/**
+ * `previousValue` lets this tell a deletion from typing: without it,
+ * backspacing the auto-inserted "/" right after day or month produced
+ * a digit count the function immediately re-appended a "/" to (e.g.
+ * "12/" -> backspace -> "12" -> re-formatted back to "12/"), making
+ * backspace look like a no-op. When deleting and only the separator
+ * came off (digit count unchanged), also drop the last digit so one
+ * backspace press removes one real character as expected; the
+ * forced trailing "/" is skipped entirely while deleting.
+ */
+export function formatBirthDateInput(rawValue: string, previousValue = ""): string {
+  const isDeleting = rawValue.length < previousValue.length;
+  let digits = rawValue.replace(/\D/g, "").slice(0, 8);
+
+  if (isDeleting) {
+    const previousDigits = previousValue.replace(/\D/g, "");
+    if (digits.length > 0 && digits.length === previousDigits.length) {
+      digits = digits.slice(0, -1);
+    }
+  }
+
   const day = digits.slice(0, 2);
   const month = digits.slice(2, 4);
   const year = digits.slice(4, 8);
@@ -13,8 +32,8 @@ export function formatBirthDateInput(rawValue: string): string {
   let result = day;
   if (month) result += `/${month}`;
   if (year) result += `/${year}`;
-  if (digits.length === 2) result += "/";
-  if (digits.length === 4) result += "/";
+  if (!isDeleting && digits.length === 2) result += "/";
+  if (!isDeleting && digits.length === 4) result += "/";
   return result;
 }
 

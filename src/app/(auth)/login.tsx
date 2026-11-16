@@ -82,7 +82,6 @@ export default function LoginScreen() {
           render={({ field, fieldState }) => (
             <TextField
               label={t("login.emailLabel")}
-              placeholder={t("common.emailPlaceholder")}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"

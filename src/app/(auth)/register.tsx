@@ -343,7 +343,7 @@ export default function RegisterScreen() {
                   keyboardType="number-pad"
                   textContentType="none"
                   value={field.value}
-                  onChangeText={(value) => field.onChange(formatBirthDateInput(value))}
+                  onChangeText={(value) => field.onChange(formatBirthDateInput(value, field.value))}
                   onBlur={field.onBlur}
                   error={fieldState.error?.message}
                 />

@@ -218,7 +218,6 @@ export default function ForgotPasswordScreen() {
             render={({ field, fieldState }) => (
               <TextField
                 label={t("resetPassword.emailLabel")}
-                placeholder={t("common.emailPlaceholder")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
@@ -305,7 +304,6 @@ export default function ForgotPasswordScreen() {
               render={({ field, fieldState }) => (
                 <PasswordField
                   label={t("resetPassword.newPasswordLabel")}
-                  placeholder={t("resetPassword.newPasswordPlaceholder")}
                   textContentType="newPassword"
                   value={field.value}
                   onChangeText={field.onChange}
