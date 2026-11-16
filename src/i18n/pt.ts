@@ -361,6 +361,10 @@ const pt = {
   },
   onboarding: {
     genericError: "Não foi possível salvar. Tente novamente.",
+    units: {
+      title: "Prazer em te conhecer, {{name}}!",
+      subtitle: "Como você prefere medir as coisas?",
+    },
     body: {
       title: "Vamos conhecer seu corpo",
       subtitle: "Algumas informações para personalizar seus cálculos",
@@ -368,7 +372,10 @@ const pt = {
       sexMale: "Masculino",
       sexFemale: "Feminino",
       heightLabel: "Altura (cm)",
+      heightFeetLabel: "Altura (ft)",
+      heightInchesLabel: "Altura (in)",
       weightLabel: "Peso (kg)",
+      weightLabelImperial: "Peso (lb)",
     },
     bodyFat: {
       title: "Você sabe seu percentual de gordura?",
@@ -416,6 +423,7 @@ const pt = {
       surplusLine: "Você vai comer {{amount}} kcal mais por dia que gasta",
       maintenanceLine: "Você vai comer o mesmo que gasta",
       weeklyRate: "{{amount}} kg por semana",
+      weeklyRateImperial: "{{amount}} lb por semana",
     },
     macros: {
       title: "Hora de definir os macros!",
@@ -423,11 +431,13 @@ const pt = {
       fatLabel: "Gordura",
       carbLabel: "Carboidrato",
       perKg: "{{amount}} g/kg",
+      perKgImperial: "{{amount}} g/lb",
       totalG: "{{amount}} g no total",
     },
     goals: {
       title: "Vamos personalizar a sua rotina",
       waterLabel: "Água por peso corporal (mL/kg)",
+      waterLabelImperial: "Água por peso corporal (fl oz/lb)",
       stepsLabel: "Meta de passos por dia",
       notTracking: "Não quero acompanhar",
     },

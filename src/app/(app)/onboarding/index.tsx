@@ -36,12 +36,20 @@ import {
   MACRO_SUGGESTIONS,
   PROTEIN_PER_KG_RANGE,
 } from "@/lib/schemas/goal";
-import { calculateWaterGoalMl, formatLitersValue, WHO_WATER_ML_PER_KG_MIN } from "@/lib/hydration";
+import { calculateWaterGoalMl, formatFlOzValue, formatLitersValue, WHO_WATER_ML_PER_KG_MIN } from "@/lib/hydration";
+import {
+  feetInchesToCm,
+  flOzPerLbToMlPerKg,
+  gPerKgToGPerLb,
+  kgToLb,
+  lbToKg,
+  mlPerKgToFlOzPerLb,
+} from "@/lib/units";
 import { DAY_OF_WEEK_OPTIONS } from "@/lib/workout-constants";
 import { useSteps } from "@/steps/StepsProvider";
 import { colors } from "@/theme/colors";
 import type { Goal } from "@/types/goal";
-import type { ActivityLevel, MeasurementFrequency, Sex, Weekday } from "@/types/user";
+import type { ActivityLevel, MeasurementFrequency, MeasurementSystem, Sex, Weekday } from "@/types/user";
 
 const MIN_FLOOR_FEMALE_KCAL = 1200;
 const MIN_FLOOR_MALE_KCAL = 1500;
@@ -50,6 +58,7 @@ const DEFAULT_WATER_ML_PER_KG = WHO_WATER_ML_PER_KG_MIN;
 const DEFAULT_STEPS_GOAL = 8000;
 
 const SCREEN_ORDER = [
+  "units",
   "body",
   "bodyFat",
   "routine",
@@ -64,6 +73,11 @@ const SCREEN_ORDER = [
 ] as const;
 
 type ScreenId = (typeof SCREEN_ORDER)[number];
+
+const MEASUREMENT_SYSTEM_OPTIONS: { value: MeasurementSystem; titleKey: TranslationKey }[] = [
+  { value: "METRIC", titleKey: "settings.measurementSystem.metric" },
+  { value: "IMPERIAL", titleKey: "settings.measurementSystem.imperial" },
+];
 
 const SEX_OPTIONS: { value: Sex; titleKey: TranslationKey }[] = [
   { value: "MALE", titleKey: "onboarding.body.sexMale" },
@@ -94,14 +108,16 @@ function initialIndexFromCheckpoint(checkpoint: string | null | undefined): numb
   return index === -1 ? 0 : Math.min(index + 1, SCREEN_ORDER.length - 1);
 }
 
-function isHeightValid(value: string): boolean {
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 120 && n <= 230;
+// Validated in metric regardless of the chosen measurementSystem — the
+// screens convert an imperial input to its metric equivalent first,
+// then check it against these same bounds (single source of truth for
+// "what's a valid value", independent of display unit).
+function isHeightCmValid(cm: number): boolean {
+  return Number.isFinite(cm) && cm >= 120 && cm <= 230;
 }
 
-function isWeightValid(value: string): boolean {
-  const n = parseDecimalInput(value);
-  return Number.isFinite(n) && n >= 29.9 && n <= 300;
+function isWeightKgValid(kg: number): boolean {
+  return Number.isFinite(kg) && kg >= 29.9 && kg <= 300;
 }
 
 function isBodyFatValid(value: string): boolean {
@@ -110,9 +126,8 @@ function isBodyFatValid(value: string): boolean {
   return Number.isFinite(n) && n >= 3 && n <= 60;
 }
 
-function isWaterValid(value: string): boolean {
-  const n = parseDecimalInput(value);
-  return Number.isFinite(n) && n > 0 && n <= 200;
+function isWaterMlPerKgValid(mlPerKg: number): boolean {
+  return Number.isFinite(mlPerKg) && mlPerKg > 0 && mlPerKg <= 200;
 }
 
 /**
@@ -143,9 +158,15 @@ export default function OnboardingScreen() {
     initialIndexFromCheckpoint(user?.preference?.onboardingStep),
   );
 
+  const [measurementSystem, setMeasurementSystem] = useState<MeasurementSystem>(
+    user?.preference?.measurementSystem ?? "METRIC",
+  );
   const [sex, setSex] = useState<Sex | null>(user?.sex ?? null);
   const [heightInput, setHeightInput] = useState(user?.height ? String(Math.round(user.height)) : "");
+  const [heightFeetInput, setHeightFeetInput] = useState("");
+  const [heightInchesInput, setHeightInchesInput] = useState("");
   const [weightInput, setWeightInput] = useState("");
+  const [weightLbInput, setWeightLbInput] = useState("");
   const [bodyFatInput, setBodyFatInput] = useState("");
   const [dailyRoutine, setDailyRoutine] = useState<DailyRoutine | null>(null);
   const [exerciseDays, setExerciseDays] = useState(0);
@@ -154,6 +175,9 @@ export default function OnboardingScreen() {
   const [proteinPerKg, setProteinPerKg] = useState<number | null>(null);
   const [fatPerKg, setFatPerKg] = useState<number | null>(null);
   const [waterMlPerKgInput, setWaterMlPerKgInput] = useState(String(DEFAULT_WATER_ML_PER_KG));
+  const [waterFlOzPerLbInput, setWaterFlOzPerLbInput] = useState(
+    String(mlPerKgToFlOzPerLb(DEFAULT_WATER_ML_PER_KG)).replace(".", ","),
+  );
   const [stepsGoal, setStepsGoal] = useState(DEFAULT_STEPS_GOAL);
   const [checkInWeekday, setCheckInWeekday] = useState<Weekday | null>(null);
   const [measurementFrequency, setMeasurementFrequency] = useState<MeasurementFrequency | null>(null);
@@ -199,16 +223,43 @@ export default function OnboardingScreen() {
     return dailyDeltaFromWeeklyKg(Math.abs(paceWeeklyKg));
   }
 
-  const weightKg = weightInput !== "" ? parseDecimalInput(weightInput) : user?.weight ?? 70;
+  const isImperial = measurementSystem === "IMPERIAL";
+  const weightKg = isImperial
+    ? weightLbInput !== ""
+      ? lbToKg(parseDecimalInput(weightLbInput))
+      : (user?.weight ?? 70)
+    : weightInput !== ""
+      ? parseDecimalInput(weightInput)
+      : (user?.weight ?? 70);
+  const heightCm = isImperial
+    ? feetInchesToCm(Number(heightFeetInput) || 0, parseDecimalInput(heightInchesInput) || 0)
+    : Number(heightInput);
+  const waterMlPerKgValue = isImperial
+    ? flOzPerLbToMlPerKg(parseDecimalInput(waterFlOzPerLbInput))
+    : parseDecimalInput(waterMlPerKgInput);
+
+  function perKgText(amountPerKg: number): string {
+    return isImperial
+      ? t("onboarding.macros.perKgImperial", { amount: gPerKgToGPerLb(amountPerKg).toFixed(1).replace(".", ",") })
+      : t("onboarding.macros.perKg", { amount: amountPerKg.toFixed(1).replace(".", ",") });
+  }
   const tdee = user?.tdee ?? 0;
   const bmr = user?.basalMetabolicRate ?? 0;
+
+  const unitsMutation = useMutation({
+    mutationFn: () => updatePreference({ measurementSystem }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      goNext();
+    },
+  });
 
   const bodyMutation = useMutation({
     mutationFn: async () => {
       if (!sex) throw new Error("sex required");
       await savePersonalProfile({ sex });
-      await savePhysicalProfile({ height: Number(heightInput) });
-      const updatedCheckIn = await saveOnboardingCheckIn({ weight: parseDecimalInput(weightInput) });
+      await savePhysicalProfile({ height: heightCm });
+      const updatedCheckIn = await saveOnboardingCheckIn({ weight: weightKg });
       await updatePreference({ onboardingStep: "body" });
       return updatedCheckIn;
     },
@@ -222,7 +273,7 @@ export default function OnboardingScreen() {
     mutationFn: async () => {
       if (bodyFatInput !== "") {
         await saveOnboardingCheckIn({
-          weight: parseDecimalInput(weightInput),
+          weight: weightKg,
           bodyFatPercent: parseDecimalInput(bodyFatInput),
           bodyFatMethod: "OTHER",
         });
@@ -271,7 +322,7 @@ export default function OnboardingScreen() {
       await updatePreference({
         checkInWeekday,
         measurementFrequency,
-        waterMlPerKg: parseDecimalInput(waterMlPerKgInput),
+        waterMlPerKg: waterMlPerKgValue,
         dailyStepsGoal: stepsGoal,
         onboardingStep: "checkIn",
       });
@@ -289,16 +340,41 @@ export default function OnboardingScreen() {
 
   const userFirstName = user?.firstName ?? "";
 
+  if (screen === "units") {
+    return (
+      <OnboardingStep
+        step={stepIndex}
+        title={t("onboarding.units.title", { name: userFirstName })}
+        subtitle={t("onboarding.units.subtitle")}
+        onNext={() => unitsMutation.mutate()}
+        nextDisabled={unitsMutation.isPending}
+      >
+        <OptionGroup
+          value={measurementSystem}
+          onChange={setMeasurementSystem}
+          options={MEASUREMENT_SYSTEM_OPTIONS.map<OptionItem<MeasurementSystem>>((option) => ({
+            value: option.value,
+            title: t(option.titleKey),
+          }))}
+        />
+      </OnboardingStep>
+    );
+  }
+
   if (screen === "body") {
+    const heightValid = isHeightCmValid(heightCm);
+    const weightValid = isWeightKgValid(weightKg);
+    const heightTouched = isImperial ? heightFeetInput !== "" || heightInchesInput !== "" : heightInput !== "";
+    const weightTouched = isImperial ? weightLbInput !== "" : weightInput !== "";
+
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.body.title")}
         subtitle={t("onboarding.body.subtitle")}
+        onBack={goBack}
         onNext={() => bodyMutation.mutate()}
-        nextDisabled={
-          !sex || !isHeightValid(heightInput) || !isWeightValid(weightInput) || bodyMutation.isPending
-        }
+        nextDisabled={!sex || !heightValid || !weightValid || bodyMutation.isPending}
       >
         {bodyMutation.isError && (
           <AppText variant="bodySm" color="destructive">
@@ -318,22 +394,50 @@ export default function OnboardingScreen() {
             }))}
           />
         </View>
+        {isImperial ? (
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <TextField
+                label={t("onboarding.body.heightFeetLabel")}
+                keyboardType="number-pad"
+                value={heightFeetInput}
+                onChangeText={setHeightFeetInput}
+                invalid={heightTouched && !heightValid}
+              />
+            </View>
+            <View className="flex-1">
+              <TextField
+                label={t("onboarding.body.heightInchesLabel")}
+                keyboardType="decimal-pad"
+                value={heightInchesInput}
+                onChangeText={(text) => {
+                  const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
+                  if (next !== null) setHeightInchesInput(next);
+                }}
+                invalid={heightTouched && !heightValid}
+              />
+            </View>
+          </View>
+        ) : (
+          <TextField
+            label={t("onboarding.body.heightLabel")}
+            keyboardType="number-pad"
+            value={heightInput}
+            onChangeText={setHeightInput}
+            invalid={heightTouched && !heightValid}
+          />
+        )}
         <TextField
-          label={t("onboarding.body.heightLabel")}
-          keyboardType="number-pad"
-          value={heightInput}
-          onChangeText={setHeightInput}
-          invalid={heightInput !== "" && !isHeightValid(heightInput)}
-        />
-        <TextField
-          label={t("onboarding.body.weightLabel")}
+          label={t(isImperial ? "onboarding.body.weightLabelImperial" : "onboarding.body.weightLabel")}
           keyboardType="decimal-pad"
-          value={weightInput}
+          value={isImperial ? weightLbInput : weightInput}
           onChangeText={(text) => {
             const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
-            if (next !== null) setWeightInput(next);
+            if (next === null) return;
+            if (isImperial) setWeightLbInput(next);
+            else setWeightInput(next);
           }}
-          invalid={weightInput !== "" && !isWeightValid(weightInput)}
+          invalid={weightTouched && !weightValid}
         />
       </OnboardingStep>
     );
@@ -503,7 +607,11 @@ export default function OnboardingScreen() {
         <View className="gap-1">
           <AppText variant="numberLg">{t(lineKey, { amount: formatNumber(dailyDeltaKcal) })}</AppText>
           <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.pace.weeklyRate", { amount: paceWeeklyKg.toFixed(2).replace(".", ",") })}
+            {isImperial
+              ? t("onboarding.pace.weeklyRateImperial", {
+                  amount: kgToLb(paceWeeklyKg).toFixed(1).replace(".", ","),
+                })
+              : t("onboarding.pace.weeklyRate", { amount: paceWeeklyKg.toFixed(2).replace(".", ",") })}
           </AppText>
         </View>
         <IntensitySlider value={paceWeeklyKg} onChange={setPaceWeeklyKg} min={min} max={max} step={0.05} />
@@ -543,7 +651,7 @@ export default function OnboardingScreen() {
 
         <View className="gap-1">
           <AppText variant="label" color="macroProtein">
-            {t("onboarding.macros.proteinLabel")} · {t("onboarding.macros.perKg", { amount: currentProtein.toFixed(1).replace(".", ",") })}
+            {t("onboarding.macros.proteinLabel")} · {perKgText(currentProtein)}
           </AppText>
           <IntensitySlider
             value={currentProtein}
@@ -559,7 +667,7 @@ export default function OnboardingScreen() {
 
         <View className="gap-1">
           <AppText variant="label" color="macroFat">
-            {t("onboarding.macros.fatLabel")} · {t("onboarding.macros.perKg", { amount: currentFat.toFixed(1).replace(".", ",") })}
+            {t("onboarding.macros.fatLabel")} · {perKgText(currentFat)}
           </AppText>
           <IntensitySlider
             value={currentFat}
@@ -586,9 +694,8 @@ export default function OnboardingScreen() {
   }
 
   if (screen === "goals") {
-    const waterGoalMl = isWaterValid(waterMlPerKgInput)
-      ? calculateWaterGoalMl(weightKg, parseDecimalInput(waterMlPerKgInput))
-      : 0;
+    const waterValid = isWaterMlPerKgValid(waterMlPerKgValue);
+    const waterGoalMl = waterValid ? calculateWaterGoalMl(weightKg, waterMlPerKgValue) : 0;
 
     return (
       <OnboardingStep
@@ -596,22 +703,24 @@ export default function OnboardingScreen() {
         title={t("onboarding.goals.title")}
         onBack={goBack}
         onNext={goNext}
-        nextDisabled={!isWaterValid(waterMlPerKgInput)}
+        nextDisabled={!waterValid}
       >
         <View className="gap-1">
           <TextField
-            label={t("onboarding.goals.waterLabel")}
+            label={t(isImperial ? "onboarding.goals.waterLabelImperial" : "onboarding.goals.waterLabel")}
             keyboardType="decimal-pad"
-            value={waterMlPerKgInput}
+            value={isImperial ? waterFlOzPerLbInput : waterMlPerKgInput}
             onChangeText={(text) => {
               const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
-              if (next !== null) setWaterMlPerKgInput(next);
+              if (next === null) return;
+              if (isImperial) setWaterFlOzPerLbInput(next);
+              else setWaterMlPerKgInput(next);
             }}
-            invalid={!isWaterValid(waterMlPerKgInput)}
+            invalid={!waterValid}
           />
           {waterGoalMl > 0 && (
             <AppText variant="caption" color="mutedForeground">
-              {formatLitersValue(waterGoalMl)}L
+              {isImperial ? `${formatFlOzValue(waterGoalMl)} fl oz` : `${formatLitersValue(waterGoalMl)}L`}
             </AppText>
           )}
         </View>

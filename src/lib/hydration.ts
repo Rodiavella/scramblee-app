@@ -23,3 +23,13 @@ export function formatLitersValue(ml: number): string {
   const trimmed = liters.toFixed(2).replace(/\.?0+$/, "");
   return trimmed.replace(".", ",");
 }
+
+const ML_PER_FL_OZ = 29.5735295625;
+
+/** Imperial counterpart of formatLitersValue, for the onboarding water
+ * goal preview when measurementSystem is IMPERIAL. */
+export function formatFlOzValue(ml: number): string {
+  const flOz = Math.floor((ml / ML_PER_FL_OZ) * 10) / 10;
+  const trimmed = flOz.toFixed(1).replace(/\.0$/, "");
+  return trimmed.replace(".", ",");
+}

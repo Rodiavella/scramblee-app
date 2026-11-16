@@ -357,6 +357,10 @@ const en: Dictionary = {
   },
   onboarding: {
     genericError: "Couldn't save. Please try again.",
+    units: {
+      title: "Nice to meet you, {{name}}!",
+      subtitle: "How do you prefer to measure things?",
+    },
     body: {
       title: "Let's get to know your body",
       subtitle: "A few details to personalize your calculations",
@@ -364,7 +368,10 @@ const en: Dictionary = {
       sexMale: "Male",
       sexFemale: "Female",
       heightLabel: "Height (cm)",
+      heightFeetLabel: "Height (ft)",
+      heightInchesLabel: "Height (in)",
       weightLabel: "Weight (kg)",
+      weightLabelImperial: "Weight (lb)",
     },
     bodyFat: {
       title: "Do you know your body fat percentage?",
@@ -412,6 +419,7 @@ const en: Dictionary = {
       surplusLine: "You'll eat {{amount}} kcal more per day than you burn",
       maintenanceLine: "You'll eat the same as you burn",
       weeklyRate: "{{amount}} kg per week",
+      weeklyRateImperial: "{{amount}} lb per week",
     },
     macros: {
       title: "Time to set your macros!",
@@ -419,11 +427,13 @@ const en: Dictionary = {
       fatLabel: "Fat",
       carbLabel: "Carbs",
       perKg: "{{amount}} g/kg",
+      perKgImperial: "{{amount}} g/lb",
       totalG: "{{amount}} g total",
     },
     goals: {
       title: "Let's personalize your routine",
       waterLabel: "Water per body weight (mL/kg)",
+      waterLabelImperial: "Water per body weight (fl oz/lb)",
       stepsLabel: "Daily step goal",
       notTracking: "I don't want to track this",
     },

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useLocale } from "@/i18n";
 
-export const ONBOARDING_TOTAL_STEPS = 11;
+export const ONBOARDING_TOTAL_STEPS = 12;
 
 type OnboardingStepProps = {
   step?: number;
