@@ -291,7 +291,7 @@ const pt = {
     finishSubtitle: "Só mais dois detalhes e a gente começa.",
     birthDateLabel: "Data de nascimento",
     birthDateHint: "Usamos sua idade para estimar seu gasto calórico.",
-    birthDatePlaceholder: "dd/mm/aaaa",
+    birthDateEmptyLabel: "Selecionar data",
     passwordLabel: "Crie uma senha",
     passwordPlaceholder: "Mínimo de 8 caracteres",
     termsPrefix: "Li e aceito os ",
@@ -310,8 +310,6 @@ const pt = {
       requireFullName:
         "Informe nome e sobrenome, só com letras (hífen e apóstrofo apenas entre letras)",
       requireBirthDate: "Informe sua data de nascimento",
-      invalidBirthDate: "Data inválida. Use o formato DD/MM/AAAA",
-      mustBeAdult: "O Scramblee é para maiores de 18 anos",
       passwordTooShort: "A senha precisa ter no mínimo 8 caracteres",
       passwordTooLong: "A senha pode ter no máximo 72 caracteres",
       requireAcceptTerms:

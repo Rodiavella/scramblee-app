@@ -13,6 +13,7 @@ import {
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { AuthScreenLayout } from "@/components/auth/AuthScreenLayout";
+import { BirthDateField } from "@/components/auth/BirthDateField";
 import { OtpField } from "@/components/auth/OtpField";
 import { RegisterStepHeader } from "@/components/auth/RegisterStepHeader";
 import { AppText } from "@/components/ui/AppText";
@@ -21,12 +22,13 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
 import { useLocale } from "@/i18n";
-import { formatBirthDateInput } from "@/lib/birth-date";
+import { toIsoDateString } from "@/lib/birth-date";
 import { formatNameInput } from "@/lib/person-name";
 import {
   createFinishSchema,
   createStartSchema,
   type FinishFormInput,
+  type FinishFormOutput,
   type StartFormInput,
 } from "@/lib/schemas/register";
 
@@ -82,9 +84,9 @@ export default function RegisterScreen() {
     defaultValues: { fullName: "", email: "" },
   });
 
-  const finishForm = useForm<FinishFormInput>({
+  const finishForm = useForm<FinishFormInput, unknown, FinishFormOutput>({
     resolver: zodResolver(createFinishSchema(t)),
-    defaultValues: { birthDate: "", password: "", acceptTerms: false },
+    defaultValues: { birthDate: null, password: "", acceptTerms: false },
   });
 
   const startMutation = useMutation({
@@ -129,12 +131,12 @@ export default function RegisterScreen() {
     });
   }
 
-  function onSubmitFinish(data: FinishFormInput) {
+  function onSubmitFinish(data: FinishFormOutput) {
     registerMutation.mutate({
       email,
       verificationToken,
       fullName,
-      birthDate: data.birthDate,
+      birthDate: toIsoDateString(data.birthDate),
       password: data.password,
       acceptTerms: true,
       language: locale,
@@ -323,14 +325,10 @@ export default function RegisterScreen() {
               control={finishForm.control}
               name="birthDate"
               render={({ field, fieldState }) => (
-                <TextField
+                <BirthDateField
                   label={t("register.birthDateLabel")}
-                  placeholder={t("register.birthDatePlaceholder")}
-                  keyboardType="number-pad"
-                  textContentType="none"
                   value={field.value}
-                  onChangeText={(value) => field.onChange(formatBirthDateInput(value, field.value))}
-                  onBlur={field.onBlur}
+                  onChange={field.onChange}
                   error={fieldState.error?.message}
                 />
               )}
