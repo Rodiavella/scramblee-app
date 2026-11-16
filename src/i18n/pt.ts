@@ -20,7 +20,6 @@ const pt = {
     continue: "Continuar",
     optional: "opcional",
     done: "Concluir",
-    emailPlaceholder: "voce@exemplo.com",
   },
   tabs: {
     today: "Hoje",
@@ -284,7 +283,6 @@ const pt = {
     loginLink: "Entrar",
     aboutTitle: "Sobre você",
     fullNameLabel: "Nome completo",
-    fullNamePlaceholder: "Seu nome",
     finishTitle: "Quase lá",
     finishSubtitle: "Só mais dois detalhes e a gente começa.",
     birthDateLabel: "Data de nascimento",

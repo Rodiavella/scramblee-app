@@ -233,7 +233,6 @@ export default function RegisterScreen() {
             render={({ field, fieldState }) => (
               <TextField
                 label={t("register.fullNameLabel")}
-                placeholder={t("register.fullNamePlaceholder")}
                 autoCapitalize="words"
                 autoCorrect={false}
                 textContentType="name"
@@ -252,7 +251,6 @@ export default function RegisterScreen() {
               render={({ field, fieldState }) => (
                 <TextField
                   label={t("register.emailLabel")}
-                  placeholder={t("common.emailPlaceholder")}
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"

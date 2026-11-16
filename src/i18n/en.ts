@@ -22,7 +22,6 @@ const en: Dictionary = {
     continue: "Continue",
     optional: "optional",
     done: "Done",
-    emailPlaceholder: "you@example.com",
   },
   tabs: {
     today: "Today",
@@ -283,7 +282,6 @@ const en: Dictionary = {
     loginLink: "Log in",
     aboutTitle: "About you",
     fullNameLabel: "Full name",
-    fullNamePlaceholder: "Your name",
     finishTitle: "Almost there",
     finishSubtitle: "Just two more details and we'll get started.",
     birthDateLabel: "Date of birth",

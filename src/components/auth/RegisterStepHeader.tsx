@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { AuthBackButton } from "@/components/auth/AuthBackButton";
-import { colors } from "@/theme/colors";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 
 type RegisterStepHeaderProps = {
   stepIndex: number;
@@ -11,10 +11,12 @@ type RegisterStepHeaderProps = {
 };
 
 /**
- * Back chevron + the 3-segment progress bar from the prototype. The
- * visible "Passo X de 3" text was dropped per the user's request — kept
- * only as an accessibility label on the segment row, so the step is
- * still announced to screen readers.
+ * Back chevron + the same ProgressBar used by onboarding's
+ * OnboardingStep (same size/color/track — bg-primary indicator over a
+ * muted track, h-2 rounded-full), instead of a bespoke 3-segment bar.
+ * The visible "Passo X de 3" text was dropped per the user's earlier
+ * request — kept only as an accessibility label on the bar, so the
+ * step is still announced to screen readers.
  */
 export function RegisterStepHeader({
   stepIndex,
@@ -26,14 +28,8 @@ export function RegisterStepHeader({
   return (
     <View className="gap-4">
       <AuthBackButton label={backLabel} onPress={onBack} />
-      <View className="flex-row gap-1.5" accessibilityLabel={progressLabel}>
-        {Array.from({ length: totalSteps }, (_, index) => (
-          <View
-            key={index}
-            className="h-1 flex-1 rounded-full"
-            style={{ backgroundColor: index <= stepIndex ? colors.foreground : colors.muted }}
-          />
-        ))}
+      <View accessibilityLabel={progressLabel}>
+        <ProgressBar value={stepIndex + 1} goal={totalSteps} indicatorClassName="bg-primary" />
       </View>
     </View>
   );
