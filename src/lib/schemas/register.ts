@@ -3,20 +3,21 @@ import type { TranslationKey } from "@/i18n/translate";
 import { isAdultBirthDate, parseBirthDate } from "@/lib/birth-date";
 import { isValidFullName, normalizeFullName } from "@/lib/person-name";
 
-export function createEmailSchema(t: (key: TranslationKey) => string) {
-  return z.object({
-    email: z.email(t("register.schema.requireEmail")),
-  });
-}
-
-export type EmailFormInput = z.input<ReturnType<typeof createEmailSchema>>;
-
-export function createAboutYouSchema(t: (key: TranslationKey) => string) {
+export function createStartSchema(t: (key: TranslationKey) => string) {
   return z.object({
     fullName: z
       .string()
       .transform((value) => normalizeFullName(value))
       .refine((value) => isValidFullName(value), t("register.schema.requireFullName")),
+    email: z.email(t("register.schema.requireEmail")),
+  });
+}
+
+export type StartFormInput = z.input<ReturnType<typeof createStartSchema>>;
+export type StartFormOutput = z.output<ReturnType<typeof createStartSchema>>;
+
+export function createFinishSchema(t: (key: TranslationKey) => string) {
+  return z.object({
     birthDate: z.string().transform((value, ctx) => {
       const parsed = parseBirthDate(value);
       if (!parsed) {
@@ -33,8 +34,11 @@ export function createAboutYouSchema(t: (key: TranslationKey) => string) {
       .string()
       .min(8, t("register.schema.passwordTooShort"))
       .max(72, t("register.schema.passwordTooLong")),
+    acceptTerms: z
+      .boolean()
+      .refine((value) => value === true, t("register.schema.requireAcceptTerms")),
   });
 }
 
-export type AboutYouFormInput = z.input<ReturnType<typeof createAboutYouSchema>>;
-export type AboutYouFormOutput = z.output<ReturnType<typeof createAboutYouSchema>>;
+export type FinishFormInput = z.input<ReturnType<typeof createFinishSchema>>;
+export type FinishFormOutput = z.output<ReturnType<typeof createFinishSchema>>;

@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, View } from "react-native";
 import {
   confirmEmailVerification,
   registerUser,
@@ -19,38 +12,56 @@ import {
 } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
+import { AuthScreenLayout } from "@/components/auth/AuthScreenLayout";
 import { OtpField } from "@/components/auth/OtpField";
+import { RegisterStepHeader } from "@/components/auth/RegisterStepHeader";
+import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
 import { useLocale } from "@/i18n";
 import { formatBirthDateInput } from "@/lib/birth-date";
 import { formatNameInput } from "@/lib/person-name";
 import {
-  createAboutYouSchema,
-  createEmailSchema,
-  type AboutYouFormInput,
-  type EmailFormInput,
+  createFinishSchema,
+  createStartSchema,
+  type FinishFormInput,
+  type StartFormInput,
 } from "@/lib/schemas/register";
-import { colors } from "@/theme/colors";
-import { textStyles } from "@/theme/typography";
 
 const RESEND_COOLDOWN_SECONDS = 60;
+const TOTAL_STEPS = 3;
 
-type Phase = "email" | "code" | "about";
+type Phase = "start" | "code" | "finish";
+
+const PHASE_STEP_INDEX: Record<Phase, number> = {
+  start: 0,
+  code: 1,
+  finish: 2,
+};
+
+function formatCooldown(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 /**
- * Ported from fitmate-frontend's (auth)/register/page.tsx, trimmed:
- * no Google sign-up path, no tappable Terms/Privacy links (plain
- * disclaimer text only), and the OTP step is inlined here rather than a
- * generic reusable component (the web's "esqueci minha senha" reuse of
- * that component is a separate, not-yet-built mobile feature).
+ * Ported from fitmate-frontend's (auth)/register/page.tsx, trimmed: no
+ * Google sign-up path, no tappable Terms/Privacy links (just colored
+ * emphasis within the checkbox sentence — same visual-only treatment as
+ * the login screen's "esqueci minha senha"), and the OTP step is
+ * inlined here rather than a generic reusable component (the web's
+ * reuse of that component for password reset is a separate, not-yet-
+ * built mobile feature).
  */
 export default function RegisterScreen() {
   const auth = useAuth();
   const { t, locale } = useLocale();
 
-  const [phase, setPhase] = useState<Phase>("email");
+  const [phase, setPhase] = useState<Phase>("start");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [verificationToken, setVerificationToken] = useState("");
   const [code, setCode] = useState("");
@@ -66,19 +77,20 @@ export default function RegisterScreen() {
 
   const cooldownSeconds = Math.max(0, Math.ceil((resendAvailableAt - now) / 1000));
 
-  const emailForm = useForm<EmailFormInput>({
-    resolver: zodResolver(createEmailSchema(t)),
-    defaultValues: { email: "" },
+  const startForm = useForm<StartFormInput>({
+    resolver: zodResolver(createStartSchema(t)),
+    defaultValues: { fullName: "", email: "" },
   });
 
-  const aboutForm = useForm<AboutYouFormInput>({
-    resolver: zodResolver(createAboutYouSchema(t)),
-    defaultValues: { fullName: "", birthDate: "", password: "" },
+  const finishForm = useForm<FinishFormInput>({
+    resolver: zodResolver(createFinishSchema(t)),
+    defaultValues: { birthDate: "", password: "", acceptTerms: false },
   });
 
   const startMutation = useMutation({
-    mutationFn: (payload: EmailFormInput) => startEmailVerification(payload.email, locale),
+    mutationFn: (payload: StartFormInput) => startEmailVerification(payload.email, locale),
     onSuccess: (_, payload) => {
+      setFullName(payload.fullName);
       setEmail(payload.email);
       setCode("");
       setCodeError(null);
@@ -91,7 +103,7 @@ export default function RegisterScreen() {
     mutationFn: (otp: string) => confirmEmailVerification(email, otp),
     onSuccess: (data) => {
       setVerificationToken(data.verificationToken);
-      setPhase("about");
+      setPhase("finish");
     },
     onError: (error) => {
       setCodeError(error instanceof ApiError ? error.message : t("emailVerification.genericError"));
@@ -117,11 +129,11 @@ export default function RegisterScreen() {
     });
   }
 
-  function onSubmitAbout(data: AboutYouFormInput) {
+  function onSubmitFinish(data: FinishFormInput) {
     registerMutation.mutate({
       email,
       verificationToken,
-      fullName: data.fullName,
+      fullName,
       birthDate: data.birthDate,
       password: data.password,
       acceptTerms: true,
@@ -129,35 +141,118 @@ export default function RegisterScreen() {
     });
   }
 
+  function handleBack() {
+    if (phase === "start") {
+      router.back();
+    } else if (phase === "code") {
+      setPhase("start");
+    } else {
+      setPhase("code");
+    }
+  }
+
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <AuthScreenLayout
+      header={
+        <RegisterStepHeader
+          stepIndex={PHASE_STEP_INDEX[phase]}
+          totalSteps={TOTAL_STEPS}
+          backLabel={t("common.back")}
+          progressLabel={t("register.stepProgressLabel", {
+            step: String(PHASE_STEP_INDEX[phase] + 1),
+            total: String(TOTAL_STEPS),
+          })}
+          onBack={handleBack}
+        />
+      }
+      footer={
+        phase === "start" ? (
+          <>
+            <Button
+              label={startMutation.isPending ? t("register.sendingCode") : t("register.continueButton")}
+              onPress={() => void startForm.handleSubmit((data) => startMutation.mutate(data))()}
+              loading={startMutation.isPending}
+              className="min-h-12"
+            />
+            <View className="flex-row items-center justify-center gap-1">
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("register.haveAccount")}
+              </AppText>
+              <Link href="/login">
+                <AppText variant="bodySm" color="primary">
+                  {t("register.loginLink")}
+                </AppText>
+              </Link>
+            </View>
+          </>
+        ) : phase === "code" ? (
+          <>
+            <Button
+              label={confirmMutation.isPending ? t("emailVerification.confirming") : t("emailVerification.confirmButton")}
+              onPress={() => submitCode(code)}
+              loading={confirmMutation.isPending}
+              disabled={code.length !== 6}
+              className="min-h-12"
+            />
+            <Pressable className="self-center" onPress={() => setPhase("start")}>
+              <AppText variant="bodySm" color="primary">
+                {t("emailVerification.changeEmail")}
+              </AppText>
+            </Pressable>
+          </>
+        ) : (
+          <Button
+            label={registerMutation.isPending ? t("register.creatingAccount") : t("register.createAccountButton")}
+            onPress={() => void finishForm.handleSubmit(onSubmitFinish)()}
+            loading={registerMutation.isPending}
+            className="min-h-12"
+          />
+        )
+      }
     >
-      <ScrollView
-        contentContainerClassName="flex-1 justify-center gap-6 px-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={[textStyles.headingXl, { color: colors.foreground }]}>
-          {t("register.title")}
-        </Text>
+      {phase === "start" && (
+        <>
+          <View className="gap-2">
+            <AppText variant="headingXl">{t("register.startTitle")}</AppText>
+            <AppText variant="bodyMd" color="mutedForeground">
+              {t("register.startSubtitle")}
+            </AppText>
+          </View>
 
-        {phase === "email" && (
-          <View className="gap-4">
-            {startMutation.isError && (
-              <Text accessibilityRole="alert" style={[textStyles.bodySm, { color: colors.destructive }]}>
-                {startMutation.error instanceof ApiError
-                  ? startMutation.error.message
-                  : t("register.emailGenericError")}
-              </Text>
+          {startMutation.isError && (
+            <AppText variant="bodySm" color="destructive" accessibilityRole="alert">
+              {startMutation.error instanceof ApiError
+                ? startMutation.error.message
+                : t("register.emailGenericError")}
+            </AppText>
+          )}
+
+          <Controller
+            control={startForm.control}
+            name="fullName"
+            render={({ field, fieldState }) => (
+              <TextField
+                label={t("register.fullNameLabel")}
+                placeholder={t("register.fullNamePlaceholder")}
+                autoCapitalize="words"
+                autoCorrect={false}
+                textContentType="name"
+                value={field.value}
+                onChangeText={(value) => field.onChange(formatNameInput(value))}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+              />
             )}
+          />
 
+          <View className="gap-1.5">
             <Controller
-              control={emailForm.control}
+              control={startForm.control}
               name="email"
               render={({ field, fieldState }) => (
                 <TextField
                   label={t("register.emailLabel")}
+                  placeholder={t("common.emailPlaceholder")}
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
@@ -169,118 +264,82 @@ export default function RegisterScreen() {
                 />
               )}
             />
-
-            <Button
-              label={startMutation.isPending ? t("register.sendingCode") : t("register.continueButton")}
-              onPress={() => void emailForm.handleSubmit((data) => startMutation.mutate(data))()}
-              loading={startMutation.isPending}
-            />
-
-            <View className="flex-row items-center justify-center gap-1">
-              <Text style={[textStyles.bodySm, { color: colors.mutedForeground }]}>
-                {t("register.haveAccount")}
-              </Text>
-              <Link href="/login">
-                <Text style={[textStyles.bodySm, { color: colors.primary }]}>
-                  {t("register.loginLink")}
-                </Text>
-              </Link>
-            </View>
+            <AppText variant="caption" color="mutedForeground">
+              {t("register.emailHint")}
+            </AppText>
           </View>
-        )}
+        </>
+      )}
 
-        {phase === "code" && (
-          <View className="gap-6">
-            <Text style={[textStyles.bodyMd, { color: colors.mutedForeground, textAlign: "center" }]}>
+      {phase === "code" && (
+        <>
+          <View className="gap-2">
+            <AppText variant="headingXl">{t("emailVerification.title")}</AppText>
+            <AppText variant="bodyMd" color="mutedForeground">
               {t("emailVerification.subtitle", { email })}
-            </Text>
-
-            <OtpField
-              value={code}
-              onChange={(value) => {
-                setCode(value);
-                setCodeError(null);
-              }}
-              invalid={!!codeError}
-              onComplete={submitCode}
-            />
-
-            {codeError && (
-              <Text accessibilityRole="alert" style={[textStyles.bodySm, { color: colors.destructive, textAlign: "center" }]}>
-                {codeError}
-              </Text>
-            )}
-
-            <Button
-              label={confirmMutation.isPending ? t("emailVerification.confirming") : t("emailVerification.confirmButton")}
-              onPress={() => submitCode(code)}
-              loading={confirmMutation.isPending}
-              disabled={code.length !== 6}
-            />
-
-            <View className="flex-row items-center justify-center gap-4">
-              <Pressable
-                disabled={cooldownSeconds > 0 || startMutation.isPending}
-                onPress={() => startMutation.mutate({ email })}
-              >
-                <Text
-                  style={[
-                    textStyles.bodySm,
-                    { color: cooldownSeconds > 0 ? colors.mutedForeground : colors.primary },
-                  ]}
-                >
-                  {cooldownSeconds > 0
-                    ? t("emailVerification.resendIn", { seconds: cooldownSeconds })
-                    : t("emailVerification.resendButton")}
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => setPhase("email")}>
-                <Text style={[textStyles.bodySm, { color: colors.primary }]}>
-                  {t("emailVerification.changeEmail")}
-                </Text>
-              </Pressable>
-            </View>
+            </AppText>
           </View>
-        )}
 
-        {phase === "about" && (
-          <View className="gap-4">
-            <Text style={[textStyles.headingMd, { color: colors.foreground }]}>
-              {t("register.aboutTitle")}
-            </Text>
+          <OtpField
+            value={code}
+            onChange={(value) => {
+              setCode(value);
+              setCodeError(null);
+            }}
+            invalid={!!codeError}
+            onComplete={submitCode}
+          />
 
-            {registerMutation.isError && (
-              <Text accessibilityRole="alert" style={[textStyles.bodySm, { color: colors.destructive }]}>
-                {registerMutation.error instanceof ApiError
-                  ? registerMutation.error.message
-                  : t("register.genericError")}
-              </Text>
-            )}
+          {codeError ? (
+            <AppText variant="bodySm" color="destructive" accessibilityRole="alert">
+              {codeError}
+            </AppText>
+          ) : cooldownSeconds > 0 ? (
+            <AppText variant="bodySm" color="mutedForeground">
+              {t("emailVerification.resendHint", { time: formatCooldown(cooldownSeconds) })}
+            </AppText>
+          ) : (
+            <AppText variant="bodySm" color="mutedForeground">
+              {t("emailVerification.resendHintPrefix")}{" "}
+              <AppText
+                variant="bodySm"
+                color="primary"
+                onPress={() => {
+                  if (!startMutation.isPending) startMutation.mutate({ fullName, email });
+                }}
+              >
+                {t("emailVerification.resendButton")}
+              </AppText>
+            </AppText>
+          )}
+        </>
+      )}
 
+      {phase === "finish" && (
+        <>
+          <View className="gap-2">
+            <AppText variant="headingXl">{t("register.finishTitle")}</AppText>
+            <AppText variant="bodyMd" color="mutedForeground">
+              {t("register.finishSubtitle")}
+            </AppText>
+          </View>
+
+          {registerMutation.isError && (
+            <AppText variant="bodySm" color="destructive" accessibilityRole="alert">
+              {registerMutation.error instanceof ApiError
+                ? registerMutation.error.message
+                : t("register.genericError")}
+            </AppText>
+          )}
+
+          <View className="gap-1.5">
             <Controller
-              control={aboutForm.control}
-              name="fullName"
-              render={({ field, fieldState }) => (
-                <TextField
-                  label={t("register.fullNameLabel")}
-                  autoCapitalize="words"
-                  autoCorrect={false}
-                  textContentType="name"
-                  value={field.value}
-                  onChangeText={(value) => field.onChange(formatNameInput(value))}
-                  onBlur={field.onBlur}
-                  error={fieldState.error?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={aboutForm.control}
+              control={finishForm.control}
               name="birthDate"
               render={({ field, fieldState }) => (
                 <TextField
                   label={t("register.birthDateLabel")}
-                  placeholder="DD/MM/AAAA"
+                  placeholder={t("register.birthDatePlaceholder")}
                   keyboardType="number-pad"
                   textContentType="none"
                   value={field.value}
@@ -290,34 +349,61 @@ export default function RegisterScreen() {
                 />
               )}
             />
-
-            <Controller
-              control={aboutForm.control}
-              name="password"
-              render={({ field, fieldState }) => (
-                <PasswordField
-                  label={t("register.passwordLabel")}
-                  textContentType="newPassword"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={fieldState.error?.message}
-                />
-              )}
-            />
-
-            <Text style={[textStyles.caption, { color: colors.mutedForeground }]}>
-              {t("register.termsDisclaimer")}
-            </Text>
-
-            <Button
-              label={registerMutation.isPending ? t("register.creatingAccount") : t("register.createAccountButton")}
-              onPress={() => void aboutForm.handleSubmit(onSubmitAbout)()}
-              loading={registerMutation.isPending}
-            />
+            <AppText variant="caption" color="mutedForeground">
+              {t("register.birthDateHint")}
+            </AppText>
           </View>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+          <Controller
+            control={finishForm.control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <PasswordField
+                label={t("register.passwordLabel")}
+                placeholder={t("register.passwordPlaceholder")}
+                textContentType="newPassword"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+
+          <Controller
+            control={finishForm.control}
+            name="acceptTerms"
+            render={({ field, fieldState }) => (
+              <View className="gap-1.5">
+                <Pressable
+                  onPress={() => field.onChange(!field.value)}
+                  className="flex-row items-start gap-2.5"
+                >
+                  <View className="pt-0.5">
+                    <Checkbox checked={field.value} onChange={field.onChange} invalid={!!fieldState.error} />
+                  </View>
+                  <AppText variant="bodySm" color="mutedForeground" className="flex-1">
+                    {t("register.termsPrefix")}
+                    <AppText variant="bodySm" color="primary">
+                      {t("register.termsLink")}
+                    </AppText>
+                    {t("register.termsMiddle")}
+                    <AppText variant="bodySm" color="primary">
+                      {t("register.privacyLink")}
+                    </AppText>
+                    {t("register.termsSuffix")}
+                  </AppText>
+                </Pressable>
+                {fieldState.error && (
+                  <AppText variant="caption" color="destructive" accessibilityRole="alert">
+                    {fieldState.error.message}
+                  </AppText>
+                )}
+              </View>
+            )}
+          />
+        </>
+      )}
+    </AuthScreenLayout>
   );
 }
