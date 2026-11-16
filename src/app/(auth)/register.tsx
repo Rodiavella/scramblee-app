@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
 import {
@@ -141,28 +141,16 @@ export default function RegisterScreen() {
     });
   }
 
-  function handleBack() {
-    if (phase === "start") {
-      router.back();
-    } else if (phase === "code") {
-      setPhase("start");
-    } else {
-      setPhase("code");
-    }
-  }
-
   return (
     <AuthScreenLayout
       header={
         <RegisterStepHeader
           stepIndex={PHASE_STEP_INDEX[phase]}
           totalSteps={TOTAL_STEPS}
-          backLabel={t("common.back")}
           progressLabel={t("register.stepProgressLabel", {
             step: String(PHASE_STEP_INDEX[phase] + 1),
             total: String(TOTAL_STEPS),
           })}
-          onBack={handleBack}
         />
       }
       footer={

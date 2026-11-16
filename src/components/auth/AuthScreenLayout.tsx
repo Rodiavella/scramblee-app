@@ -31,7 +31,7 @@ export function AuthScreenLayout({ header, children, footer }: AuthScreenLayoutP
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        <View style={{ height: insets.top + 24 }} />
+        <View style={{ height: insets.top + 16 }} />
         {header}
         <View className="gap-6">{children}</View>
       </ScrollView>

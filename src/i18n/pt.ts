@@ -253,6 +253,10 @@ const pt = {
     unit: "passos",
     genericError: "Não foi possível registrar os passos.",
   },
+  welcome: {
+    createAccountAction: "Criar conta",
+    loginAction: "Já tenho uma conta",
+  },
   login: {
     title: "Scramblee",
     description: "Acesse sua conta Scramblee.",

@@ -252,6 +252,10 @@ const en: Dictionary = {
     unit: "steps",
     genericError: "Couldn't log the steps.",
   },
+  welcome: {
+    createAccountAction: "Create account",
+    loginAction: "I already have an account",
+  },
   login: {
     title: "Scramblee",
     description: "Access your Scramblee account.",
