@@ -138,7 +138,6 @@ type WorkoutBuilderFormProps = {
   isDeleting?: boolean;
 };
 
-/** Ported from fitmate-frontend's components/activities/workout-builder-form.tsx. */
 export function WorkoutBuilderForm({
   initialName = "",
   initialDaysOfWeek = [],

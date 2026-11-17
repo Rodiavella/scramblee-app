@@ -10,9 +10,6 @@ export type SkinfoldFormula = Extract<BodyFatFormula, "SKINFOLD_3_SITE" | "SKINF
 
 export type CheckInDecision = "MAINTAIN" | "ADJUST" | "CHANGE_PLAN";
 
-/** Trimmed to the fields the dashboard actually reads (date, onboarding,
- * paceKgPerWeek, getUpdatedKcal) plus the rest of the base check-in shape
- * for honesty with what the API really returns. */
 export type CheckIn = {
   id: string;
   userId: string;

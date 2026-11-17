@@ -16,15 +16,6 @@ const SCREEN_MARGIN = 16;
 const ANCHOR_GAP = 8;
 const ESTIMATED_TOOLTIP_HEIGHT = 110;
 
-/**
- * Tap-to-reveal equivalent of the web's hover Popover (`components/ui/
- * info-tip.tsx`) — there's no hover on a touchscreen. Still uses a
- * Modal + backdrop-Pressable (RN has no built-in anchored-popup
- * primitive), but the tooltip itself is positioned near the icon
- * (measured via measureInWindow on open) instead of centered on
- * screen, clamped so it never runs off either edge. Flips above the
- * icon if it wouldn't fit below.
- */
 export function InfoTip({ label, children }: InfoTipProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const triggerRef = useRef<ComponentRef<typeof Pressable>>(null);

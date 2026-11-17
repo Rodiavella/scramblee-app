@@ -67,7 +67,6 @@ type RegisterActivityModalProps = {
   onActivityCreated: () => void;
 };
 
-/** Ported from fitmate-frontend's components/activities/register-activity-modal.tsx. */
 export function RegisterActivityModal({ open, day, onOpenChange, onActivityCreated }: RegisterActivityModalProps) {
   const { user } = useAuth();
   const { t } = useLocale();

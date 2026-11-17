@@ -1,7 +1,5 @@
 import type { Locale } from "./locale";
 
-/** Mirrors fitmate-frontend's types/api.ts. Trimmed to what the app uses so far. */
-
 export type Sex = "MALE" | "FEMALE";
 
 export type ActivityLevel =

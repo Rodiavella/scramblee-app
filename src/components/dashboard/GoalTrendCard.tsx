@@ -12,19 +12,6 @@ import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { WeeklyBalanceDay } from "@/types/weeklyBalance";
 
-/**
- * Ported from fitmate-frontend's goal-trend-card.tsx. One remaining
- * deliberate gap vs. the web version (decision D / "no fake
- * destinations"): tapping a day's bar does nothing — the web opens the
- * food diary for that day, but there's no diary screen with a
- * selected-day concept here yet.
- *
- * The header (objective name + days-until-check-in badge) and the GET/
- * TMB row used to live at the top of this card — they were moved into
- * RemainingCaloriesCard per the user's request, so this card now starts
- * directly with the trend/pace section.
- */
-
 const WEEKLY_RATE_SCALE_MAX = weeklyChangeKg(DELTA_RANGE.max);
 const PACE_MARKER_SIZE = { width: 4, height: 14 };
 

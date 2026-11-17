@@ -49,15 +49,6 @@ function formatCooldown(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-/**
- * Ported from fitmate-frontend's (auth)/register/page.tsx, trimmed: no
- * Google sign-up path, no tappable Terms/Privacy links (just colored
- * emphasis within the checkbox sentence — same visual-only treatment as
- * the login screen's "esqueci minha senha"), and the OTP step is
- * inlined here rather than a generic reusable component (the web's
- * reuse of that component for password reset is a separate, not-yet-
- * built mobile feature).
- */
 export default function RegisterScreen() {
   const auth = useAuth();
   const { t, locale } = useLocale();

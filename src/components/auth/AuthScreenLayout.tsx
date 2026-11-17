@@ -8,15 +8,6 @@ type AuthScreenLayoutProps = {
   footer: ReactNode;
 };
 
-/**
- * Shared "content near the top, primary action pinned near the bottom"
- * shell for the auth screens (login + the 3 register steps), matching
- * the prototype's rhythm — header/fields at the top, a lot of breathing
- * room, then the button + footer link close to the bottom edge — instead
- * of the vertically-centered layout these screens used before. Modeled
- * after components/check-in/CheckInStepShell.tsx's scroll-content +
- * sticky-footer split.
- */
 export function AuthScreenLayout({ header, children, footer }: AuthScreenLayoutProps) {
   const insets = useSafeAreaInsets();
 

@@ -23,14 +23,6 @@ import type { Exercise, MuscleGroup } from "@/types/exercise";
 type ActiveTab = "add" | "create";
 type GroupFilter = "ALL" | "MINE" | MuscleGroup;
 
-/**
- * Ported from fitmate-frontend's components/activities/exercise-picker-screen.tsx.
- * On the web this is a plain component covering the screen
- * (`fixed inset-0 z-50`); on mobile it's a real route (pushed over
- * whatever opened it), communicating the final selection back through
- * lib/exercise-picker-bridge.ts since Expo Router's typed params can't
- * carry a callback or an Exercise[].
- */
 export default function ExercisePickerScreen() {
   const alreadyInWorkoutIds = consumeAlreadyInWorkoutIds();
   const { locale, t } = useLocale();

@@ -1,9 +1,5 @@
 import type { TextStyle } from "react-native";
 
-/**
- * Keys passed to useFonts() in the root layout must match these exactly —
- * the key you register a font under becomes its fontFamily string.
- */
 export const fontFamily = {
   regular: "Nunito_400Regular",
   medium: "Nunito_500Medium",
@@ -15,13 +11,6 @@ const tabularNums: Pick<TextStyle, "fontVariant"> = {
   fontVariant: ["tabular-nums"],
 };
 
-/**
- * Mirrors design-system.md §3. Each key bundles size/line-height/
- * letter-spacing/weight as a single style object — Tailwind's fontSize
- * tuple doesn't carry font-weight, so composing this via className would
- * take 2-3 utilities per usage; a plain style object keeps call sites to
- * one prop (style={textStyles.numberXl}) instead.
- */
 export const textStyles = {
   numberDisplay: {
     fontFamily: fontFamily.bold,

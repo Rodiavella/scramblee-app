@@ -38,15 +38,6 @@ function formatCooldown(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-/**
- * Ported from the prototype's 4 screens. Reuses the same OTP
- * confirmation UX/copy as register.tsx's code step (resend-as-inline-
- * word, cooldown sentence) since the wording is identical there, but
- * this is a standalone flow, not a continuation of registration — no
- * verificationToken from email-verification carries over, and the
- * code here is tied to /auth/password-reset/*, a separate backend
- * flow that issues its own resetToken.
- */
 export default function ForgotPasswordScreen() {
   const { t, locale } = useLocale();
   const insets = useSafeAreaInsets();

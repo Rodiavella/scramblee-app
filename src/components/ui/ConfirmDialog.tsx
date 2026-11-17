@@ -14,12 +14,6 @@ type ConfirmDialogProps = {
   confirmDisabled?: boolean;
 };
 
-/**
- * Generic replacement for the web's AlertDialog (title+description+Cancel+
- * Action), used across the activities screens for every delete/discard
- * confirmation. Same centered-fade Modal pattern already used for
- * InfoTip/AddWaterDialog.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,

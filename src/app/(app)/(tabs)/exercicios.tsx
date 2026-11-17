@@ -48,11 +48,6 @@ type DayItem =
   | { kind: "activity"; data: Activity }
   | { kind: "session"; data: WorkoutSessionSummary };
 
-/**
- * Ported from fitmate-frontend's (protected)/activities/page.tsx. Keeps
- * its own local `day` state (same call already made for the Food Diary —
- * no shared SelectedDayProvider on mobile yet).
- */
 export default function ActivitiesHubScreen() {
   const { user } = useAuth();
   const { locale, t } = useLocale();

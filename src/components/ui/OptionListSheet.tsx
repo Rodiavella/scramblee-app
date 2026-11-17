@@ -13,12 +13,6 @@ type OptionListSheetProps<T extends string> = {
   onSelect: (value: T) => void;
 };
 
-/**
- * Generic single-select list inside a BottomSheet — the mobile stand-in
- * for the web's <select>/Select dropdown wherever there's no dedicated
- * picker component (activity type, muscle group filter, rest-seconds,
- * primary muscle group, sub-region, movement pattern).
- */
 export function OptionListSheet<T extends string>({
   open,
   onOpenChange,

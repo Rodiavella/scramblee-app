@@ -11,12 +11,6 @@ const ACTIVE_STROKE_WIDTH = 2;
 const INACTIVE_STROKE_WIDTH = 1.5;
 const ACTIVE_BAR = { width: 32, height: 2 };
 
-/**
- * Icon-only, matching the web BottomNav ((protected)/layout.tsx) exactly:
- * same 4 icons/order (ChartColumn, Utensils, Dumbbell, Settings), no text
- * label (only an accessibility label), active tab in primary color with a
- * thicker stroke and a small bar above the icon.
- */
 function tabIcon(Icon: LucideIcon) {
   function TabIcon({ focused }: { focused: boolean }) {
     return (

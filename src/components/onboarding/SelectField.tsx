@@ -15,13 +15,6 @@ type SelectFieldProps<T extends string> = {
   error?: string;
 };
 
-/**
- * Label + Pressable trigger + OptionListSheet, bundled — the mobile
- * stand-in for the web's OnboardingSelect, used by onboarding's
- * bodyFatMethod/skinfoldProtocol/paceTarget/targetDuration fields (and
- * matches the inline pattern checkIn's weekday/frequency fields already
- * used before this was extracted).
- */
 export function SelectField<T extends string>({
   label,
   value,

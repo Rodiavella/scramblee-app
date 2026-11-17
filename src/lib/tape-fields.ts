@@ -1,10 +1,5 @@
 import type { TranslationKey } from "@/i18n/translate";
 
-/** Ported from fitmate-frontend's lib/schemas/check-in.ts
- * ADVANCED_MEASUREMENT_FIELDS, trimmed to the 11 fields the weekly
- * check-in's and the post-onboarding measurements flow's "M3" screen
- * actually show (both exclude "shoulder" on the web too — it stays a
- * valid field on CheckIn/the API, just not asked here). */
 export type TapeField =
   | "neck"
   | "chest"

@@ -39,9 +39,6 @@ const DELETE_REASON_CODES = [
   "preferNotToSay",
 ] as const;
 
-/** Ported from fitmate-frontend's (protected)/settings/page.tsx. The theme
- * switcher card is skipped — the web itself hides it while
- * LIGHT_THEME_READY is false, and the mobile app is dark-only for now. */
 export default function SettingsScreen() {
   const { user, logout } = useAuth();
   const { locale, setLocale, t } = useLocale();

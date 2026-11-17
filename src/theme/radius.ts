@@ -1,4 +1,3 @@
-/** Mirrors design-system.md §4.1. Also duplicated in tailwind.config.js. */
 export const radius = {
   xsm: 4,
   sm: 8,

@@ -16,8 +16,6 @@ type MultiSelectSheetProps = {
   doneLabel: string;
 };
 
-/** Ported from fitmate-frontend's components/ui/multi-select.tsx —
- * checkbox list + "Done (N)" inside a BottomSheet instead of a popover. */
 export function MultiSelectSheet({
   open,
   onOpenChange,

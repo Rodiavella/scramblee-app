@@ -17,13 +17,6 @@ type NumericInputProps = {
   error?: string;
 };
 
-/**
- * Ported from fitmate-frontend's components/onboarding/numeric-input.tsx
- * — a borderless, centered big-number field (label above, unit beside the
- * value) instead of the boxed TextField, for onboarding's height/weight/
- * pace/target fields. RN has no `:focus-within`, so the ring is simulated
- * with onFocus/onBlur state on the wrapping View.
- */
 export function NumericInput({
   label,
   value,

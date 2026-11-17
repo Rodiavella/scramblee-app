@@ -1,8 +1,3 @@
-/**
- * Mirrors design-system.md §2 (dark theme — the only theme implemented so far).
- * Also duplicated as plain hex in tailwind.config.js (Node can't require this
- * .ts file from a CJS config loader) — keep the two in sync by hand.
- */
 export const colors = {
   background: "#1E1E1E",
   foreground: "#F4F4E7",

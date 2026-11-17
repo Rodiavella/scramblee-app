@@ -40,9 +40,6 @@ export function calculateNutritionForQuantity(
   };
 }
 
-/** The log already carries its own nutrition snapshot (see
- * PROJECT_CONTEXT.md "Snapshot de nutrição no log do diário") — never
- * recompute it from the food's current values here. */
 export function nutritionFromLog(log: FoodLog): Nutrition {
   return {
     calories: log.calories,

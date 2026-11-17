@@ -12,14 +12,6 @@ type OtpFieldProps = {
   onComplete?: (value: string) => void;
 };
 
-/**
- * Mobile stand-in for the web's OtpInput (components/ui/otp-input.tsx) —
- * that one manages 6 separate <input> boxes with per-digit focus/paste
- * handling, which doesn't map cleanly to RN. Here a single hidden
- * TextInput (textContentType="oneTimeCode" surfaces iOS's "paste code
- * from Messages" suggestion automatically) drives 6 visual boxes
- * rendered from the string value; tapping any box focuses the real input.
- */
 export function OtpField({ value, onChange, length = 6, invalid, onComplete }: OtpFieldProps) {
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 

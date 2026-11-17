@@ -43,12 +43,6 @@ export const DELTA_RANGE = { min: 0, max: 1000 };
 
 export type PaceRange = { min: number; max: number; step: number; initial: number };
 
-/** kg/week ranges (LOSE/GAIN) — ported verbatim from fitmate-frontend's
- * profile-wizard.tsx. The imperial variants are the same underlying rate
- * expressed in lb/week (e.g. LOSE max 1.0 kg = 2.2 lb), not a different
- * range — the pace screen's slider domain itself switches unit when the
- * user is on IMPERIAL, unlike height/weight/water where only the display
- * text converts and the slider stays metric. */
 export const PACE_RANGE_METRIC: Record<"LOSE" | "GAIN", PaceRange> = {
   LOSE: { min: 0.1, max: 1.0, step: 0.05, initial: 0.5 },
   GAIN: { min: 0.1, max: 0.5, step: 0.05, initial: 0.25 },

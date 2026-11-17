@@ -6,19 +6,9 @@ type BottomSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
-  /** Fires once the native slide-up animation finishes — use it to
-   * autofocus an input without the keyboard racing the animation. */
   onShow?: () => void;
 };
 
-/**
- * Generic sheet sliding up from the bottom — the native equivalent of the
- * web's BottomSheet (components/ui/bottom-sheet.tsx), which this app reuses
- * for the portion pickers and the create-food duplicates sheet. Built on
- * Modal (animationType="slide" is RN's native slide-from-bottom transition)
- * rather than a gesture-driven library, same "no fake affordances" call as
- * elsewhere — no drag-to-dismiss, just backdrop tap / content scroll.
- */
 export function BottomSheet({ open, onOpenChange, children, onShow }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
 

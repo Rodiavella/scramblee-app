@@ -33,18 +33,6 @@ type ActiveTab = "scan" | "add" | "create-food" | "create-recipe";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-/**
- * Ported from fitmate-frontend's (protected)/food-diary/log/page.tsx —
- * same 4 tabs, same state machine. All 4 tab bodies stay mounted (RN's
- * `display: 'none'` is the equivalent of the web's `hidden` className),
- * so typed state survives switching tabs; the camera inside the "scan"
- * tab is still the one deliberate exception, mounted only while that tab
- * is active (battery/privacy — same call the web makes).
- *
- * Not ported: editing an existing CUSTOM food (the web's pencil icon in
- * the search list) and the manual close ("X") button on the hour picker
- * use a BottomSheet list instead of a native <select>.
- */
 export default function FoodLogScreen() {
   const params = useLocalSearchParams<{ day?: string; hour?: string }>();
   const queryClient = useQueryClient();
@@ -404,7 +392,6 @@ export default function FoodLogScreen() {
   );
 }
 
-/** Ported from fitmate-frontend's components/ui/toast.tsx — same 4s auto-dismiss. */
 function FoodLogToast({
   message,
   onUndo,

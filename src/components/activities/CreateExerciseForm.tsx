@@ -31,7 +31,6 @@ type CreateExerciseFormProps = {
   onCancel: () => void;
 };
 
-/** Ported from fitmate-frontend's components/activities/create-exercise-form.tsx. */
 export function CreateExerciseForm({ initialName, editingExercise, onCreated, onCancel }: CreateExerciseFormProps) {
   const { locale, t } = useLocale();
   const form = useForm<CreateExerciseFormInput, unknown, CreateExerciseFormOutput>({

@@ -35,7 +35,6 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   unauthorizedHandler = handler;
 }
 
-/** Call once at cold start, before any authenticated request. */
 export async function hydrateTokensFromStorage(): Promise<SessionTokens | null> {
   currentTokens = await readStoredTokens();
   return currentTokens;

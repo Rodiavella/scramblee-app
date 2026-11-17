@@ -25,16 +25,6 @@ function startOfWeek(today: Date): Date {
   return start;
 }
 
-/**
- * Tapping the (non-empty) card navigates to the Exercícios tab, the
- * closest equivalent to the web's /activities route that exists in this
- * app's scope so far. The empty state's "Criar treino" CTA is a
- * deliberate no-op instead — there's no workout-builder screen to send
- * it to yet, and routing it to the Exercícios placeholder would be
- * misleading (nothing there relates to creating a workout). The dismiss
- * button is NOT a placeholder — it's the real PATCH
- * /users/preferences{hideWeeklyWorkoutsCard} call.
- */
 export function WeeklyWorkoutsCard({
   sessions,
   planned,

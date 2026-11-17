@@ -13,9 +13,6 @@ export function toIsoDateString(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-/** The latest birth date that is still 18 years old or older today — used
- * as the date picker's `maximumDate` so an underage date can't even be
- * scrolled to, instead of validating it after the fact. */
 export function maxAdultBirthDate(today: Date = new Date()): Date {
   return new Date(today.getFullYear() - MIN_USER_AGE_YEARS, today.getMonth(), today.getDate());
 }

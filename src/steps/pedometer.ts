@@ -2,29 +2,6 @@ import { Platform } from "react-native";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { Pedometer } from "expo-sensors";
 
-/**
- * Thin wrapper over expo-sensors' Pedometer — the exact surface
- * StepsProvider needs, kept narrow and independent of expo-sensors' own
- * types on purpose.
- *
- * expo-sensors' Pedometer already has a full Android implementation for
- * isAvailableAsync/getPermissionsAsync/requestPermissionsAsync/
- * watchStepCount (confirmed by reading its own Kotlin source — it uses
- * the raw TYPE_STEP_COUNTER sensor and the ACTIVITY_RECOGNITION runtime
- * permission on both platforms already). The one thing it explicitly
- * doesn't support on Android is getStepCountAsync(start, end) — its
- * Kotlin throws "Getting step count for date range is not supported on
- * Android yet". That's the only function this file swaps per platform:
- * on Android it delegates to the local "StepsHistory" Expo Module
- * (modules/steps-history, backed by play-services-fitness's Recording
- * API), loaded via requireOptionalNativeModule so its absence (e.g.
- * still running in Expo Go on Android, where unpublished local modules
- * can't be linked) degrades to "unavailable" instead of crashing.
- *
- * StepsProvider.tsx needs zero changes for this — it only ever calls
- * the functions exported here, never anything platform-specific itself.
- */
-
 export type StepCountResult = { steps: number };
 export type PedometerPermissionStatus = "granted" | "denied" | "undetermined";
 export type PedometerPermission = { status: PedometerPermissionStatus; canAskAgain: boolean };

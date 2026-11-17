@@ -1,8 +1,5 @@
 import type { Weekday } from "@/types/user";
 
-/** Ported from fitmate-frontend's lib/date-utils.ts — trimmed to what the
- * dashboard needs (no Intl-dependent formatters here, see lib/locale.ts). */
-
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -82,9 +79,6 @@ export function isSameDay(a: Date, b: Date): boolean {
   );
 }
 
-/** The API's naive datetime strings encode the logging user's local digits
- * as if they were UTC (see PROJECT_CONTEXT.md's naiveDateTime fix) — read
- * them back with UTC getters, never local ones. */
 export function naiveDateTimeHour(apiDateString: string): number {
   return new Date(apiDateString).getUTCHours();
 }

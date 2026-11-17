@@ -17,10 +17,6 @@ type CheckInStepShellProps = {
   footer: ReactNode;
 };
 
-/** Ported from fitmate-frontend's components/check-in/check-in-step.tsx —
- * leading X/Back icon + a row of step-progress segments + title/subtitle +
- * scrollable content + a sticky footer (the web passes arbitrary footer
- * content too, e.g. an inline error above the button, or two buttons). */
 export function CheckInStepShell({
   headerLabel,
   stepIndex,

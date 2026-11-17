@@ -30,16 +30,6 @@ function endOfDay(day: Date): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59);
 }
 
-/**
- * Global pedometer-backed step tracking — mounted once in (app)/_layout.tsx
- * so there's a single watchStepCount subscription and a single sync
- * routine, regardless of how many screens (Dashboard, Activities hub) show
- * "today's steps". See lib/pedometer.ts for why this talks to a narrow
- * wrapper instead of expo-sensors directly, and PROJECT context / the plan
- * for the full rationale (debounce, day-rollover flush, per-user backfill
- * bounded by when permission was granted on this device, at-most-once-
- * per-day backfill).
- */
 export function StepsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -68,11 +58,6 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
   const userId = user?.id ?? null;
   const trackingEnabled = (user?.preference?.dailyStepsGoal ?? 0) > 0;
 
-  // Only ever called for "today" as tracked by trackedDayRef at the moment
-  // of the call — including the one-off flush of the day that's about to
-  // end, right before the rollover handler rebaselines to the new day.
-  // Historical backfill (runBackfillIfNeeded) talks to the API directly
-  // instead, since it has its own vs.-backend comparison, not a debounce.
   async function syncDay(dateStr: string, steps: number, force: boolean) {
     if (steps === lastSyncedValueRef.current) return;
     if (!force && Date.now() - lastSyncedAtRef.current < TODAY_SYNC_DEBOUNCE_MS) return;
@@ -83,9 +68,6 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
       lastSyncedAtRef.current = Date.now();
       void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateStr) });
     } catch {
-      // Best-effort — the next debounce tick, foreground event or rollover
-      // flush will retry; a single failed sync is never surfaced as an
-      // error (there's nowhere meaningful to show it).
     }
   }
 
@@ -133,9 +115,6 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
           void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateStr) });
         }
       } catch {
-        // Best-effort per day — one failing day shouldn't block the rest
-        // of the window; a future app open (still within the 7-day Core
-        // Motion window) gets another chance.
       }
     }
 

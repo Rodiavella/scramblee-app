@@ -7,9 +7,6 @@ import { textStyles } from "@/theme/typography";
 export type TextFieldProps = TextInputProps & {
   label?: string;
   error?: string;
-  /** Marks the border red without rendering an error line below — for
-   * callers that only need the aria-invalid-style visual cue (matching
-   * the web's `aria-invalid` on a field with no inline message). */
   invalid?: boolean;
 };
 

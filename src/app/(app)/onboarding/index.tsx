@@ -135,10 +135,6 @@ function initialIndexFromCheckpoint(checkpoint: string | null | undefined): numb
   return index === -1 ? 0 : Math.min(index + 1, SCREEN_ORDER.length - 1);
 }
 
-// Validated in metric regardless of the chosen measurementSystem — the
-// screens convert an imperial input to its metric equivalent first,
-// then check it against these same bounds (single source of truth for
-// "what's a valid value", independent of display unit).
 function isHeightCmValid(cm: number): boolean {
   return Number.isFinite(cm) && cm >= 120 && cm <= 230;
 }
@@ -159,9 +155,6 @@ function isSkinfoldValueValid(value: string): boolean {
   return Number.isFinite(n) && n >= SKINFOLD_MIN && n <= SKINFOLD_MAX;
 }
 
-// Small numeric tolerance for "did this field actually change from what the
-// server already has" checks — avoids a spurious "changed" from imperial
-// round-trip conversion or decoding float noise, without masking a real edit.
 function numbersEqual(a: number | null | undefined, b: number | null | undefined, epsilon = 0.05): boolean {
   if (a == null || b == null) return a == null && b == null;
   return Math.abs(a - b) <= epsilon;
@@ -196,19 +189,6 @@ function SummaryCard({
   );
 }
 
-/**
- * Mobile port of fitmate-frontend's ProfileWizard (components/onboarding/
- * profile-wizard.tsx), brought to full parity with the web app: imperial
- * unit support, the skinfold body-fat calculator, the pace screen's
- * target/projection sub-flow, and the editable-by-card summary screen.
- *
- * Resume: only screens that persist something of their own write an
- * `onboardingStep` checkpoint (units, body, bodyFat, days, macros,
- * checkIn) — routine/energy/objective/pace/goals/summary are pure UI
- * with nothing to lose if the app is killed mid-screen, so re-doing one
- * screen on resume is an acceptable simplification instead of a
- * client-side draft.
- */
 export default function OnboardingScreen() {
   const auth = useAuth();
   const user = auth.user;
@@ -271,11 +251,6 @@ export default function OnboardingScreen() {
     queryFn: getActiveGoal,
   });
 
-  // Derived-state-during-render (not useEffect) by design — the React
-  // Compiler's set-state-in-effect rule forbids a synchronous setState
-  // inside useEffect; this is the sanctioned "adjust state when an input
-  // changes" pattern instead. Each guard is self-limiting: once the
-  // target field is no longer empty/null, the condition stops matching.
   if (weightInput === "" && checkInQuery.data?.weight != null) {
     setWeightInput(String(checkInQuery.data.weight).replace(".", ","));
   }
@@ -283,11 +258,6 @@ export default function OnboardingScreen() {
     setBodyFatInput(String(checkInQuery.data.bodyFatPercent).replace(".", ","));
   }
 
-  // bodyFatMethod/bodyFatMode/skinfoldProtocol/skinfoldValues have no
-  // "empty means not-yet-hydrated" field to self-limit on (bodyFatMode
-  // defaults to "MANUAL", skinfoldValues is a fresh object each render if
-  // rebuilt unconditionally), so this needs a dedicated once-only flag
-  // rather than the field-emptiness guards above.
   if (!bodyFatHydrated && checkInQuery.data !== undefined) {
     const savedCheckIn = checkInQuery.data;
     if (savedCheckIn?.bodyFatMethod) {
@@ -393,12 +363,6 @@ export default function OnboardingScreen() {
   const tdee = user?.tdee ?? 0;
   const bmr = user?.basalMetabolicRate ?? 0;
 
-  // Resuming onboarding past the point where a UserGoal already exists
-  // (e.g. the server checkpoint is already "macros"+) never rehydrates
-  // goal/proteinPerKg/fatPerKg/rate — a fresh mount otherwise lands on
-  // goals/summary/checkIn with `goal` still null locally. Hydrate once
-  // from the active UserGoal so editing a summary card (which assumes
-  // `goal` is already set) doesn't operate on stale/empty state.
   if (!goalHydrated && activeGoalQuery.data) {
     const activeGoal = activeGoalQuery.data;
     if (goal === null) {
@@ -778,8 +742,8 @@ export default function OnboardingScreen() {
         onboardingStep: "checkIn",
       });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ["active-goal"] });
       router.replace("/onboarding/measurements");
     },
@@ -789,11 +753,6 @@ export default function OnboardingScreen() {
     return mutation.error instanceof ApiError ? mutation.error.message : t("onboarding.genericError");
   }
 
-  // Each handler below skips the mutation entirely (just advancing instead)
-  // when nothing on this screen actually differs from what the server
-  // already has — the project-wide "no needless requests" rule. The
-  // comparison baseline is always already-fetched data (user/preference/
-  // checkInQuery/activeGoalQuery), never a second round-trip.
   function handleUnitsNext() {
     if (measurementSystem === (user?.preference?.measurementSystem ?? "METRIC")) {
       goNext();
@@ -1265,9 +1224,6 @@ export default function OnboardingScreen() {
 
   if (screen === "pace") {
     if (!goal || goal === "MAINTAIN") {
-      // Defensive: pace assumes a LOSE/GAIN/RECOMP goal is already set.
-      // Should be unreachable once hydration above resolves, but bail to
-      // objective instead of crashing if this ever renders first.
       setStepIndex(SCREEN_ORDER.indexOf("objective"));
       return null;
     }

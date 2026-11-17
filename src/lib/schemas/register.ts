@@ -17,10 +17,6 @@ export type StartFormOutput = z.output<ReturnType<typeof createStartSchema>>;
 
 export function createFinishSchema(t: (key: TranslationKey) => string) {
   return z.object({
-    // The date picker's maximumDate is pinned to exactly 18 years ago
-    // (see lib/birth-date.ts, maxAdultBirthDate), so an underage date
-    // can't even be selected — no separate age check needed here. The
-    // backend still re-validates independently at registration time.
     birthDate: z
       .date()
       .nullable()

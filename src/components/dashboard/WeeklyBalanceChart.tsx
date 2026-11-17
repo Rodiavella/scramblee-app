@@ -8,13 +8,6 @@ import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { WeeklyBalanceDay } from "@/types/weeklyBalance";
 
-/**
- * Ported 1:1 from fitmate-frontend's goal-trend-card.tsx (the "Média dos
- * últimos 7 dias" section) — plain Views with absolute top/height instead
- * of divs with inline style, no SVG/chart library needed (confirmed in the
- * plan: the web version itself is already just divs).
- */
-
 const CHART_HEIGHT = 96;
 const ZERO_LINE_RATIO = 0.3;
 const PADDING_FACTOR = 1.15;

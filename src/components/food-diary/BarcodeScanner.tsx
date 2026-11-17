@@ -10,14 +10,6 @@ type BarcodeScannerProps = {
   onDetected: (code: string) => void;
 };
 
-/**
- * Ported from fitmate-frontend's components/food-diary/barcode-scanner.tsx
- * — same 300px frame with corner brackets, same idea (one-shot detection,
- * then the parent takes over). Uses expo-camera's built-in barcode
- * scanning (CameraView + onBarcodeScanned) instead of @zxing/browser,
- * which is a web-only (getUserMedia/<video>) library — this is the
- * Expo-Go-compatible native equivalent, no custom dev client needed.
- */
 export function BarcodeScanner({ onDetected }: BarcodeScannerProps) {
   const { t } = useLocale();
   const [permission, requestPermission] = useCameraPermissions();

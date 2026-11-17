@@ -1,9 +1,5 @@
 import type { GoalTargetType } from "@/types/goal";
 
-/** Ported from fitmate-frontend's profile-wizard.tsx — the pace screen's
- * "alvo" (target) sub-flow helpers. Metric-only; callers convert to/from
- * the display unit at the UI boundary, same convention as lib/units.ts. */
-
 export const MIN_HEALTHY_BMI = 18.5;
 
 export function minHealthyWeightKg(heightCm: number): number {
@@ -11,8 +7,6 @@ export function minHealthyWeightKg(heightCm: number): number {
   return MIN_HEALTHY_BMI * heightM * heightM;
 }
 
-/** Equivalent target weight for a body-fat-% target, assuming lean mass
- * stays constant. */
 export function targetBodyFatEquivalentWeightKg(
   currentWeightKg: number,
   currentBodyFatPercent: number,

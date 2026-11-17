@@ -84,7 +84,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await logoutUser();
     } catch {
-      // best-effort revoke — local state is cleared regardless below
     } finally {
       await clearTokens();
       setHasStoredSession(false);

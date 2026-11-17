@@ -17,11 +17,6 @@ type NumericInputCompactProps = {
   error?: string;
 };
 
-/**
- * Ported from fitmate-frontend's components/onboarding/numeric-input-
- * compact.tsx — label left, small borderless input + unit right, one row.
- * Used by the bodyFat screen's skinfold-site fields.
- */
 export function NumericInputCompact({
   label,
   value,

@@ -8,12 +8,6 @@ export type AppTextProps = TextProps & {
   color?: ColorToken;
 };
 
-/**
- * Thin wrapper so dashboard cards can write
- * `<AppText variant="caption" color="mutedForeground">` instead of
- * repeating `style={[textStyles.caption, {color: colors.mutedForeground}]}`
- * at every call site.
- */
 export function AppText({
   variant = "bodyMd",
   color = "foreground",

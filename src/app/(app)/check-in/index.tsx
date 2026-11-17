@@ -43,21 +43,6 @@ function ofCount(a: number, b: number, t: (key: TranslationKey, vars?: Record<st
   return t("weeklyCheckIn.summary.ofCount", { a, b });
 }
 
-/**
- * Mobile port of fitmate-frontend's components/check-in/
- * weekly-check-in-flow.tsx. All the calorie/macro math (regression pace,
- * Forbes-curve rho, GET smoothing, calorie floor, scenario resolution)
- * stays entirely server-side (POST /check-ins/weekly/preview) — this
- * screen only renders `computed` and sends the user's choices back, no
- * client-side replica of that math.
- *
- * Dropped vs. the web, consistent with every other scope cut this app
- * has made: no skinfold screen/calculator (the "measurements" screen is
- * tape-only, same 11 fields as onboarding/measurements.tsx); the result
- * carried into the "final" screen is kept in component state instead of
- * sessionStorage (no such API in React Native, and the component never
- * unmounts between confirm and the final screen anyway).
- */
 export default function CheckInScreen() {
   const auth = useAuth();
   const user = auth.user;
@@ -97,9 +82,6 @@ export default function CheckInScreen() {
 
   const data = previewQuery.data ?? contextQuery.data;
 
-  // Derived-state-during-render (not useEffect, see onboarding/index.tsx
-  // for why) — pre-checks the auto-flagged "no logs" days exactly once
-  // per distinct set of candidate days, without clobbering later toggles.
   if (contextQuery.data) {
     const candidateKey = contextQuery.data.candidateDays.map((day) => day.date).join(",");
     if (candidateKey !== preCheckedKey) {

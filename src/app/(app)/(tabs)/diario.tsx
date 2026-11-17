@@ -43,19 +43,6 @@ const MACROS: { key: Macro; indicatorClassName: string }[] = [
   { key: "fat", indicatorClassName: "bg-macro-fat" },
 ];
 
-/**
- * Ported from fitmate-frontend's (protected)/food-diary/page.tsx. Scope
- * cut deliberately for this first pass: no shared SelectedDayProvider
- * (this screen keeps its own local `day` state — nothing else reads it
- * yet), no auto-scroll to the current hour on open (would need manual
- * y-offset tracking per row, RN has no scrollIntoView), and no date
- * picker on tapping the header date (no equivalent of the web's
- * <input type="date"> — would need a native picker library not yet
- * installed). Tapping an hour/"+ Adicionar" opens /food-diary/log for
- * that hour; tapping an already-logged item is still a no-op (editing or
- * removing a log has no screen on mobile yet — same "no fake
- * destinations" call already made for GoalTrendCard/WeeklyWorkoutsCard).
- */
 export default function DiaryScreen() {
   const { user } = useAuth();
   const { t, locale } = useLocale();

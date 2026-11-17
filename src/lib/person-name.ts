@@ -1,4 +1,3 @@
-/** Ported from fitmate-frontend's lib/person-name.ts. */
 
 const LOWERCASE_PARTICLES = new Set(["da", "das", "de", "di", "do", "dos", "du", "e"]);
 

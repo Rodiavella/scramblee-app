@@ -9,9 +9,6 @@ type DisclosureProps = {
   children: React.ReactNode;
 };
 
-/** A ghost "label + chevron" row that reveals `children` below it when
- * tapped — used for onboarding's "Como calculamos?"/"Como sugerimos?"/
- * "Não sabe qual escolher?" expandable sections. */
 export function Disclosure({ label, children }: DisclosureProps) {
   const [open, setOpen] = useState(false);
 

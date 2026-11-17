@@ -16,19 +16,6 @@ type BirthDateFieldProps = {
   error?: string;
 };
 
-/**
- * Native wheel/spinner date picker for birth date, replacing the typed
- * "DD/MM/AAAA" masked field. `maximumDate` is pinned to exactly 18
- * years ago (maxAdultBirthDate) so an underage date can't even be
- * scrolled to — age is enforced by construction here; the backend
- * still re-validates independently at registration time regardless.
- *
- * Android always opens its own native dialog (DateTimePickerAndroid.
- * open — imperative, no way to embed it inline). iOS renders the
- * spinner inline inside a BottomSheet with a confirm button, since
- * iOS's `display: "spinner"` component can live directly in the view
- * tree instead of only as a system dialog.
- */
 export function BirthDateField({ label, value, onChange, error }: BirthDateFieldProps) {
   const { t } = useLocale();
   const [sheetOpen, setSheetOpen] = useState(false);

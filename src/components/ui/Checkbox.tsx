@@ -9,12 +9,6 @@ type CheckboxProps = {
   accessibilityLabel?: string;
 };
 
-/**
- * Plain square checkbox — checked fills with `primary` + a check mark,
- * unchecked is just the bordered square. No label slot: callers compose
- * their own text/links next to it (e.g. the register screen's terms
- * sentence mixes plain and highlighted spans).
- */
 export function Checkbox({ checked, onChange, invalid, accessibilityLabel }: CheckboxProps) {
   return (
     <Pressable

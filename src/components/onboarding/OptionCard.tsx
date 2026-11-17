@@ -16,9 +16,6 @@ type OptionGroupProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
-/** Ported from fitmate-frontend's components/onboarding/option-card.tsx —
- * a radiogroup of cards, each with a title/description and an optional
- * note (used for the "recomposição funciona melhor com seu %" hint). */
 export function OptionGroup<T extends string>({ value, options, onChange }: OptionGroupProps<T>) {
   return (
     <View className="gap-3">

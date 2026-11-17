@@ -18,9 +18,6 @@ type StepperProps = {
   compact?: boolean;
 };
 
-/** Ported from fitmate-frontend's components/onboarding/stepper.tsx —
- * same long-press-to-repeat behavior (used in the recipe-form servings
- * stepper too, but generalized here with min/max/step/format). */
 export function Stepper({
   value,
   onChange,

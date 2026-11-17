@@ -13,11 +13,6 @@ type NumericFieldProps<
   label?: string;
 };
 
-/**
- * Trimmed port of fitmate-frontend's components/numeric-field.tsx — only
- * the plain decimal-sanitized text input, no +/- stepper (createFoodForm's
- * NumericField usages never pass step/min/max on the web either).
- */
 export function NumericField<
   TFieldValues extends FieldValues,
   TContext = unknown,

@@ -21,14 +21,6 @@ type RemainingCaloriesCardProps = {
   basal: number | null;
 };
 
-/**
- * The top of this card used to be GoalTrendCard's own header (objective
- * name + days-until-check-in + GET/TMB) — moved here per the user's
- * request, right above "Calorias Restantes", with the GET/TMB row
- * trimmed to just the abbreviation (+ its tooltip) instead of the full
- * "Gasto Energético Total (GET)" text. GoalTrendCard keeps the trend/
- * chart section below it on the dashboard, now without its own header.
- */
 export function RemainingCaloriesCard({
   consumed,
   goal,

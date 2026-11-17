@@ -1,8 +1,3 @@
-/** Ported verbatim from fitmate-frontend's lib/weekly-check-in.ts (which
- * itself mirrors the backend's common/weekly-check-in.util.ts
- * adjustMacrosForNewCalorieGoal) — used client-side to preview the
- * "Ajustar"/"Mudar objetivo" macro split before confirming, matching
- * exactly what the server would compute for the same inputs. */
 
 const MIN_CARB_GOAL_GRAMS = 50;
 
@@ -35,8 +30,6 @@ export function adjustMacrosForNewCalorieGoal(
   };
 }
 
-/** "+1,50" / "-0,80" / "0,00" — always 2 decimals, comma separator, sign
- * omitted only at exactly zero. Ported from the same web file. */
 export function formatSignedKg(value: number): string {
   const rounded = Math.round(value * 100) / 100;
   const formatted = Math.abs(rounded).toFixed(2).replace(".", ",");

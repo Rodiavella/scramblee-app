@@ -8,9 +8,6 @@ type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
-/** Ported from fitmate-frontend's components/onboarding/segmented-
- * control.tsx — a 2-(or more)-way toggle, used by the bodyFat screen's
- * "Já sei meu %" / "Calcular pelas dobras" switch. */
 export function SegmentedControl<T extends string>({ value, options, onChange }: SegmentedControlProps<T>) {
   return (
     <View className="flex-row rounded-md bg-muted p-1">

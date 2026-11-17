@@ -65,16 +65,6 @@ type LogPortionSheetProps = {
   onAdded: (log: FoodLog) => void;
 };
 
-/**
- * Trimmed to "add" mode only (fitmate-frontend's FoodLogPortionSheet also
- * has an "edit" mode — editing/removing an already-logged item is out of
- * scope on mobile for now, same as HourRow's tap-to-edit).
- *
- * Unit selection differs from the web by necessity: the web uses a native
- * <select>; there's no equivalent picker component installed on mobile
- * yet, so units render as a wrapped row of chips instead — same
- * interaction language already used below for the ½/1/1½/2 shortcuts.
- */
 export function LogPortionSheet({
   food,
   day,

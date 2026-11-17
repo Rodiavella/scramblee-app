@@ -10,9 +10,6 @@ type MeasurementStepShellProps = {
   footer: ReactNode;
 };
 
-/** Ported from fitmate-frontend's components/measurements/measurement-step.tsx
- * — no progress bar/leading icon (unlike CheckInStepShell), just title/
- * subtitle, scrollable content and a sticky footer. */
 export function MeasurementStepShell({ title, subtitle, children, footer }: MeasurementStepShellProps) {
   const insets = useSafeAreaInsets();
 

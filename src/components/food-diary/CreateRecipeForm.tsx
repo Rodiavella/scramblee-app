@@ -32,7 +32,6 @@ type CreateRecipeFormProps = {
   onCancel: () => void;
 };
 
-/** Ported from fitmate-frontend's components/food-diary/create-recipe-form.tsx. */
 export function CreateRecipeForm({
   initialName,
   ingredients,

@@ -17,13 +17,6 @@ type AddWaterDialogProps = {
   onAdded: () => void;
 };
 
-/**
- * Ported from the web's AddWaterDialog. Simplified: the web version uses
- * a caret-preserving "thousands input" that formats with dots while
- * typing — this just strips non-digits, no live formatting. Water
- * amounts are small enough (a few thousand mL at most) that this isn't
- * a real loss, and it avoids porting that formatting logic for one field.
- */
 export function AddWaterDialog({
   open,
   onOpenChange,

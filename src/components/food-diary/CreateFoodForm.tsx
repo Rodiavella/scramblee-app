@@ -30,11 +30,6 @@ type CreateFoodFormProps = {
   onCancel: () => void;
 };
 
-/**
- * Ported from fitmate-frontend's components/food-diary/create-food-form.tsx.
- * Editing an existing CUSTOM food (the web's `editingFood` prop/pencil icon
- * in the search list) isn't ported — only creation was asked for.
- */
 export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCancel }: CreateFoodFormProps) {
   const { t } = useLocale();
   const form = useForm<CreateFoodFormInput, unknown, CreateFoodFormOutput>({

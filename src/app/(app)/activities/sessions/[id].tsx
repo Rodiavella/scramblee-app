@@ -134,7 +134,6 @@ function setLabel(row: SessionSetRow): string {
   return String(row.setNumber);
 }
 
-/** Ported from fitmate-frontend's (protected)/activities/sessions/[id]/page.tsx. */
 export default function WorkoutSessionScreen() {
   const { id: sessionId } = useLocalSearchParams<{ id: string }>();
   const { t } = useLocale();

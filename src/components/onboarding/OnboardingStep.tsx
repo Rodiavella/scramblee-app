@@ -20,10 +20,6 @@ type OnboardingStepProps = {
   backLabel?: string;
 };
 
-/** Ported from fitmate-frontend's components/onboarding/onboarding-step.tsx
- * — progress bar + title/subtitle + scrollable content + a fixed footer
- * with Back/Next, matching the "sem caixa" (no Card) look the web settled
- * on for onboarding. */
 export function OnboardingStep({
   step,
   title,

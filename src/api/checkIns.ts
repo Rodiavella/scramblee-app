@@ -46,9 +46,6 @@ export function getLatestWeeklyCheckIn() {
   return apiClient.get<CheckIn | null>("/check-ins/latest-weekly");
 }
 
-/** Trimmed to the 11 tape fields the mobile measurements screens ask for
- * (see lib/tape-fields.ts) — "shoulder" is a valid field on the API too,
- * just never sent from here. */
 export type OnboardingMeasurementsPayload = {
   neck?: number;
   waist?: number;
@@ -95,9 +92,6 @@ export type WeeklyCheckInComputed = {
   avgWaterMlPerDay: number | null;
 };
 
-/** Trimmed from the web's shape — no skinfoldsDue/bodyFatFormula/
- * lastSkinfolds reading here (mobile never asks for skinfolds), though
- * the server still returns them; they're simply not part of this type. */
 export type WeeklyCheckInPreview = {
   today: string;
   periodStart: string;

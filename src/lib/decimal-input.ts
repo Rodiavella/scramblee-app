@@ -1,4 +1,3 @@
-/** Ported from fitmate-frontend's lib/decimal-input.ts. */
 
 const MAX_DECIMAL_DIGITS = 2;
 

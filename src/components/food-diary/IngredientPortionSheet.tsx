@@ -10,12 +10,6 @@ import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { Food } from "@/types/food";
 
-/**
- * Ported from fitmate-frontend's food-diary/log/page.tsx PortionPicker +
- * PortionSheetBody — the simpler quantity/unit picker used when adding an
- * ingredient to a recipe (no calorie/macro goals, no kg/L option — just
- * the food's base unit and its named portions, matching the web exactly).
- */
 export function IngredientPortionSheet({
   food,
   ctaLabel,

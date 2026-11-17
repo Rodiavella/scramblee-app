@@ -1,8 +1,6 @@
 import type { BodyFatFormula, SkinfoldFormula } from "@/types/checkIn";
 import type { Sex } from "@/types/user";
 
-/** Ported verbatim from fitmate-frontend's lib/schemas/check-in.ts. */
-
 export const SEVEN_SITE_SKINFOLD_FIELDS = [
   "chestSkinfold",
   "midaxillarySkinfold",

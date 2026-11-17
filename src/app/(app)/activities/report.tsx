@@ -10,7 +10,6 @@ import { useLocale } from "@/i18n";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 
-/** Ported from fitmate-frontend's (protected)/activities/report/page.tsx. */
 export default function WorkoutReportScreen() {
   const { t } = useLocale();
   const insets = useSafeAreaInsets();

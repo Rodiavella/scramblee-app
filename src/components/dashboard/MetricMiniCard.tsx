@@ -27,25 +27,6 @@ type MetricMiniCardProps = {
   progressKey: string;
 };
 
-/**
- * On web, ProgressBar itself has no animation — the caller adds a CSS
- * `transition-[width]` class. RN has no equivalent "animate on style
- * change" behavior, so the animated value lives here instead, driven by
- * the same useAnimatedProgress value the web version uses to decide
- * *whether* to animate at all (not just how).
- *
- * Uses react-native-reanimated (already a dependency of the default
- * Expo template) rather than RN's built-in Animated API: reading
- * Animated.Value.interpolate() during render tripped the React
- * Compiler's ref-safety lint (react-hooks/refs) — Reanimated's shared
- * values are specifically designed to be compiler-safe instead.
- *
- * indicatorColor is a theme color token, not a className, because
- * Reanimated's Animated.View isn't registered with NativeWind's
- * css-interop (only plain host components are) — resolving the color
- * via the colors map and setting it through `style` is the mechanism
- * that's guaranteed to work, not a style preference.
- */
 export function MetricMiniCard({
   title,
   value,

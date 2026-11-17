@@ -38,14 +38,6 @@ const FREQUENCY_THRESHOLD_DAYS: Record<Frequency, number> = {
   MONTHLY: 30,
 };
 
-/**
- * Mobile port of fitmate-frontend's components/measurements/
- * measurements-flow.tsx — the post-onboarding M1/M2/M3 mini-wizard
- * (invite -> frequency -> starting measurements -> done). Dropped vs.
- * the web, consistent with the main onboarding wizard's scope cuts: no
- * "TAPE_SKINFOLD" option/path at all (M1 has 2 options instead of 3, M3
- * is tape-only) — mobile has no skinfold calculator anywhere.
- */
 export default function MeasurementsFlowScreen() {
   const auth = useAuth();
   const user = auth.user;
@@ -128,8 +120,8 @@ export default function MeasurementsFlowScreen() {
 
   const finishMutation = useMutation({
     mutationFn: () => updatePreference({ onboardingStep: MEASUREMENTS_FLOW_DONE_STEP }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
       router.replace("/");
     },
   });

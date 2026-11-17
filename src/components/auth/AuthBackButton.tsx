@@ -7,11 +7,6 @@ type AuthBackButtonProps = {
   onPress: () => void;
 };
 
-/**
- * Standalone back chevron for auth-flow screens. Shared by
- * RegisterStepHeader (which pairs it with a progress bar) and the
- * forgot-password screen (which doesn't need one).
- */
 export function AuthBackButton({ label, onPress }: AuthBackButtonProps) {
   return (
     <Pressable

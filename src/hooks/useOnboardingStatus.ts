@@ -11,12 +11,6 @@ export type OnboardingStatus = {
 
 export const MEASUREMENTS_FLOW_DONE_STEP = "measurements-done";
 
-/**
- * Port of fitmate-frontend's hooks/use-onboarding-status.ts, now including
- * the "measurements" phase (the post-onboarding M1-M3 body-measurements
- * mini-wizard) — once the profile+goal phase is done, the user lands
- * there until onboardingStep is marked "measurements-done".
- */
 export function useOnboardingStatus(): OnboardingStatus {
   const { user } = useAuth();
 
