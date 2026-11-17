@@ -1172,7 +1172,7 @@ export default function OnboardingScreen() {
         onNext={goNext}
       >
         <View className="gap-4 rounded-md bg-card p-4">
-          <View className="items-center gap-1">
+          <View className="items-start gap-2">
             <View className="flex-row items-center gap-1">
               <AppText variant="label" color="mutedForeground">
                 {t("dashboard.goalTrend.expenditureLabel")} {t("dashboard.goalTrend.expenditureAbbr")}
