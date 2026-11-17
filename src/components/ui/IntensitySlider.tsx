@@ -20,6 +20,7 @@ type IntensitySliderProps = {
 export function IntensitySlider({ value, onChange, min, max, step = 1 }: IntensitySliderProps) {
   return (
     <Slider
+      style={{ width: "100%" }}
       value={value}
       onValueChange={onChange}
       minimumValue={min}
