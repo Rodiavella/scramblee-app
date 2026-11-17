@@ -47,7 +47,7 @@ export default function TodayScreen() {
   const enabled = !!user;
 
   const foodLogsQuery = useTodayFoodLogs(from, to, enabled);
-  const goalByDateQuery = useTodayGoal(dateOnly, enabled);
+  const goalByDateQuery = useTodayGoal(dateOnly, from, to, enabled);
   const dailyMetricQuery = useTodayDailyMetric(dateOnly, enabled);
   const workoutSessionsQuery = useWorkoutSessions(enabled);
   const workoutsQuery = useWorkouts(enabled);

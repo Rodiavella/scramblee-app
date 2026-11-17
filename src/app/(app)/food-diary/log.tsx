@@ -59,7 +59,7 @@ export default function FoodLogScreen() {
   const dateOnly = toDateOnlyString(day);
 
   const logsOfDayQuery = useTodayFoodLogs(from, to, true);
-  const goalByDateQuery = useTodayGoal(dateOnly, true);
+  const goalByDateQuery = useTodayGoal(dateOnly, from, to, true);
 
   const dayTotalsExcluding = sumNutrition((logsOfDayQuery.data ?? []).map(nutritionFromLog));
   const goal = goalByDateQuery.data;

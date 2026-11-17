@@ -73,7 +73,7 @@ export default function DiaryScreen() {
   const isToday = isSameDay(day, today);
 
   const logsQuery = useTodayFoodLogs(from, to, enabled);
-  const goalByDateQuery = useTodayGoal(dateOnly, enabled);
+  const goalByDateQuery = useTodayGoal(dateOnly, from, to, enabled);
   const waterQuery = useTodayDailyMetric(dateOnly, enabled);
 
   const waterGoalMl =
