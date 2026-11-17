@@ -1142,6 +1142,9 @@ export default function OnboardingScreen() {
       </View>
     );
 
+    const unitLabel = isImperial ? t("onboarding.pace.unitLabelImperial") : t("onboarding.pace.unitLabelMetric");
+    const rateDigits = isImperial ? 1 : 2;
+
     if (isRecomp) {
       const min = recompEffectiveMinKg();
       const max = RECOMP_RANGE_METRIC.max;
@@ -1153,6 +1156,8 @@ export default function OnboardingScreen() {
         recompRateKgClamped > 0 ? "surplus" : recompRateKgClamped < 0 ? "deficit" : "maintenance";
       const lineKey: TranslationKey =
         tone === "surplus" ? "onboarding.pace.surplusLine" : tone === "deficit" ? "onboarding.pace.deficitLine" : "onboarding.pace.maintenanceLine";
+      const headlineAbs = Math.abs(displayValue).toFixed(rateDigits).replace(".", ",");
+      const headlineText = displayValue > 0 ? `+${headlineAbs}` : displayValue < 0 ? `−${headlineAbs}` : headlineAbs;
 
       return (
         <OnboardingStep
@@ -1163,36 +1168,61 @@ export default function OnboardingScreen() {
           onBack={isEditing ? handleCancelEdit : goBack}
           onNext={goNext}
         >
-          <View className="gap-1 rounded-md bg-card p-4">
-            <AppText variant="numberLg">{t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}</AppText>
-            <View className="flex-row items-center gap-2">
-              <AppText variant="label" color="primary">
-                {t(`onboarding.pace.recompTags.${tone}`)}
+          <View className="items-center gap-3">
+            <View className="flex-row items-baseline gap-1">
+              <AppText variant="numberDisplay">{headlineText}</AppText>
+              <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                {unitLabel}
               </AppText>
+            </View>
+            <IntensitySlider
+              value={displayValue}
+              onChange={(next) => setRecompRateKg(isImperial ? next * 0.45359237 : next)}
+              min={displayMin}
+              max={displayMax}
+              step={isImperial ? 0.1 : 0.05}
+            />
+            <View className="w-full flex-row justify-between">
+              <AppText variant="caption" color="mutedForeground">
+                {t("onboarding.pace.legendDeficit")}
+              </AppText>
+              <AppText variant="caption" color="mutedForeground">
+                {t("onboarding.pace.legendMaintenance")}
+              </AppText>
+              <AppText variant="caption" color="mutedForeground">
+                {t("onboarding.pace.legendSurplus")}
+              </AppText>
+            </View>
+          </View>
+
+          <View className="gap-2 rounded-md bg-card p-4">
+            <View className="flex-row items-center justify-between gap-3">
+              <AppText variant="bodyMd" style={{ fontFamily: fontFamily.semibold }}>
+                {t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}
+              </AppText>
+              <View className="rounded-full bg-muted px-2 py-1">
+                <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
+                  {t(`onboarding.pace.recompTags.${tone}`)}
+                </AppText>
+              </View>
             </View>
             <AppText variant="bodySm" color="mutedForeground">
               {t(`onboarding.pace.recompDescriptions.${tone}`)}
             </AppText>
             <View className="h-px bg-border" />
             <View className="flex-row items-center justify-between">
-              <AppText variant="bodyMd" color="mutedForeground">
+              <AppText variant="bodySm" color="mutedForeground">
                 {t("onboarding.pace.dailyGoalLabel")}
               </AppText>
-              <AppText variant="bodyMd">{formatNumber(calorieGoal)}</AppText>
+              <AppText variant="numberMd">
+                {formatNumber(calorieGoal)}{" "}
+                <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                  kcal
+                </AppText>
+              </AppText>
             </View>
           </View>
-          <IntensitySlider value={displayValue} onChange={(next) => setRecompRateKg(isImperial ? next * 0.45359237 : next)} min={displayMin} max={displayMax} step={isImperial ? 0.1 : 0.05} />
-          <View className="flex-row justify-between">
-            <AppText variant="caption" color="mutedForeground">
-              {t("onboarding.pace.legendDeficit")}
-            </AppText>
-            <AppText variant="caption" color="mutedForeground">
-              {t("onboarding.pace.legendMaintenance")}
-            </AppText>
-            <AppText variant="caption" color="mutedForeground">
-              {t("onboarding.pace.legendSurplus")}
-            </AppText>
-          </View>
+
           {targetSection}
         </OnboardingStep>
       );
@@ -1211,6 +1241,7 @@ export default function OnboardingScreen() {
     const lineKey: TranslationKey = g === "GAIN" ? "onboarding.pace.surplusLine" : "onboarding.pace.deficitLine";
     const paceDescription =
       g === "LOSE" ? t(`onboarding.pace.loseDescriptions.${paceTone}`) : t(`onboarding.pace.gainDescriptions.${paceTone === "veryAggressive" ? "aggressive" : paceTone}`);
+    const headlineText = displayValue.toFixed(rateDigits).replace(".", ",");
 
     return (
       <OnboardingStep
@@ -1221,29 +1252,50 @@ export default function OnboardingScreen() {
         onBack={isEditing ? handleCancelEdit : goBack}
         onNext={goNext}
       >
-        <View className="gap-1 rounded-md bg-card p-4">
-          <AppText variant="numberLg">{t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}</AppText>
-          <AppText variant="label" color="primary">
-            {t(`onboarding.pace.tags.${paceTone}`)}
-          </AppText>
+        <View className="items-center gap-3">
+          <View className="flex-row items-baseline gap-1">
+            <AppText variant="numberDisplay">{headlineText}</AppText>
+            <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+              {unitLabel}
+            </AppText>
+          </View>
+          <IntensitySlider
+            value={displayValue}
+            onChange={(next) => setRateKg(isImperial ? next * 0.45359237 : next)}
+            min={displayRange.min}
+            max={displayMax}
+            step={displayRange.step}
+          />
+        </View>
+
+        <View className="gap-2 rounded-md bg-card p-4">
+          <View className="flex-row items-center justify-between gap-3">
+            <AppText variant="bodyMd" style={{ fontFamily: fontFamily.semibold }}>
+              {t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}
+            </AppText>
+            <View className="rounded-full bg-muted px-2 py-1">
+              <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
+                {t(`onboarding.pace.tags.${paceTone}`)}
+              </AppText>
+            </View>
+          </View>
           <AppText variant="bodySm" color="mutedForeground">
             {paceDescription}
           </AppText>
           <View className="h-px bg-border" />
           <View className="flex-row items-center justify-between">
-            <AppText variant="bodyMd" color="mutedForeground">
+            <AppText variant="bodySm" color="mutedForeground">
               {t("onboarding.pace.dailyGoalLabel")}
             </AppText>
-            <AppText variant="bodyMd">{formatNumber(calorieGoal)}</AppText>
+            <AppText variant="numberMd">
+              {formatNumber(calorieGoal)}{" "}
+              <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                kcal
+              </AppText>
+            </AppText>
           </View>
         </View>
-        <IntensitySlider
-          value={displayValue}
-          onChange={(next) => setRateKg(isImperial ? next * 0.45359237 : next)}
-          min={displayRange.min}
-          max={displayMax}
-          step={displayRange.step}
-        />
+
         {targetSection}
       </OnboardingStep>
     );
