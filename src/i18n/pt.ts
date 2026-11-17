@@ -464,8 +464,6 @@ const pt = {
       subtitle: "Com base no que você contou até aqui.",
       activityLabel: "+ Suas atividades e rotina",
       activityTitle: "Atividade",
-      expenditureTooltip: "Quantas calorias você gasta por dia",
-      basalTooltip: "Quantas calorias você gasta sem nenhuma atividade",
       infoCard:
         "É uma estimativa inicial. Seus check-ins vão deixar esse número mais preciso.",
       howWeCalculate: "Como calculamos?",

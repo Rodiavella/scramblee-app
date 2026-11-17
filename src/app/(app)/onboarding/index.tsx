@@ -1173,23 +1173,23 @@ export default function OnboardingScreen() {
       >
         <View className="gap-4 rounded-md bg-card p-4">
           <View className="items-center gap-1">
-            <AppText variant="numberDisplay">{formatNumber(tdee)}</AppText>
             <View className="flex-row items-center gap-1">
               <AppText variant="label" color="mutedForeground">
-                {t("dashboard.goalTrend.expenditureAbbr")}
+                {t("dashboard.goalTrend.expenditureLabel")} {t("dashboard.goalTrend.expenditureAbbr")}
               </AppText>
-              <InfoTip label={t("onboarding.expenditure.expenditureTooltip")}>
-                {t("onboarding.expenditure.expenditureTooltip")}
+              <InfoTip label={t("dashboard.goalTrend.expenditureInfo")}>
+                {t("dashboard.goalTrend.expenditureInfo")}
               </InfoTip>
             </View>
+            <AppText variant="numberDisplay">{formatNumber(tdee)}</AppText>
           </View>
           <View className="h-px bg-border" />
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-1">
               <AppText variant="bodyMd" color="mutedForeground">
-                {t("dashboard.goalTrend.basalAbbr")}
+                {t("dashboard.goalTrend.basalLabel")} {t("dashboard.goalTrend.basalAbbr")}
               </AppText>
-              <InfoTip label={t("onboarding.expenditure.basalTooltip")}>{t("onboarding.expenditure.basalTooltip")}</InfoTip>
+              <InfoTip label={t("dashboard.goalTrend.basalInfo")}>{t("dashboard.goalTrend.basalInfo")}</InfoTip>
             </View>
             <AppText variant="bodyMd">{formatNumber(bmr)}</AppText>
           </View>

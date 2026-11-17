@@ -457,8 +457,6 @@ const en: Dictionary = {
       subtitle: "Based on what you told us so far.",
       activityLabel: "+ Your activities and routine",
       activityTitle: "Activity",
-      expenditureTooltip: "How many calories you burn per day",
-      basalTooltip: "How many calories you burn with no activity at all",
       infoCard:
         "This is an initial estimate. Your check-ins will make it more accurate.",
       howWeCalculate: "How we calculate it",
