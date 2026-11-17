@@ -1,17 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, Pencil } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { IntensitySlider } from "@/components/ui/IntensitySlider";
+import { MacroDot } from "@/components/ui/MacroDot";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
-import { TextField } from "@/components/ui/TextField";
+import { Disclosure } from "@/components/onboarding/Disclosure";
+import { NumericInput } from "@/components/onboarding/NumericInput";
+import { NumericInputCompact } from "@/components/onboarding/NumericInputCompact";
 import { OnboardingStep } from "@/components/onboarding/OnboardingStep";
 import { OptionGroup, type OptionItem } from "@/components/onboarding/OptionCard";
+import { SegmentedControl } from "@/components/onboarding/SegmentedControl";
+import { SelectField } from "@/components/onboarding/SelectField";
 import { Stepper } from "@/components/onboarding/Stepper";
-import { getLatestCheckIn, saveOnboardingCheckIn } from "@/api/checkIns";
+import {
+  getLatestCheckIn,
+  previewSkinfoldBodyFat,
+  saveOnboardingCheckIn,
+} from "@/api/checkIns";
 import { ApiError } from "@/api/client";
 import { createUserGoal } from "@/api/userGoals";
 import { savePersonalProfile, savePhysicalProfile, updatePreference } from "@/api/users";
@@ -19,16 +29,25 @@ import { ME_QUERY_KEY, useAuth } from "@/auth/AuthContext";
 import { useLocale } from "@/i18n";
 import type { TranslationKey } from "@/i18n/translate";
 import { deriveActivityLevel, DAILY_ROUTINE_OPTIONS, type DailyRoutine } from "@/lib/activity-level";
+import { BODY_FAT_METHOD_OPTIONS } from "@/lib/body-fat-method";
+import { addDays, daysUntilWeekdayFrom } from "@/lib/date-utils";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
 import { formatNumber } from "@/lib/format-number";
 import {
   calculateCalorieGoal,
   calculateMacroGoals,
+  classifyGainPace,
+  classifyLossPace,
   clamp,
   dailyDeltaFromWeeklyKg,
-  DELTA_RANGE,
+  PACE_RANGE_IMPERIAL,
+  PACE_RANGE_METRIC,
+  RECOMP_RANGE_METRIC,
   weeklyChangeKg,
 } from "@/lib/goal-calculator";
+import { durationWeeksFromMonths, minHealthyWeightKg, targetBodyFatEquivalentWeightKg } from "@/lib/goal-target";
+import { calculateWaterGoalMl, formatFlOzValue, formatLitersValue, WHO_WATER_ML_PER_KG_MIN } from "@/lib/hydration";
+import { formatFullDayDate, formatMonthYear } from "@/lib/locale";
 import {
   CARB_MIN_G,
   FAT_PER_KG_RANGE,
@@ -36,26 +55,35 @@ import {
   MACRO_SUGGESTIONS,
   PROTEIN_PER_KG_RANGE,
 } from "@/lib/schemas/goal";
-import { calculateWaterGoalMl, formatFlOzValue, formatLitersValue, WHO_WATER_ML_PER_KG_MIN } from "@/lib/hydration";
 import {
-  feetInchesToCm,
-  flOzPerLbToMlPerKg,
-  gPerKgToGPerLb,
-  kgToLb,
-  lbToKg,
-  mlPerKgToFlOzPerLb,
-} from "@/lib/units";
+  SEVEN_SITE_SKINFOLD_FIELDS,
+  SKINFOLD_MAX,
+  SKINFOLD_MIN,
+  SKINFOLD_PROTOCOL_OPTIONS,
+  skinfoldFieldsForFormula,
+  type SkinfoldField,
+} from "@/lib/skinfold";
+import { feetInchesToCm, gPerKgToGPerLb, kgToLb } from "@/lib/units";
 import { DAY_OF_WEEK_OPTIONS } from "@/lib/workout-constants";
 import { useSteps } from "@/steps/StepsProvider";
 import { colors } from "@/theme/colors";
-import type { Goal } from "@/types/goal";
-import type { ActivityLevel, MeasurementFrequency, MeasurementSystem, Sex, Weekday } from "@/types/user";
+import { fontFamily } from "@/theme/typography";
+import type { BodyFatMethod, SkinfoldFormula } from "@/types/checkIn";
+import type { Goal, GoalTargetType } from "@/types/goal";
+import type { ActivityLevel, MeasurementSystem, Sex, Weekday } from "@/types/user";
 
 const MIN_FLOOR_FEMALE_KCAL = 1200;
 const MIN_FLOOR_MALE_KCAL = 1500;
-const PACE_MAX_KG = weeklyChangeKg(DELTA_RANGE.max);
 const DEFAULT_WATER_ML_PER_KG = WHO_WATER_ML_PER_KG_MIN;
-const DEFAULT_STEPS_GOAL = 8000;
+const ML_PER_FL_OZ = 29.5735295625;
+const STEPS_GOAL_RANGE = { min: 2000, max: 20000, step: 500, initial: 8000 };
+const WATER_LITERS_RANGE = { min: 1.0, max: 5.0, step: 0.1 };
+const WATER_FL_OZ_STEP = 4;
+const WATER_FL_OZ_RANGE = {
+  min: Math.round(((WATER_LITERS_RANGE.min * 1000) / ML_PER_FL_OZ) / WATER_FL_OZ_STEP) * WATER_FL_OZ_STEP,
+  max: Math.round(((WATER_LITERS_RANGE.max * 1000) / ML_PER_FL_OZ) / WATER_FL_OZ_STEP) * WATER_FL_OZ_STEP,
+};
+const DURATION_MONTH_OPTIONS = [1, 2, 3, 4, 6, 9, 12];
 
 const SCREEN_ORDER = [
   "units",
@@ -74,33 +102,31 @@ const SCREEN_ORDER = [
 
 type ScreenId = (typeof SCREEN_ORDER)[number];
 
-const MEASUREMENT_SYSTEM_OPTIONS: { value: MeasurementSystem; titleKey: TranslationKey }[] = [
-  { value: "METRIC", titleKey: "settings.measurementSystem.metric" },
-  { value: "IMPERIAL", titleKey: "settings.measurementSystem.imperial" },
+const MEASUREMENT_SYSTEM_OPTIONS: { value: MeasurementSystem; titleKey: TranslationKey; descriptionKey: TranslationKey }[] = [
+  { value: "METRIC", titleKey: "onboarding.units.metricTitle", descriptionKey: "onboarding.units.metricDescription" },
+  { value: "IMPERIAL", titleKey: "onboarding.units.imperialTitle", descriptionKey: "onboarding.units.imperialDescription" },
 ];
 
 const SEX_OPTIONS: { value: Sex; titleKey: TranslationKey }[] = [
-  { value: "MALE", titleKey: "onboarding.body.sexMale" },
   { value: "FEMALE", titleKey: "onboarding.body.sexFemale" },
+  { value: "MALE", titleKey: "onboarding.body.sexMale" },
 ];
 
-const ROUTINE_OPTIONS: { value: DailyRoutine; titleKey: TranslationKey }[] = DAILY_ROUTINE_OPTIONS.map(
-  (option) => ({
-    value: option.value,
-    titleKey: (option.value === "SEATED"
-      ? "onboarding.routine.sitting"
-      : option.value === "STANDING"
-        ? "onboarding.routine.standing"
-        : "onboarding.routine.physical") as TranslationKey,
-  }),
+const ROUTINE_OPTIONS: { value: DailyRoutine; titleKey: TranslationKey; descriptionKey: TranslationKey }[] =
+  DAILY_ROUTINE_OPTIONS.map((option) => {
+    if (option.value === "SEATED") {
+      return { value: option.value, titleKey: "onboarding.routine.sitting", descriptionKey: "onboarding.routine.sittingDescription" };
+    }
+    if (option.value === "STANDING") {
+      return { value: option.value, titleKey: "onboarding.routine.standing", descriptionKey: "onboarding.routine.standingDescription" };
+    }
+    return { value: option.value, titleKey: "onboarding.routine.physical", descriptionKey: "onboarding.routine.physicalDescription" };
+  });
+
+const EMPTY_SKINFOLD_VALUES: Record<SkinfoldField, string> = SEVEN_SITE_SKINFOLD_FIELDS.reduce(
+  (acc, field) => ({ ...acc, [field]: "" }),
+  {} as Record<SkinfoldField, string>,
 );
-
-const MEASUREMENT_FREQUENCY_OPTIONS: { value: MeasurementFrequency }[] = [
-  { value: "EVERY_CHECKIN" },
-  { value: "EVERY_15_DAYS" },
-  { value: "MONTHLY" },
-  { value: "NEVER" },
-];
 
 function initialIndexFromCheckpoint(checkpoint: string | null | undefined): number {
   if (!checkpoint) return 0;
@@ -126,31 +152,58 @@ function isBodyFatValid(value: string): boolean {
   return Number.isFinite(n) && n >= 3 && n <= 60;
 }
 
-function isWaterMlPerKgValid(mlPerKg: number): boolean {
-  return Number.isFinite(mlPerKg) && mlPerKg > 0 && mlPerKg <= 200;
+function isSkinfoldValueValid(value: string): boolean {
+  if (value === "") return false;
+  const n = parseDecimalInput(value);
+  return Number.isFinite(n) && n >= SKINFOLD_MIN && n <= SKINFOLD_MAX;
+}
+
+function SummaryCard({
+  label,
+  editLabel,
+  onEdit,
+  children,
+}: {
+  label: string;
+  editLabel: string;
+  onEdit: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <View className="gap-2 rounded-md bg-card p-4">
+      <View className="flex-row items-center justify-between">
+        <AppText variant="label" color="mutedForeground">
+          {label}
+        </AppText>
+        <Pressable onPress={onEdit} className="flex-row items-center gap-1">
+          <Pencil size={14} color={colors.mutedForeground} />
+          <AppText variant="bodySm" color="mutedForeground">
+            {editLabel}
+          </AppText>
+        </Pressable>
+      </View>
+      {children}
+    </View>
+  );
 }
 
 /**
  * Mobile port of fitmate-frontend's ProfileWizard (components/onboarding/
- * profile-wizard.tsx), reduced from 12 screens to 11: body, bodyFat,
- * routine, days, energy, objective, pace, macros, goals, summary,
- * checkIn. Deliberate scope cuts vs. the web (documented in the commit
- * message): metric units only, manual body-fat % only (no skinfold
- * calculator), no pace "target" sub-flow (target weight/body-fat%/
- * duration + projection card), summary is read-only (no edit-by-card —
- * changes happen via Back), and full i18n everywhere (the web mixes
- * hardcoded PT with real i18n only on a few screens).
+ * profile-wizard.tsx), brought to full parity with the web app: imperial
+ * unit support, the skinfold body-fat calculator, the pace screen's
+ * target/projection sub-flow, and the editable-by-card summary screen.
  *
  * Resume: only screens that persist something of their own write an
- * `onboardingStep` checkpoint (body, bodyFat, days, macros, checkIn) —
- * routine/energy/objective/pace/goals/summary are pure UI with nothing to
- * lose if the app is killed mid-screen, so re-doing one screen on resume
- * is an acceptable simplification instead of a client-side draft.
+ * `onboardingStep` checkpoint (units, body, bodyFat, days, macros,
+ * checkIn) — routine/energy/objective/pace/goals/summary are pure UI
+ * with nothing to lose if the app is killed mid-screen, so re-doing one
+ * screen on resume is an acceptable simplification instead of a
+ * client-side draft.
  */
 export default function OnboardingScreen() {
   const auth = useAuth();
   const user = auth.user;
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const queryClient = useQueryClient();
   const steps = useSteps();
 
@@ -167,22 +220,35 @@ export default function OnboardingScreen() {
   const [heightInchesInput, setHeightInchesInput] = useState("");
   const [weightInput, setWeightInput] = useState("");
   const [weightLbInput, setWeightLbInput] = useState("");
+
+  const [bodyFatMode, setBodyFatMode] = useState<"MANUAL" | "SKINFOLD">("MANUAL");
   const [bodyFatInput, setBodyFatInput] = useState("");
+  const [bodyFatMethod, setBodyFatMethod] = useState<BodyFatMethod | null>(null);
+  const [skinfoldProtocol, setSkinfoldProtocol] = useState<SkinfoldFormula>("SKINFOLD_3_SITE");
+  const [skinfoldValues, setSkinfoldValues] = useState<Record<SkinfoldField, string>>(EMPTY_SKINFOLD_VALUES);
+  const [debouncedSkinfoldKey, setDebouncedSkinfoldKey] = useState("");
+
   const [dailyRoutine, setDailyRoutine] = useState<DailyRoutine | null>(null);
   const [exerciseDays, setExerciseDays] = useState(0);
   const [goal, setGoal] = useState<Goal | null>(null);
-  const [paceWeeklyKg, setPaceWeeklyKg] = useState(0);
+
+  const [rateKg, setRateKg] = useState<number | null>(null);
+  const [recompRateKg, setRecompRateKg] = useState(0);
+  const [targetType, setTargetType] = useState<GoalTargetType>("NONE");
+  const [targetWeightInput, setTargetWeightInput] = useState("");
+  const [targetBodyFatInput, setTargetBodyFatInput] = useState("");
+  const [targetDurationMonths, setTargetDurationMonths] = useState(3);
+
   const [proteinPerKg, setProteinPerKg] = useState<number | null>(null);
   const [fatPerKg, setFatPerKg] = useState<number | null>(null);
-  const [waterMlPerKgInput, setWaterMlPerKgInput] = useState(String(DEFAULT_WATER_ML_PER_KG));
-  const [waterFlOzPerLbInput, setWaterFlOzPerLbInput] = useState(
-    String(mlPerKgToFlOzPerLb(DEFAULT_WATER_ML_PER_KG)).replace(".", ","),
-  );
-  const [stepsGoal, setStepsGoal] = useState(DEFAULT_STEPS_GOAL);
+
+  const [stepsGoal, setStepsGoal] = useState(STEPS_GOAL_RANGE.initial);
+  const [waterMlPerKg, setWaterMlPerKg] = useState(DEFAULT_WATER_ML_PER_KG);
+
   const [checkInWeekday, setCheckInWeekday] = useState<Weekday | null>(null);
-  const [measurementFrequency, setMeasurementFrequency] = useState<MeasurementFrequency | null>(null);
   const [weekdaySheetOpen, setWeekdaySheetOpen] = useState(false);
-  const [frequencySheetOpen, setFrequencySheetOpen] = useState(false);
+
+  const [editReturnIndex, setEditReturnIndex] = useState<number | null>(null);
 
   const checkInQuery = useQuery({
     queryKey: ["onboarding-latest-check-in"],
@@ -203,9 +269,41 @@ export default function OnboardingScreen() {
   if (goal && proteinPerKg === null) setProteinPerKg(MACRO_SUGGESTIONS[goal].protein);
   if (goal && fatPerKg === null) setFatPerKg(MACRO_SUGGESTIONS[goal].fat);
 
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setDebouncedSkinfoldKey(JSON.stringify({ protocol: skinfoldProtocol, values: skinfoldValues, sex }));
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [skinfoldProtocol, skinfoldValues, sex]);
+
   const screen = SCREEN_ORDER[stepIndex];
+  const isEditing = editReturnIndex !== null;
+
+  function startEdit(targetId: ScreenId) {
+    setEditReturnIndex(stepIndex);
+    setStepIndex(SCREEN_ORDER.indexOf(targetId));
+  }
+
+  function handleCancelEdit() {
+    if (editReturnIndex !== null) setStepIndex(editReturnIndex);
+    setEditReturnIndex(null);
+  }
 
   function goNext() {
+    if (editReturnIndex !== null) {
+      if (screen === "objective") {
+        const nextId: ScreenId = goal && goal !== "MAINTAIN" ? "pace" : "macros";
+        setStepIndex(SCREEN_ORDER.indexOf(nextId));
+        return;
+      }
+      if (screen === "pace") {
+        setStepIndex(SCREEN_ORDER.indexOf("macros"));
+        return;
+      }
+      setStepIndex(editReturnIndex);
+      setEditReturnIndex(null);
+      return;
+    }
     let nextIndex = stepIndex + 1;
     if (screen === "objective" && goal === "MAINTAIN") nextIndex = SCREEN_ORDER.indexOf("macros");
     setStepIndex(Math.min(nextIndex, SCREEN_ORDER.length - 1));
@@ -217,16 +315,10 @@ export default function OnboardingScreen() {
     setStepIndex(Math.max(prevIndex, 0));
   }
 
-  function computeDeltaMagnitude(): number {
-    if (!goal || goal === "MAINTAIN") return 0;
-    if (goal === "RECOMP") return -dailyDeltaFromWeeklyKg(paceWeeklyKg);
-    return dailyDeltaFromWeeklyKg(Math.abs(paceWeeklyKg));
-  }
-
   const isImperial = measurementSystem === "IMPERIAL";
   const weightKg = isImperial
     ? weightLbInput !== ""
-      ? lbToKg(parseDecimalInput(weightLbInput))
+      ? kgFromLbInput(weightLbInput)
       : (user?.weight ?? 70)
     : weightInput !== ""
       ? parseDecimalInput(weightInput)
@@ -234,17 +326,276 @@ export default function OnboardingScreen() {
   const heightCm = isImperial
     ? feetInchesToCm(Number(heightFeetInput) || 0, parseDecimalInput(heightInchesInput) || 0)
     : Number(heightInput);
-  const waterMlPerKgValue = isImperial
-    ? flOzPerLbToMlPerKg(parseDecimalInput(waterFlOzPerLbInput))
-    : parseDecimalInput(waterMlPerKgInput);
+
+  function kgFromLbInput(value: string): number {
+    return parseDecimalInput(value) * 0.45359237;
+  }
+
+  function setWaterLiters(nextLiters: number) {
+    const nextMl = nextLiters * 1000;
+    setWaterMlPerKg(Math.round((nextMl / weightKg) * 100) / 100);
+  }
+
+  function setWaterFlOz(nextFlOz: number) {
+    const nextMl = nextFlOz * ML_PER_FL_OZ;
+    setWaterMlPerKg(Math.round((nextMl / weightKg) * 100) / 100);
+  }
 
   function perKgText(amountPerKg: number): string {
-    return isImperial
-      ? t("onboarding.macros.perKgImperial", { amount: gPerKgToGPerLb(amountPerKg).toFixed(1).replace(".", ",") })
-      : t("onboarding.macros.perKg", { amount: amountPerKg.toFixed(1).replace(".", ",") });
+    const unit = isImperial ? "lb" : "kg";
+    const amount = isImperial ? gPerKgToGPerLb(amountPerKg) : amountPerKg;
+    return `${amount.toFixed(1).replace(".", ",")} ${t("onboarding.macros.perKgUnit", { unit })}`;
   }
+
   const tdee = user?.tdee ?? 0;
   const bmr = user?.basalMetabolicRate ?? 0;
+
+  function resolvedBodyFatPercent(): number | null {
+    if (bodyFatMode === "SKINFOLD") return skinfoldPreview;
+    if (bodyFatInput !== "") {
+      const n = parseDecimalInput(bodyFatInput);
+      return Number.isFinite(n) ? n : null;
+    }
+    return checkInQuery.data?.bodyFatPercent ?? null;
+  }
+
+  const requiredSkinfoldSites = sex ? skinfoldFieldsForFormula(skinfoldProtocol, sex) : [];
+  const skinfoldComplete =
+    requiredSkinfoldSites.length > 0 && requiredSkinfoldSites.every((field) => isSkinfoldValueValid(skinfoldValues[field]));
+
+  const skinfoldPreviewQuery = useQuery({
+    queryKey: ["onboarding-skinfold-preview", debouncedSkinfoldKey],
+    queryFn: () =>
+      previewSkinfoldBodyFat({
+        formula: skinfoldProtocol,
+        ...Object.fromEntries(
+          requiredSkinfoldSites.map((field) => [field, parseDecimalInput(skinfoldValues[field])]),
+        ),
+      }),
+    enabled: bodyFatMode === "SKINFOLD" && skinfoldComplete,
+  });
+  const skinfoldPreview = skinfoldPreviewQuery.data?.bodyFatPercent ?? null;
+
+  function paceFloorKcal(): number {
+    return Math.max(bmr, sex === "FEMALE" ? MIN_FLOOR_FEMALE_KCAL : MIN_FLOOR_MALE_KCAL);
+  }
+
+  function paceEffectiveMaxKg(g: "LOSE" | "GAIN"): number {
+    const base = PACE_RANGE_METRIC[g].max;
+    if (g !== "LOSE") return base;
+    return Math.max(0, Math.min(base, weeklyChangeKg(Math.max(0, tdee - paceFloorKcal()))));
+  }
+
+  function effectiveRateKg(g: "LOSE" | "GAIN"): number {
+    const range = PACE_RANGE_METRIC[g];
+    const raw = rateKg ?? range.initial;
+    return clamp(raw, range.min, paceEffectiveMaxKg(g));
+  }
+
+  function recompEffectiveMinKg(): number {
+    return Math.max(RECOMP_RANGE_METRIC.min, -weeklyChangeKg(Math.max(0, tdee - paceFloorKcal())));
+  }
+
+  const recompRateKgClamped = clamp(recompRateKg, recompEffectiveMinKg(), RECOMP_RANGE_METRIC.max);
+
+  function computeDeltaMagnitude(): number {
+    if (!goal || goal === "MAINTAIN") return 0;
+    if (goal === "RECOMP") return -dailyDeltaFromWeeklyKg(recompRateKgClamped);
+    return dailyDeltaFromWeeklyKg(effectiveRateKg(goal));
+  }
+
+  const deltaMagnitude = computeDeltaMagnitude();
+  const calorieGoal = goal ? calculateCalorieGoal(goal, tdee, deltaMagnitude) : tdee;
+  const currentProtein = proteinPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].protein;
+  const currentFat = fatPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].fat;
+  const { proteinGoal, carbGoal, fatGoal } = calculateMacroGoals(calorieGoal, weightKg, currentProtein, currentFat);
+
+  function isMacroSuggestionApplied(): boolean {
+    const suggestion = MACRO_SUGGESTIONS[goal ?? "MAINTAIN"];
+    return Math.abs(currentProtein - suggestion.protein) < 0.05 && Math.abs(currentFat - suggestion.fat) < 0.05;
+  }
+
+  function applyMacroSuggestion() {
+    const suggestion = MACRO_SUGGESTIONS[goal ?? "MAINTAIN"];
+    setProteinPerKg(suggestion.protein);
+    setFatPerKg(suggestion.fat);
+  }
+
+  function paceTargetOptions(): { value: GoalTargetType; label: string }[] {
+    const options: { value: GoalTargetType; label: string }[] = [];
+    if (goal === "LOSE" || goal === "GAIN") {
+      options.push({ value: "WEIGHT", label: t("onboarding.pace.targetWeightOption") });
+    }
+    if ((goal === "LOSE" || goal === "RECOMP") && resolvedBodyFatPercent() != null) {
+      options.push({ value: "BODY_FAT", label: t("onboarding.pace.targetBodyFatOption") });
+    }
+    options.push({ value: "DURATION", label: t("onboarding.pace.targetDurationOption") });
+    options.push({ value: "NONE", label: t("onboarding.pace.targetNoneOption") });
+    return options;
+  }
+
+  function targetWeightError(): string | undefined {
+    if (targetWeightInput === "") return undefined;
+    const targetKg = parseDecimalInput(targetWeightInput);
+    if (!Number.isFinite(targetKg)) return undefined;
+    const unit = isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit");
+    const currentDisplay = isImperial ? kgToLb(weightKg) : weightKg;
+    const currentStr = currentDisplay.toFixed(1).replace(".", ",");
+    if (goal === "LOSE") {
+      if (targetKg >= weightKg) return t("onboarding.pace.targetWeightBelowCurrent", { value: currentStr, unit });
+      const minHealthy = minHealthyWeightKg(heightCm);
+      if (targetKg < minHealthy) {
+        const minDisplay = isImperial ? kgToLb(minHealthy) : minHealthy;
+        return t("onboarding.pace.targetWeightBelowHealthy", {
+          value: minDisplay.toFixed(1).replace(".", ","),
+          unit,
+        });
+      }
+    }
+    if (goal === "GAIN" && targetKg <= weightKg) {
+      return t("onboarding.pace.targetWeightAboveCurrent", { value: currentStr, unit });
+    }
+    return undefined;
+  }
+
+  function targetBodyFatError(): string | undefined {
+    if (targetBodyFatInput === "") return undefined;
+    const targetPct = parseDecimalInput(targetBodyFatInput);
+    if (!Number.isFinite(targetPct)) return undefined;
+    if (targetPct < 3 || targetPct > 60) return t("onboarding.bodyFat.fieldError");
+    const currentPct = resolvedBodyFatPercent();
+    if (currentPct != null && targetPct >= currentPct) {
+      return t("onboarding.pace.targetBodyFatAboveCurrent", { value: currentPct.toFixed(1).replace(".", ",") });
+    }
+    return undefined;
+  }
+
+  function targetProjectionNode(): React.ReactNode {
+    if (targetType === "WEIGHT" || targetType === "BODY_FAT") {
+      const kgPerWeek = goal === "RECOMP" ? Math.abs(recompRateKgClamped) : effectiveRateKg(goal as "LOSE" | "GAIN");
+      if (!(kgPerWeek > 0)) return null;
+      let deltaKg: number | null = null;
+      if (targetType === "WEIGHT") {
+        const targetKg = parseDecimalInput(targetWeightInput);
+        if (Number.isFinite(targetKg) && !targetWeightError()) deltaKg = Math.abs(weightKg - targetKg);
+      } else {
+        const targetPct = parseDecimalInput(targetBodyFatInput);
+        const currentPct = resolvedBodyFatPercent();
+        if (Number.isFinite(targetPct) && currentPct != null && !targetBodyFatError()) {
+          const equivalentKg = targetBodyFatEquivalentWeightKg(weightKg, currentPct, targetPct);
+          deltaKg = Math.abs(weightKg - equivalentKg);
+        }
+      }
+      if (deltaKg == null) return null;
+      const weeks = Math.max(1, Math.round(deltaKg / kgPerWeek));
+      const weeksText =
+        weeks === 1
+          ? t("onboarding.pace.projectionWeekSingular")
+          : t("onboarding.pace.projectionWeekPlural", { weeks });
+      const arrival = addDays(new Date(), weeks * 7);
+      return (
+        <View className="gap-1">
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.pace.projectionWillArriveLabel")} {weeksText} (
+            {t("onboarding.pace.projectionAround", { monthYear: formatMonthYear(arrival, locale) })})
+          </AppText>
+          {targetType === "BODY_FAT" && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.pace.projectionBodyFatNote")}
+            </AppText>
+          )}
+          <AppText variant="caption" color="mutedForeground">
+            {t("onboarding.pace.projectionRealPaceNote")}
+          </AppText>
+        </View>
+      );
+    }
+    if (targetType === "DURATION") {
+      const kgPerWeek =
+        goal === "RECOMP" ? recompRateKgClamped : goal === "GAIN" ? effectiveRateKg("GAIN") : -effectiveRateKg("LOSE");
+      const weeks = durationWeeksFromMonths(targetDurationMonths);
+      const projectedKg = weightKg + kgPerWeek * weeks;
+      const display = isImperial ? kgToLb(projectedKg) : projectedKg;
+      const unit = isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit");
+      const duration =
+        targetDurationMonths === 1
+          ? t("onboarding.pace.durationMonthSingular")
+          : t("onboarding.pace.durationMonthPlural", { months: targetDurationMonths });
+      return (
+        <View className="gap-1">
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.pace.projectionByEndOfLabel", { duration })}: {display.toFixed(1).replace(".", ",")} {unit}
+          </AppText>
+          {goal === "RECOMP" && targetType === "DURATION" && resolvedBodyFatPercent() != null && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.pace.recompBodyFatNote")}
+            </AppText>
+          )}
+          <AppText variant="caption" color="mutedForeground">
+            {t("onboarding.pace.projectionRealPaceNote")}
+          </AppText>
+        </View>
+      );
+    }
+    return null;
+  }
+
+  function summaryDailyGoalCaption(): string | null {
+    if (!goal || goal === "MAINTAIN") {
+      return t("onboarding.summary.dailyGoalEqualToGet", { get: t("dashboard.goalTrend.expenditureAbbrShort") });
+    }
+    const isSurplus = goal === "GAIN" || (goal === "RECOMP" && recompRateKgClamped > 0);
+    const isDeficit = goal === "LOSE" || (goal === "RECOMP" && recompRateKgClamped < 0);
+    if (!isSurplus && !isDeficit) {
+      return t("onboarding.summary.dailyGoalEqualToGet", { get: t("dashboard.goalTrend.expenditureAbbrShort") });
+    }
+    const word = isSurplus ? t("onboarding.summary.surplusWord") : t("onboarding.summary.deficitWord");
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+
+  function summaryRateLine(): string | null {
+    if (!goal || goal === "MAINTAIN") return null;
+    const kg = goal === "RECOMP" ? recompRateKgClamped : effectiveRateKg(goal);
+    if (goal === "RECOMP" && kg === 0) return null;
+    const display = isImperial ? kgToLb(Math.abs(kg)) : Math.abs(kg);
+    const unit = isImperial ? t("onboarding.pace.unitLabelImperial") : t("onboarding.pace.unitLabelMetric");
+    return `${display.toFixed(2).replace(".", ",")} ${unit}`;
+  }
+
+  function summaryTargetLine(): string {
+    if (targetType === "WEIGHT") {
+      const kg = parseDecimalInput(targetWeightInput);
+      if (!Number.isFinite(kg)) return t("onboarding.summary.targetNone");
+      const display = isImperial ? kgToLb(kg) : kg;
+      const unit = isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit");
+      return `${display.toFixed(1).replace(".", ",")} ${unit}`;
+    }
+    if (targetType === "BODY_FAT") {
+      const pct = parseDecimalInput(targetBodyFatInput);
+      if (!Number.isFinite(pct)) return t("onboarding.summary.targetNone");
+      return `${pct.toFixed(1).replace(".", ",")}${t("onboarding.summary.targetBodyFatSuffix")}`;
+    }
+    if (targetType === "DURATION") {
+      const duration =
+        targetDurationMonths === 1
+          ? t("onboarding.pace.durationMonthSingular")
+          : t("onboarding.pace.durationMonthPlural", { months: targetDurationMonths });
+      return t("onboarding.summary.targetDurationPrefix", { duration });
+    }
+    return t("onboarding.summary.targetNone");
+  }
+
+  function summaryStepsLine(): string {
+    if (stepsGoal <= 0) return t("onboarding.summary.stepsLineOff");
+    return t("onboarding.summary.stepsLine", { value: formatNumber(stepsGoal) });
+  }
+
+  function summaryWaterLine(): string {
+    if (waterMlPerKg <= 0) return t("onboarding.summary.waterLineOff");
+    const waterGoalMl = calculateWaterGoalMl(weightKg, waterMlPerKg);
+    const display = isImperial ? `${formatFlOzValue(waterGoalMl)} fl oz` : `${formatLitersValue(waterGoalMl)} L`;
+    return t("onboarding.summary.waterLine", { value: display });
+  }
 
   const unitsMutation = useMutation({
     mutationFn: () => updatePreference({ measurementSystem }),
@@ -270,18 +621,38 @@ export default function OnboardingScreen() {
   });
 
   const bodyFatMutation = useMutation({
-    mutationFn: async () => {
-      if (bodyFatInput !== "") {
+    mutationFn: async (opts: { skip?: boolean } = {}) => {
+      if (opts.skip) {
+        await saveOnboardingCheckIn({ weight: weightKg });
+      } else if (bodyFatMode === "SKINFOLD" && skinfoldComplete) {
+        const sitePayload = Object.fromEntries(
+          requiredSkinfoldSites.map((field) => [field, parseDecimalInput(skinfoldValues[field])]),
+        );
+        await saveOnboardingCheckIn({ weight: weightKg, bodyFatFormula: skinfoldProtocol, ...sitePayload });
+      } else if (bodyFatMode === "MANUAL" && bodyFatInput !== "") {
         await saveOnboardingCheckIn({
           weight: weightKg,
           bodyFatPercent: parseDecimalInput(bodyFatInput),
-          bodyFatMethod: "OTHER",
+          bodyFatMethod: bodyFatMethod ?? "OTHER",
         });
+      } else {
+        await saveOnboardingCheckIn({ weight: weightKg });
       }
       await updatePreference({ onboardingStep: "bodyFat" });
     },
-    onSuccess: goNext,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+      goNext();
+    },
   });
+
+  function handleSkipBodyFat() {
+    setBodyFatInput("");
+    setBodyFatMethod(null);
+    setBodyFatMode("MANUAL");
+    setSkinfoldValues(EMPTY_SKINFOLD_VALUES);
+    bodyFatMutation.mutate({ skip: true });
+  }
 
   const daysMutation = useMutation({
     mutationFn: async () => {
@@ -299,15 +670,8 @@ export default function OnboardingScreen() {
   const macrosMutation = useMutation({
     mutationFn: async () => {
       if (!goal) throw new Error("goal required");
-      const deltaMagnitude = computeDeltaMagnitude();
-      const calorieGoal = calculateCalorieGoal(goal, tdee, deltaMagnitude);
-      const { proteinGoal, carbGoal, fatGoal } = calculateMacroGoals(
-        calorieGoal,
-        weightKg,
-        proteinPerKg ?? MACRO_SUGGESTIONS[goal].protein,
-        fatPerKg ?? MACRO_SUGGESTIONS[goal].fat,
-      );
-      await createUserGoal({ goal, calorieGoal, proteinGoal, carbGoal, fatGoal });
+      const fields = targetFieldsFor(targetType, targetWeightInput, targetBodyFatInput, targetDurationMonths, isImperial);
+      await createUserGoal({ goal, calorieGoal, proteinGoal, carbGoal, fatGoal, ...fields });
       await updatePreference({ onboardingStep: "macros" });
     },
     onSuccess: () => {
@@ -318,11 +682,10 @@ export default function OnboardingScreen() {
 
   const checkInMutation = useMutation({
     mutationFn: async () => {
-      if (!checkInWeekday || !measurementFrequency) throw new Error("missing fields");
+      if (!checkInWeekday) throw new Error("missing fields");
       await updatePreference({
         checkInWeekday,
-        measurementFrequency,
-        waterMlPerKg: waterMlPerKgValue,
+        waterMlPerKg,
         dailyStepsGoal: stepsGoal,
         onboardingStep: "checkIn",
       });
@@ -339,6 +702,9 @@ export default function OnboardingScreen() {
   }
 
   const userFirstName = user?.firstName ?? "";
+  const editingFooter = isEditing
+    ? { onBack: handleCancelEdit, backLabel: t("common.cancel"), nextLabel: t("common.save") }
+    : {};
 
   if (screen === "units") {
     return (
@@ -355,6 +721,7 @@ export default function OnboardingScreen() {
           options={MEASUREMENT_SYSTEM_OPTIONS.map<OptionItem<MeasurementSystem>>((option) => ({
             value: option.value,
             title: t(option.titleKey),
+            description: t(option.descriptionKey),
           }))}
         />
       </OnboardingStep>
@@ -382,9 +749,12 @@ export default function OnboardingScreen() {
           </AppText>
         )}
         <View className="gap-2">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.body.sexLabel")}
-          </AppText>
+          <View className="flex-row items-center gap-1.5">
+            <AppText variant="label" color="mutedForeground">
+              {t("onboarding.body.sexLabel")}
+            </AppText>
+            <InfoTip label={t("onboarding.body.sexInfoLabel")}>{t("onboarding.body.sexInfo")}</InfoTip>
+          </View>
           <OptionGroup
             value={sex}
             onChange={setSex}
@@ -397,78 +767,171 @@ export default function OnboardingScreen() {
         {isImperial ? (
           <View className="flex-row gap-3">
             <View className="flex-1">
-              <TextField
-                label={t("onboarding.body.heightFeetLabel")}
-                keyboardType="number-pad"
+              <NumericInput
+                label={t("onboarding.body.heightLabel")}
                 value={heightFeetInput}
-                onChangeText={setHeightFeetInput}
-                invalid={heightTouched && !heightValid}
+                onChange={setHeightFeetInput}
+                unit={t("onboarding.body.heightFeetUnit")}
+                placeholder={t("onboarding.body.heightPlaceholderFeet")}
+                maxIntegerDigits={1}
               />
             </View>
             <View className="flex-1">
-              <TextField
-                label={t("onboarding.body.heightInchesLabel")}
-                keyboardType="decimal-pad"
+              <NumericInput
+                label=" "
                 value={heightInchesInput}
-                onChangeText={(text) => {
-                  const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
-                  if (next !== null) setHeightInchesInput(next);
-                }}
-                invalid={heightTouched && !heightValid}
+                onChange={setHeightInchesInput}
+                unit={t("onboarding.body.heightInchesUnit")}
+                placeholder={t("onboarding.body.heightPlaceholderInches")}
+                decimals={1}
+                maxIntegerDigits={2}
               />
             </View>
           </View>
         ) : (
-          <TextField
+          <NumericInput
             label={t("onboarding.body.heightLabel")}
-            keyboardType="number-pad"
             value={heightInput}
-            onChangeText={setHeightInput}
-            invalid={heightTouched && !heightValid}
+            onChange={setHeightInput}
+            unit={t("onboarding.body.heightUnit")}
+            placeholder={t("onboarding.body.heightPlaceholderMetric")}
+            maxIntegerDigits={3}
           />
         )}
-        <TextField
-          label={t(isImperial ? "onboarding.body.weightLabelImperial" : "onboarding.body.weightLabel")}
-          keyboardType="decimal-pad"
+        {heightTouched && !heightValid && (
+          <AppText variant="caption" color="destructive" style={{ textAlign: "center" }}>
+            {t(isImperial ? "onboarding.body.heightErrorImperial" : "onboarding.body.heightErrorMetric")}
+          </AppText>
+        )}
+        <NumericInput
+          label={t("onboarding.body.weightLabel")}
           value={isImperial ? weightLbInput : weightInput}
-          onChangeText={(text) => {
-            const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
+          onChange={(text) => {
+            const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
             if (next === null) return;
             if (isImperial) setWeightLbInput(next);
             else setWeightInput(next);
           }}
-          invalid={weightTouched && !weightValid}
+          unit={isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit")}
+          placeholder={isImperial ? t("onboarding.body.weightPlaceholderImperial") : t("onboarding.body.weightPlaceholderMetric")}
+          decimals={1}
+          maxIntegerDigits={3}
+          error={weightTouched && !weightValid ? t(isImperial ? "onboarding.body.weightErrorImperial" : "onboarding.body.weightErrorMetric") : undefined}
         />
       </OnboardingStep>
     );
   }
 
   if (screen === "bodyFat") {
+    const bodyFatMethodMissing = bodyFatMode === "MANUAL" && bodyFatInput !== "" && !bodyFatMethod;
+    const nextDisabled =
+      bodyFatMutation.isPending || (bodyFatMode === "MANUAL" && (!isBodyFatValid(bodyFatInput) || bodyFatMethodMissing));
+
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.bodyFat.title")}
         subtitle={t("onboarding.bodyFat.subtitle")}
         onBack={goBack}
-        onNext={() => bodyFatMutation.mutate()}
-        nextDisabled={!isBodyFatValid(bodyFatInput) || bodyFatMutation.isPending}
+        onNext={() => bodyFatMutation.mutate({})}
+        nextDisabled={nextDisabled}
       >
         {bodyFatMutation.isError && (
           <AppText variant="bodySm" color="destructive">
             {mutationError(bodyFatMutation)}
           </AppText>
         )}
-        <TextField
-          label={t("onboarding.bodyFat.fieldLabel")}
-          keyboardType="decimal-pad"
-          value={bodyFatInput}
-          onChangeText={(text) => {
-            const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
-            if (next !== null) setBodyFatInput(next);
-          }}
-          invalid={!isBodyFatValid(bodyFatInput)}
+
+        <SegmentedControl
+          value={bodyFatMode}
+          onChange={setBodyFatMode}
+          options={[
+            { value: "MANUAL", label: t("onboarding.bodyFat.modeManual") },
+            { value: "SKINFOLD", label: t("onboarding.bodyFat.modeSkinfold") },
+          ]}
         />
-        <Pressable onPress={() => setBodyFatInput("")}>
+
+        {bodyFatMode === "MANUAL" ? (
+          <>
+            <NumericInput
+              label={t("onboarding.bodyFat.fieldLabel")}
+              value={bodyFatInput}
+              onChange={(text) => {
+                const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
+                if (next !== null) setBodyFatInput(next);
+              }}
+              unit={t("onboarding.bodyFat.fieldUnit")}
+              placeholder={t("onboarding.bodyFat.fieldPlaceholder")}
+              decimals={1}
+              maxIntegerDigits={2}
+              error={!isBodyFatValid(bodyFatInput) ? t("onboarding.bodyFat.fieldError") : undefined}
+            />
+            <SelectField
+              label={t("onboarding.bodyFat.methodLabel")}
+              value={bodyFatMethod}
+              placeholder={t("common.selectPlaceholder")}
+              options={BODY_FAT_METHOD_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(`onboarding.bodyFat.methodOptions.${option.value}`),
+              }))}
+              onSelect={setBodyFatMethod}
+              fallbackValue="OTHER"
+              error={bodyFatMethodMissing ? t("onboarding.bodyFat.methodHint") : undefined}
+            />
+          </>
+        ) : (
+          <>
+            <SelectField
+              label={t("onboarding.bodyFat.protocolLabel")}
+              value={skinfoldProtocol}
+              placeholder={t("common.selectPlaceholder")}
+              options={SKINFOLD_PROTOCOL_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.value === "SKINFOLD_3_SITE" ? "onboarding.bodyFat.protocol3Site" : "onboarding.bodyFat.protocol7Site"),
+              }))}
+              onSelect={setSkinfoldProtocol}
+              fallbackValue="SKINFOLD_3_SITE"
+            />
+            <View className="gap-1">
+              {requiredSkinfoldSites.map((field) => (
+                <NumericInputCompact
+                  key={field}
+                  label={t(`onboarding.bodyFat.siteLabels.${field}`)}
+                  value={skinfoldValues[field]}
+                  onChange={(next) => setSkinfoldValues((prev) => ({ ...prev, [field]: next }))}
+                  unit={t("onboarding.bodyFat.siteUnit")}
+                  placeholder={t("onboarding.bodyFat.sitePlaceholder")}
+                  decimals={1}
+                  maxIntegerDigits={2}
+                />
+              ))}
+            </View>
+            <View className="items-center gap-1 rounded-md bg-card p-3">
+              <AppText variant="caption" color="mutedForeground">
+                {skinfoldComplete
+                  ? t(skinfoldProtocol === "SKINFOLD_3_SITE" ? "onboarding.bodyFat.protocolResultLabel3Site" : "onboarding.bodyFat.protocolResultLabel7Site")
+                  : t("onboarding.bodyFat.resultCaption")}
+              </AppText>
+              {skinfoldComplete ? (
+                <AppText variant="numberLg">
+                  {skinfoldPreview != null ? `${skinfoldPreview.toFixed(1).replace(".", ",")}%` : t("onboarding.bodyFat.resultPending")}
+                </AppText>
+              ) : (
+                <AppText variant="bodySm" color="mutedForeground" style={{ textAlign: "center" }}>
+                  {t("onboarding.bodyFat.resultIncomplete")}
+                </AppText>
+              )}
+            </View>
+          </>
+        )}
+
+        <View className="gap-2 rounded-md bg-card p-3">
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.bodyFat.infoCard")}
+          </AppText>
+        </View>
+
+        <Pressable onPress={handleSkipBodyFat} className="self-center">
           <AppText variant="bodySm" color="primary">
             {t("onboarding.bodyFat.skip")}
           </AppText>
@@ -493,6 +956,7 @@ export default function OnboardingScreen() {
           options={ROUTINE_OPTIONS.map<OptionItem<DailyRoutine>>((option) => ({
             value: option.value,
             title: t(option.titleKey),
+            description: t(option.descriptionKey),
           }))}
         />
       </OnboardingStep>
@@ -521,11 +985,17 @@ export default function OnboardingScreen() {
           max={7}
           unitLabel={t(exerciseDays === 1 ? "onboarding.days.daySingular" : "onboarding.days.dayPlural")}
         />
+        <View className="gap-2 rounded-md bg-card p-3">
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.days.infoCard")}
+          </AppText>
+        </View>
       </OnboardingStep>
     );
   }
 
   if (screen === "energy") {
+    const hasBodyFatPercent = resolvedBodyFatPercent() != null;
     return (
       <OnboardingStep
         step={stepIndex}
@@ -534,35 +1004,67 @@ export default function OnboardingScreen() {
         onBack={goBack}
         onNext={goNext}
       >
-        <View className="gap-1">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.expenditure.bmrLabel")}
-          </AppText>
-          <AppText variant="numberLg">{formatNumber(bmr)}</AppText>
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.expenditure.bmrExplainer")}
+        <View className="gap-4 rounded-md bg-card p-4">
+          <View className="items-center gap-1">
+            <AppText variant="numberDisplay">{formatNumber(tdee)}</AppText>
+            <View className="flex-row items-center gap-1">
+              <AppText variant="label" color="mutedForeground">
+                {t("dashboard.goalTrend.expenditureAbbr")}
+              </AppText>
+              <InfoTip label={t("onboarding.expenditure.expenditureTooltip")}>
+                {t("onboarding.expenditure.expenditureTooltip")}
+              </InfoTip>
+            </View>
+          </View>
+          <View className="h-px bg-border" />
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-1">
+              <AppText variant="bodyMd" color="mutedForeground">
+                {t("dashboard.goalTrend.basalAbbr")}
+              </AppText>
+              <InfoTip label={t("onboarding.expenditure.basalTooltip")}>{t("onboarding.expenditure.basalTooltip")}</InfoTip>
+            </View>
+            <AppText variant="bodyMd">{formatNumber(bmr)}</AppText>
+          </View>
+          <View className="flex-row items-center justify-between">
+            <AppText variant="bodyMd" color="mutedForeground">
+              {t("onboarding.expenditure.activityLabel")}
+            </AppText>
+            <AppText variant="bodyMd">{formatNumber(Math.max(0, tdee - bmr))}</AppText>
+          </View>
+        </View>
+
+        <View className="gap-2 rounded-md bg-card p-3">
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.expenditure.infoCard")}
           </AppText>
         </View>
-        <View className="gap-1">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.expenditure.tdeeLabel")}
+
+        <Disclosure label={t("onboarding.expenditure.howWeCalculate")}>
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.expenditure.basalIntro")}{" "}
+            {t(hasBodyFatPercent ? "onboarding.expenditure.basalFormulaKatch" : "onboarding.expenditure.basalFormulaMifflin")}
           </AppText>
-          <AppText variant="numberLg">{formatNumber(Math.max(0, tdee - bmr))}</AppText>
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.expenditure.tdeeExplainer")}
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("onboarding.expenditure.activityTitle")}: {t("onboarding.expenditure.activityExplainer")}
           </AppText>
-        </View>
+        </Disclosure>
       </OnboardingStep>
     );
   }
 
   if (screen === "objective") {
+    const hasBodyFatPercent = resolvedBodyFatPercent() != null;
+    const showRecompNote = checkInQuery.data !== undefined && !hasBodyFatPercent;
+
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.objective.title", { name: userFirstName })}
-        onBack={goBack}
+        onBack={isEditing ? handleCancelEdit : goBack}
+        backLabel={isEditing ? t("common.cancel") : undefined}
         onNext={goNext}
+        nextLabel={isEditing ? t("common.save") : undefined}
         nextDisabled={!goal}
       >
         <OptionGroup
@@ -570,61 +1072,195 @@ export default function OnboardingScreen() {
           onChange={setGoal}
           options={GOAL_OPTIONS.map<OptionItem<Goal>>((option) => ({
             value: option.value,
-            title: t(`dashboard.goal.types.${option.value}`),
+            title: t(`onboarding.objective.goalNames.${option.value}`),
             description: t(`onboarding.objective.goalDescriptions.${option.value}`),
+            note: option.value === "RECOMP" && showRecompNote ? t("onboarding.objective.recompNote") : undefined,
           }))}
         />
+        <Disclosure label={t("onboarding.objective.notSureButton")}>
+          {GOAL_OPTIONS.map((option) => (
+            <View key={option.value} className="gap-0.5">
+              <AppText variant="bodySm" style={{ fontFamily: fontFamily.bold }}>
+                {t(`onboarding.objective.goalNames.${option.value}`)}
+              </AppText>
+              <AppText variant="bodySm" color="mutedForeground">
+                {t(`onboarding.objective.help.${option.value}`)}
+              </AppText>
+            </View>
+          ))}
+          <AppText variant="caption" color="mutedForeground">
+            {t("onboarding.objective.helpFooter")}
+          </AppText>
+        </Disclosure>
       </OnboardingStep>
     );
   }
 
   if (screen === "pace") {
     const isRecomp = goal === "RECOMP";
-    const floor = Math.max(bmr, sex === "FEMALE" ? MIN_FLOOR_FEMALE_KCAL : MIN_FLOOR_MALE_KCAL);
-    const effectiveMaxKg =
-      goal === "LOSE" ? Math.max(0, Math.min(PACE_MAX_KG, weeklyChangeKg(Math.max(0, tdee - floor)))) : PACE_MAX_KG;
-    const min = isRecomp ? -0.25 : 0;
-    const max = isRecomp ? 0.25 : effectiveMaxKg;
-    const dailyDeltaKcal = Math.round(dailyDeltaFromWeeklyKg(Math.abs(paceWeeklyKg)));
-    const lineKey: TranslationKey = isRecomp
-      ? paceWeeklyKg > 0
-        ? "onboarding.pace.surplusLine"
-        : paceWeeklyKg < 0
-          ? "onboarding.pace.deficitLine"
-          : "onboarding.pace.maintenanceLine"
-      : goal === "GAIN"
-        ? "onboarding.pace.surplusLine"
-        : "onboarding.pace.deficitLine";
+    const targetSection = (
+      <View className="gap-3">
+        <SelectField
+          label={t("onboarding.pace.targetLabel")}
+          value={targetType}
+          placeholder={t("common.selectPlaceholder")}
+          options={paceTargetOptions()}
+          onSelect={setTargetType}
+          fallbackValue="NONE"
+        />
+        {targetType === "WEIGHT" && (
+          <NumericInput
+            label={t("onboarding.pace.targetWeightLabel")}
+            value={targetWeightInput}
+            onChange={(text) => {
+              const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
+              if (next !== null) setTargetWeightInput(next);
+            }}
+            unit={isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit")}
+            decimals={1}
+            maxIntegerDigits={3}
+            error={targetWeightError()}
+          />
+        )}
+        {targetType === "BODY_FAT" && (
+          <NumericInput
+            label={t("onboarding.pace.targetBodyFatLabel")}
+            value={targetBodyFatInput}
+            onChange={(text) => {
+              const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
+              if (next !== null) setTargetBodyFatInput(next);
+            }}
+            unit={t("onboarding.bodyFat.fieldUnit")}
+            decimals={1}
+            maxIntegerDigits={2}
+            error={targetBodyFatError()}
+          />
+        )}
+        {targetType === "DURATION" && (
+          <SelectField
+            label={t("onboarding.pace.targetDurationLabel")}
+            value={String(targetDurationMonths)}
+            placeholder={t("common.selectPlaceholder")}
+            options={DURATION_MONTH_OPTIONS.map((months) => ({
+              value: String(months),
+              label: months === 1 ? t("onboarding.pace.durationMonthSingular") : t("onboarding.pace.durationMonthPlural", { months }),
+            }))}
+            onSelect={(value) => setTargetDurationMonths(Number(value))}
+            fallbackValue="3"
+          />
+        )}
+        {targetProjectionNode()}
+      </View>
+    );
+
+    if (isRecomp) {
+      const min = recompEffectiveMinKg();
+      const max = RECOMP_RANGE_METRIC.max;
+      const displayMin = isImperial ? kgToLb(min) : min;
+      const displayMax = isImperial ? kgToLb(max) : max;
+      const displayValue = isImperial ? kgToLb(recompRateKgClamped) : recompRateKgClamped;
+      const dailyDeltaKcal = Math.round(dailyDeltaFromWeeklyKg(Math.abs(recompRateKgClamped)));
+      const tone: "deficit" | "maintenance" | "surplus" =
+        recompRateKgClamped > 0 ? "surplus" : recompRateKgClamped < 0 ? "deficit" : "maintenance";
+      const lineKey: TranslationKey =
+        tone === "surplus" ? "onboarding.pace.surplusLine" : tone === "deficit" ? "onboarding.pace.deficitLine" : "onboarding.pace.maintenanceLine";
+
+      return (
+        <OnboardingStep
+          step={stepIndex}
+          title={t("onboarding.pace.title")}
+          subtitle={t("onboarding.pace.subtitleRecomp")}
+          {...editingFooter}
+          onBack={isEditing ? handleCancelEdit : goBack}
+          onNext={goNext}
+        >
+          <View className="gap-1 rounded-md bg-card p-4">
+            <AppText variant="numberLg">{t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}</AppText>
+            <View className="flex-row items-center gap-2">
+              <AppText variant="label" color="primary">
+                {t(`onboarding.pace.recompTags.${tone}`)}
+              </AppText>
+            </View>
+            <AppText variant="bodySm" color="mutedForeground">
+              {t(`onboarding.pace.recompDescriptions.${tone}`)}
+            </AppText>
+            <View className="h-px bg-border" />
+            <View className="flex-row items-center justify-between">
+              <AppText variant="bodyMd" color="mutedForeground">
+                {t("onboarding.pace.dailyGoalLabel")}
+              </AppText>
+              <AppText variant="bodyMd">{formatNumber(calorieGoal)}</AppText>
+            </View>
+          </View>
+          <IntensitySlider value={displayValue} onChange={(next) => setRecompRateKg(isImperial ? next * 0.45359237 : next)} min={displayMin} max={displayMax} step={isImperial ? 0.1 : 0.05} />
+          <View className="flex-row justify-between">
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.pace.legendDeficit")}
+            </AppText>
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.pace.legendMaintenance")}
+            </AppText>
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.pace.legendSurplus")}
+            </AppText>
+          </View>
+          {targetSection}
+        </OnboardingStep>
+      );
+    }
+
+    const g = goal as "LOSE" | "GAIN";
+    const paceRangeMetric = PACE_RANGE_METRIC[g];
+    const effectiveMaxKg = paceEffectiveMaxKg(g);
+    const rateKgClamped = effectiveRateKg(g);
+    const displayRange = isImperial ? PACE_RANGE_IMPERIAL[g] : paceRangeMetric;
+    const displayValue = isImperial ? kgToLb(rateKgClamped) : rateKgClamped;
+    const displayMax = isImperial ? kgToLb(effectiveMaxKg) : effectiveMaxKg;
+    const dailyDeltaKcal = Math.round(dailyDeltaFromWeeklyKg(rateKgClamped));
+    const percentPerWeek = (rateKgClamped / weightKg) * 100;
+    const paceTone = g === "LOSE" ? classifyLossPace(percentPerWeek) : classifyGainPace(percentPerWeek);
+    const lineKey: TranslationKey = g === "GAIN" ? "onboarding.pace.surplusLine" : "onboarding.pace.deficitLine";
+    const paceDescription =
+      g === "LOSE" ? t(`onboarding.pace.loseDescriptions.${paceTone}`) : t(`onboarding.pace.gainDescriptions.${paceTone === "veryAggressive" ? "aggressive" : paceTone}`);
 
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.pace.title")}
-        subtitle={t(isRecomp ? "onboarding.pace.recompSubtitle" : "onboarding.pace.subtitle")}
-        onBack={goBack}
+        subtitle={t(g === "LOSE" ? "onboarding.pace.subtitleLose" : "onboarding.pace.subtitleGain")}
+        {...editingFooter}
+        onBack={isEditing ? handleCancelEdit : goBack}
         onNext={goNext}
       >
-        <View className="gap-1">
-          <AppText variant="numberLg">{t(lineKey, { amount: formatNumber(dailyDeltaKcal) })}</AppText>
-          <AppText variant="caption" color="mutedForeground">
-            {isImperial
-              ? t("onboarding.pace.weeklyRateImperial", {
-                  amount: kgToLb(paceWeeklyKg).toFixed(1).replace(".", ","),
-                })
-              : t("onboarding.pace.weeklyRate", { amount: paceWeeklyKg.toFixed(2).replace(".", ",") })}
+        <View className="gap-1 rounded-md bg-card p-4">
+          <AppText variant="numberLg">{t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}</AppText>
+          <AppText variant="label" color="primary">
+            {t(`onboarding.pace.tags.${paceTone}`)}
           </AppText>
+          <AppText variant="bodySm" color="mutedForeground">
+            {paceDescription}
+          </AppText>
+          <View className="h-px bg-border" />
+          <View className="flex-row items-center justify-between">
+            <AppText variant="bodyMd" color="mutedForeground">
+              {t("onboarding.pace.dailyGoalLabel")}
+            </AppText>
+            <AppText variant="bodyMd">{formatNumber(calorieGoal)}</AppText>
+          </View>
         </View>
-        <IntensitySlider value={paceWeeklyKg} onChange={setPaceWeeklyKg} min={min} max={max} step={0.05} />
+        <IntensitySlider
+          value={displayValue}
+          onChange={(next) => setRateKg(isImperial ? next * 0.45359237 : next)}
+          min={displayRange.min}
+          max={displayMax}
+          step={displayRange.step}
+        />
+        {targetSection}
       </OnboardingStep>
     );
   }
 
   if (screen === "macros") {
-    const currentProtein = proteinPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].protein;
-    const currentFat = fatPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].fat;
-    const deltaMagnitude = computeDeltaMagnitude();
-    const calorieGoal = goal ? calculateCalorieGoal(goal, tdee, deltaMagnitude) : tdee;
-
     const fatKcal = weightKg * currentFat * 9;
     const proteinMaxKcal = Math.max(0, calorieGoal - CARB_MIN_G * 4 - fatKcal);
     const proteinMax = clamp(proteinMaxKcal / 4 / weightKg, PROTEIN_PER_KG_RANGE.min, PROTEIN_PER_KG_RANGE.max);
@@ -633,13 +1269,20 @@ export default function OnboardingScreen() {
     const fatMaxKcal = Math.max(0, calorieGoal - CARB_MIN_G * 4 - proteinKcal);
     const fatMax = clamp(fatMaxKcal / 9 / weightKg, FAT_PER_KG_RANGE.min, FAT_PER_KG_RANGE.max);
 
-    const { proteinGoal, carbGoal, fatGoal } = calculateMacroGoals(calorieGoal, weightKg, currentProtein, currentFat);
+    const atCarbFloor = carbGoal <= CARB_MIN_G;
+    const totalKcalForPct = Math.max(1, proteinGoal * 4 + fatGoal * 9 + carbGoal * 4);
+    const proteinPct = Math.round(((proteinGoal * 4) / totalKcalForPct) * 100);
+    const fatPct = Math.round(((fatGoal * 9) / totalKcalForPct) * 100);
+    const carbPct = Math.max(0, 100 - proteinPct - fatPct);
+    const suggestionApplied = isMacroSuggestionApplied();
 
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.macros.title")}
-        onBack={goBack}
+        subtitle={t("onboarding.macros.subtitle")}
+        {...editingFooter}
+        onBack={isEditing ? handleCancelEdit : goBack}
         onNext={() => macrosMutation.mutate()}
         nextDisabled={macrosMutation.isPending}
       >
@@ -649,10 +1292,57 @@ export default function OnboardingScreen() {
           </AppText>
         )}
 
-        <View className="gap-1">
-          <AppText variant="label" color="macroProtein">
-            {t("onboarding.macros.proteinLabel")} · {perKgText(currentProtein)}
+        <View className="gap-2 rounded-md bg-card p-4">
+          <AppText variant="label" color="mutedForeground">
+            {t("onboarding.macros.dailyGoalLabel")}
           </AppText>
+          <AppText variant="numberLg">{formatNumber(calorieGoal)}</AppText>
+          <View className="h-2 flex-row overflow-hidden rounded-full">
+            <View style={{ flex: Math.max(proteinPct, 0.01), backgroundColor: colors.macroProtein }} />
+            <View style={{ flex: Math.max(carbPct, 0.01), backgroundColor: colors.macroCarbs }} />
+            <View style={{ flex: Math.max(fatPct, 0.01), backgroundColor: colors.macroFat }} />
+          </View>
+          <AppText variant="caption" color="mutedForeground">
+            {t("onboarding.macros.percentSummary", { protein: proteinPct, carbs: carbPct, fat: fatPct })}
+          </AppText>
+        </View>
+
+        <View className="flex-row items-center gap-2">
+          {suggestionApplied ? (
+            <>
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("onboarding.macros.suggestionApplied")}
+              </AppText>
+              <Disclosure label={t("onboarding.macros.howWeSuggest")}>
+                <AppText variant="bodySm" color="mutedForeground">
+                  {t("onboarding.macros.suggestionInfo")}
+                </AppText>
+              </Disclosure>
+            </>
+          ) : (
+            <>
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("onboarding.macros.customValues")}
+              </AppText>
+              <Pressable onPress={applyMacroSuggestion}>
+                <AppText variant="bodySm" color="primary">
+                  {t("onboarding.macros.backToSuggestion")}
+                </AppText>
+              </Pressable>
+            </>
+          )}
+        </View>
+
+        <View className="gap-1">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <MacroDot macro="protein" />
+              <AppText variant="label">{t("onboarding.macros.proteinLabel")}</AppText>
+            </View>
+            <AppText variant="bodySm" color="mutedForeground">
+              {perKgText(currentProtein)}
+            </AppText>
+          </View>
           <IntensitySlider
             value={currentProtein}
             onChange={setProteinPerKg}
@@ -660,79 +1350,108 @@ export default function OnboardingScreen() {
             max={proteinMax}
             step={PROTEIN_PER_KG_RANGE.step}
           />
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.macros.totalG", { amount: String(proteinGoal) })}
+          <AppText variant="caption" color="mutedForeground" style={{ textAlign: "right" }}>
+            {t("onboarding.macros.gramsAndKcal", { grams: proteinGoal, kcal: proteinGoal * 4 })}
           </AppText>
         </View>
 
         <View className="gap-1">
-          <AppText variant="label" color="macroFat">
-            {t("onboarding.macros.fatLabel")} · {perKgText(currentFat)}
-          </AppText>
-          <IntensitySlider
-            value={currentFat}
-            onChange={setFatPerKg}
-            min={FAT_PER_KG_RANGE.min}
-            max={fatMax}
-            step={FAT_PER_KG_RANGE.step}
-          />
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.macros.totalG", { amount: String(fatGoal) })}
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <MacroDot macro="fat" />
+              <AppText variant="label">{t("onboarding.macros.fatLabel")}</AppText>
+            </View>
+            <AppText variant="bodySm" color="mutedForeground">
+              {perKgText(currentFat)}
+            </AppText>
+          </View>
+          <IntensitySlider value={currentFat} onChange={setFatPerKg} min={FAT_PER_KG_RANGE.min} max={fatMax} step={FAT_PER_KG_RANGE.step} />
+          <AppText variant="caption" color="mutedForeground" style={{ textAlign: "right" }}>
+            {t("onboarding.macros.gramsAndKcal", { grams: fatGoal, kcal: fatGoal * 9 })}
           </AppText>
         </View>
 
         <View className="gap-1">
-          <AppText variant="label" color="macroCarbs">
-            {t("onboarding.macros.carbLabel")}
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <MacroDot macro="carbs" />
+              <AppText variant="label">{t("onboarding.macros.carbLabel")}</AppText>
+            </View>
+            <AppText variant="bodyMd">{carbGoal} g</AppText>
+          </View>
+          <AppText variant="caption" color="mutedForeground" style={{ textAlign: "right" }}>
+            {t("onboarding.macros.carbRemainder", { kcal: carbGoal * 4 })}
           </AppText>
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.macros.totalG", { amount: String(carbGoal) })}
-          </AppText>
+          {atCarbFloor && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.macros.carbFloorNote")}
+            </AppText>
+          )}
         </View>
       </OnboardingStep>
     );
   }
 
   if (screen === "goals") {
-    const waterValid = isWaterMlPerKgValid(waterMlPerKgValue);
-    const waterGoalMl = waterValid ? calculateWaterGoalMl(weightKg, waterMlPerKgValue) : 0;
+    const stepsTrackingEnabled = stepsGoal > 0;
+    const waterTrackingEnabled = waterMlPerKg > 0;
+    const stepsKm = (stepsGoal * 0.415 * heightCm) / 100000;
+    const waterMinLiters = (weightKg * WHO_WATER_ML_PER_KG_MIN) / 1000;
+    const waterMaxLiters = (weightKg * 40) / 1000;
+    const waterLiters = (weightKg * waterMlPerKg) / 1000;
+    const waterFlOz = (waterLiters * 1000) / ML_PER_FL_OZ;
 
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.goals.title")}
-        onBack={goBack}
+        subtitle={t("onboarding.goals.subtitle")}
+        {...editingFooter}
+        onBack={isEditing ? handleCancelEdit : goBack}
         onNext={goNext}
-        nextDisabled={!waterValid}
       >
-        <View className="gap-1">
-          <TextField
-            label={t(isImperial ? "onboarding.goals.waterLabelImperial" : "onboarding.goals.waterLabel")}
-            keyboardType="decimal-pad"
-            value={isImperial ? waterFlOzPerLbInput : waterMlPerKgInput}
-            onChangeText={(text) => {
-              const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
-              if (next === null) return;
-              if (isImperial) setWaterFlOzPerLbInput(next);
-              else setWaterMlPerKgInput(next);
-            }}
-            invalid={!waterValid}
-          />
-          {waterGoalMl > 0 && (
-            <AppText variant="caption" color="mutedForeground">
-              {isImperial ? `${formatFlOzValue(waterGoalMl)} fl oz` : `${formatLitersValue(waterGoalMl)}L`}
-            </AppText>
+        <View className="gap-2">
+          <AppText variant="label" color="mutedForeground" style={{ textAlign: "center" }}>
+            {t("onboarding.goals.stepsLabel")}
+          </AppText>
+          {stepsTrackingEnabled ? (
+            <>
+              <Stepper
+                compact
+                value={stepsGoal}
+                onChange={setStepsGoal}
+                min={STEPS_GOAL_RANGE.min}
+                max={STEPS_GOAL_RANGE.max}
+                step={STEPS_GOAL_RANGE.step}
+                formatValue={(value) => formatNumber(value)}
+              />
+              <AppText variant="caption" color="mutedForeground" style={{ textAlign: "center" }}>
+                {t("onboarding.goals.stepsDistance", {
+                  distance: isImperial ? `${(stepsKm * 0.621371).toFixed(1)} mi` : `${stepsKm.toFixed(1)} km`,
+                })}
+              </AppText>
+              <Pressable onPress={() => setStepsGoal(0)} className="self-center">
+                <AppText variant="bodySm" color="mutedForeground">
+                  {t("onboarding.goals.stepsStopTracking")}
+                </AppText>
+              </Pressable>
+            </>
+          ) : (
+            <View className="flex-row items-center justify-between rounded-md bg-card p-3">
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("onboarding.goals.stepsNotTracking")}
+              </AppText>
+              <Button
+                label={t("onboarding.goals.activate")}
+                variant="secondary"
+                size="sm"
+                onPress={() => setStepsGoal(STEPS_GOAL_RANGE.initial)}
+              />
+            </View>
           )}
         </View>
 
-        <View className="gap-2">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.goals.stepsLabel")}
-          </AppText>
-          <Stepper value={stepsGoal} onChange={setStepsGoal} min={0} max={30000} step={500} />
-        </View>
-
-        {stepsGoal > 0 && steps.status === "undetermined" && (
+        {stepsTrackingEnabled && steps.status === "undetermined" && (
           <View className="gap-2 rounded-md bg-card p-3">
             <AppText variant="bodySm" color="mutedForeground">
               {t("steps.permissionDescription")}
@@ -740,45 +1459,134 @@ export default function OnboardingScreen() {
             <Button label={t("steps.allowButton")} variant="secondary" onPress={steps.requestPermission} />
           </View>
         )}
+
+        <View className="gap-2">
+          <AppText variant="label" color="mutedForeground" style={{ textAlign: "center" }}>
+            {t("onboarding.goals.waterLabel")}
+          </AppText>
+          {waterTrackingEnabled ? (
+            <>
+              <Stepper
+                compact
+                value={isImperial ? Math.round(waterFlOz / WATER_FL_OZ_STEP) * WATER_FL_OZ_STEP : Math.round(waterLiters * 10) / 10}
+                onChange={(next) => (isImperial ? setWaterFlOz(next) : setWaterLiters(next))}
+                min={isImperial ? WATER_FL_OZ_RANGE.min : WATER_LITERS_RANGE.min}
+                max={isImperial ? WATER_FL_OZ_RANGE.max : WATER_LITERS_RANGE.max}
+                step={isImperial ? WATER_FL_OZ_STEP : WATER_LITERS_RANGE.step}
+                formatValue={(value) => (isImperial ? `${value} fl oz` : `${value.toFixed(1).replace(".", ",")} L`)}
+              />
+              <AppText variant="caption" color="mutedForeground" style={{ textAlign: "center" }}>
+                {t("onboarding.goals.waterRangeNote", {
+                  min: waterMinLiters.toFixed(1).replace(".", ","),
+                  max: waterMaxLiters.toFixed(1).replace(".", ","),
+                })}
+              </AppText>
+              <AppText variant="caption" color="mutedForeground" style={{ textAlign: "center" }}>
+                {t("onboarding.goals.waterFriendNote")}
+              </AppText>
+              <Pressable onPress={() => setWaterMlPerKg(0)} className="self-center">
+                <AppText variant="bodySm" color="mutedForeground">
+                  {t("onboarding.goals.waterStopTracking")}
+                </AppText>
+              </Pressable>
+            </>
+          ) : (
+            <View className="flex-row items-center justify-between rounded-md bg-card p-3">
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("onboarding.goals.waterNotTracking")}
+              </AppText>
+              <Button
+                label={t("onboarding.goals.activate")}
+                variant="secondary"
+                size="sm"
+                onPress={() => setWaterMlPerKg(DEFAULT_WATER_ML_PER_KG)}
+              />
+            </View>
+          )}
+        </View>
       </OnboardingStep>
     );
   }
 
   if (screen === "summary") {
-    const deltaMagnitude = computeDeltaMagnitude();
-    const calorieGoal = goal ? calculateCalorieGoal(goal, tdee, deltaMagnitude) : tdee;
-    const currentProtein = proteinPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].protein;
-    const currentFat = fatPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].fat;
-    const { proteinGoal, carbGoal, fatGoal } = calculateMacroGoals(calorieGoal, weightKg, currentProtein, currentFat);
-
     return (
-      <OnboardingStep step={stepIndex} title={t("onboarding.summary.title")} onBack={goBack} onNext={goNext}>
-        <View className="gap-1">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.summary.dailyGoalCard")}
-          </AppText>
+      <OnboardingStep
+        step={stepIndex}
+        title={t("onboarding.summary.title", { name: userFirstName })}
+        subtitle={t("onboarding.summary.subtitle")}
+        onBack={goBack}
+        onNext={goNext}
+      >
+        <SummaryCard label={t("onboarding.summary.dailyGoalCard")} editLabel={t("common.edit")} onEdit={() => startEdit(goal === "MAINTAIN" ? "objective" : "pace")}>
           <AppText variant="numberLg">{formatNumber(calorieGoal)}</AppText>
-        </View>
-        <View className="gap-1">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.summary.macrosCard")}
-          </AppText>
-          <AppText variant="bodyMd">
-            P {proteinGoal}g · C {carbGoal}g · G {fatGoal}g
-          </AppText>
-        </View>
-        <View className="gap-1">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.summary.objectiveCard")}
-          </AppText>
-          <AppText variant="bodyMd">{goal ? t(`dashboard.goal.types.${goal}`) : ""}</AppText>
-        </View>
+          {summaryDailyGoalCaption() && (
+            <AppText variant="bodySm" color="mutedForeground">
+              {summaryDailyGoalCaption()}
+            </AppText>
+          )}
+        </SummaryCard>
+
+        <SummaryCard label={t("onboarding.summary.macrosCard")} editLabel={t("common.edit")} onEdit={() => startEdit("macros")}>
+          <View className="flex-row items-center gap-4">
+            <View className="flex-row items-center gap-1">
+              <MacroDot macro="protein" />
+              <AppText variant="bodyMd">{proteinGoal}g</AppText>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <MacroDot macro="carbs" />
+              <AppText variant="bodyMd">{carbGoal}g</AppText>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <MacroDot macro="fat" />
+              <AppText variant="bodyMd">{fatGoal}g</AppText>
+            </View>
+          </View>
+        </SummaryCard>
+
+        <SummaryCard label={t("onboarding.summary.objectiveCard")} editLabel={t("common.edit")} onEdit={() => startEdit("objective")}>
+          <View className="flex-row items-center justify-between">
+            <AppText variant="bodySm" color="mutedForeground">
+              {t("onboarding.summary.objectiveRow")}
+            </AppText>
+            <AppText variant="bodyMd">{goal ? t(`onboarding.objective.goalNames.${goal}`) : ""}</AppText>
+          </View>
+          {summaryRateLine() && (
+            <View className="flex-row items-center justify-between">
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("onboarding.summary.rateRow")}
+              </AppText>
+              <AppText variant="bodyMd">{summaryRateLine()}</AppText>
+            </View>
+          )}
+          {goal && goal !== "MAINTAIN" && (
+            <View className="flex-row items-center justify-between">
+              <AppText variant="bodySm" color="mutedForeground">
+                {t("onboarding.summary.targetRow")}
+              </AppText>
+              <AppText variant="bodyMd">{summaryTargetLine()}</AppText>
+            </View>
+          )}
+        </SummaryCard>
+
+        <SummaryCard label={t("onboarding.summary.dayToDayCard")} editLabel={t("common.edit")} onEdit={() => startEdit("goals")}>
+          <AppText variant="bodyMd">{summaryStepsLine()}</AppText>
+          <AppText variant="bodyMd">{summaryWaterLine()}</AppText>
+        </SummaryCard>
+
         <AppText variant="caption" color="mutedForeground">
-          {t("onboarding.summary.infoNote")}
+          {t("onboarding.summary.infoCard")}
         </AppText>
       </OnboardingStep>
     );
   }
+
+  const firstCheckInDate = checkInWeekday
+    ? (() => {
+        const today = new Date();
+        const days = daysUntilWeekdayFrom(today, checkInWeekday);
+        return addDays(today, days === 0 ? 7 : days);
+      })()
+    : null;
 
   return (
     <OnboardingStep
@@ -787,8 +1595,8 @@ export default function OnboardingScreen() {
       subtitle={t("onboarding.checkIn.subtitle")}
       onBack={goBack}
       onNext={() => checkInMutation.mutate()}
-      nextLabel={checkInMutation.isPending ? t("onboarding.checkIn.saving") : t("onboarding.checkIn.finishButton")}
-      nextDisabled={!checkInWeekday || !measurementFrequency || checkInMutation.isPending}
+      nextLabel={checkInMutation.isPending ? t("onboarding.checkIn.saving") : t("onboarding.checkIn.startButton")}
+      nextDisabled={!checkInWeekday || checkInMutation.isPending}
     >
       {checkInMutation.isError && (
         <AppText variant="bodySm" color="destructive">
@@ -809,19 +1617,26 @@ export default function OnboardingScreen() {
         </Pressable>
       </View>
 
-      <View className="gap-1.5">
-        <AppText variant="label" color="mutedForeground">
-          {t("onboarding.checkIn.frequencyLabel")}
+      {firstCheckInDate && (
+        <View className="flex-row items-center gap-3 rounded-md bg-card p-3">
+          <View className="size-10 items-center justify-center rounded-md bg-muted">
+            <ChevronDown size={18} color={colors.mutedForeground} />
+          </View>
+          <View className="flex-1 gap-0.5">
+            <AppText variant="caption" color="mutedForeground">
+              {t("onboarding.checkIn.firstCheckInLabel")}
+            </AppText>
+            <AppText variant="bodyMd" style={{ fontFamily: fontFamily.bold }}>
+              {formatFullDayDate(firstCheckInDate, locale)}
+            </AppText>
+          </View>
+        </View>
+      )}
+
+      <View className="gap-2 rounded-md bg-card p-3">
+        <AppText variant="bodySm" color="mutedForeground">
+          {t("onboarding.checkIn.tip")}
         </AppText>
-        <Pressable
-          onPress={() => setFrequencySheetOpen(true)}
-          className="flex-row items-center justify-between rounded-md border border-input px-3 py-2.5"
-        >
-          <AppText variant="bodyMd">
-            {measurementFrequency ? t(`measurementFrequency.${measurementFrequency}.label`) : t("common.selectPlaceholder")}
-          </AppText>
-          <ChevronDown size={18} color={colors.mutedForeground} />
-        </Pressable>
       </View>
 
       <OptionListSheet
@@ -831,16 +1646,38 @@ export default function OnboardingScreen() {
         value={checkInWeekday ?? "MONDAY"}
         onSelect={setCheckInWeekday}
       />
-      <OptionListSheet
-        open={frequencySheetOpen}
-        onOpenChange={setFrequencySheetOpen}
-        options={MEASUREMENT_FREQUENCY_OPTIONS.map((option) => ({
-          value: option.value,
-          label: t(`measurementFrequency.${option.value}.label`),
-        }))}
-        value={measurementFrequency ?? "EVERY_CHECKIN"}
-        onSelect={setMeasurementFrequency}
-      />
+
+      <AppText variant="caption" color="mutedForeground" style={{ textAlign: "center" }}>
+        {t("onboarding.checkIn.footerNote")}
+      </AppText>
     </OnboardingStep>
   );
+}
+
+function targetFieldsFor(
+  type: GoalTargetType,
+  targetWeightInput: string,
+  targetBodyFatInput: string,
+  targetDurationMonths: number,
+  isImperial: boolean,
+): {
+  targetType?: GoalTargetType;
+  targetWeightKg?: number;
+  targetBodyFatPercent?: number;
+  targetDurationMonths?: number;
+} {
+  if (type === "WEIGHT" && targetWeightInput !== "") {
+    const value = parseDecimalInput(targetWeightInput);
+    if (Number.isFinite(value)) {
+      return { targetType: "WEIGHT", targetWeightKg: isImperial ? value * 0.45359237 : value };
+    }
+  }
+  if (type === "BODY_FAT" && targetBodyFatInput !== "") {
+    const value = parseDecimalInput(targetBodyFatInput);
+    if (Number.isFinite(value)) return { targetType: "BODY_FAT", targetBodyFatPercent: value };
+  }
+  if (type === "DURATION") {
+    return { targetType: "DURATION", targetDurationMonths };
+  }
+  return { targetType: "NONE" };
 }
