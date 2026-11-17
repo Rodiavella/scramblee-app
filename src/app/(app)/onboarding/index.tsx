@@ -460,9 +460,9 @@ export default function OnboardingScreen() {
   }
 
   function paceEffectiveMaxKg(g: "LOSE" | "GAIN"): number {
-    const base = PACE_RANGE_METRIC[g].max;
-    if (g !== "LOSE") return base;
-    return Math.max(0, Math.min(base, weeklyChangeKg(Math.max(0, tdee - paceFloorKcal()))));
+    const range = PACE_RANGE_METRIC[g];
+    if (g !== "LOSE") return range.max;
+    return clamp(weeklyChangeKg(tdee - paceFloorKcal()), range.min, range.max);
   }
 
   function effectiveRateKg(g: "LOSE" | "GAIN"): number {
