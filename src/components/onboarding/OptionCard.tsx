@@ -30,8 +30,8 @@ export function OptionGroup<T extends string>({ value, options, onChange }: Opti
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            className="gap-1 rounded-md bg-card px-4 py-3"
-            style={{ borderWidth: 1.5, borderColor: selected ? colors.primary : "transparent" }}
+            className="gap-1 bg-card px-4 py-3"
+            style={{ borderRadius: 12, borderWidth: 1.5, borderColor: selected ? colors.primary : "transparent" }}
           >
             <AppText variant="headingMd">{option.title}</AppText>
             {option.description && (

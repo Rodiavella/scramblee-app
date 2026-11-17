@@ -31,7 +31,7 @@ import type { TranslationKey } from "@/i18n/translate";
 import { deriveActivityLevel, DAILY_ROUTINE_OPTIONS, type DailyRoutine } from "@/lib/activity-level";
 import { BODY_FAT_METHOD_OPTIONS } from "@/lib/body-fat-method";
 import { addDays, daysUntilWeekdayFrom } from "@/lib/date-utils";
-import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
+import { parseDecimalInput } from "@/lib/decimal-input";
 import { formatNumber } from "@/lib/format-number";
 import {
   calculateCalorieGoal,
@@ -783,7 +783,7 @@ export default function OnboardingScreen() {
                 onChange={setHeightInchesInput}
                 unit={t("onboarding.body.heightInchesUnit")}
                 placeholder={t("onboarding.body.heightPlaceholderInches")}
-                decimals={1}
+                decimals={2}
                 maxIntegerDigits={2}
               />
             </View>
@@ -807,14 +807,12 @@ export default function OnboardingScreen() {
           label={t("onboarding.body.weightLabel")}
           value={isImperial ? weightLbInput : weightInput}
           onChange={(text) => {
-            const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
-            if (next === null) return;
-            if (isImperial) setWeightLbInput(next);
-            else setWeightInput(next);
+            if (isImperial) setWeightLbInput(text);
+            else setWeightInput(text);
           }}
           unit={isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit")}
           placeholder={isImperial ? t("onboarding.body.weightPlaceholderImperial") : t("onboarding.body.weightPlaceholderMetric")}
-          decimals={1}
+          decimals={2}
           maxIntegerDigits={3}
           error={weightTouched && !weightValid ? t(isImperial ? "onboarding.body.weightErrorImperial" : "onboarding.body.weightErrorMetric") : undefined}
         />
@@ -856,13 +854,10 @@ export default function OnboardingScreen() {
             <NumericInput
               label={t("onboarding.bodyFat.fieldLabel")}
               value={bodyFatInput}
-              onChange={(text) => {
-                const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
-                if (next !== null) setBodyFatInput(next);
-              }}
+              onChange={setBodyFatInput}
               unit={t("onboarding.bodyFat.fieldUnit")}
               placeholder={t("onboarding.bodyFat.fieldPlaceholder")}
-              decimals={1}
+              decimals={2}
               maxIntegerDigits={2}
               error={!isBodyFatValid(bodyFatInput) ? t("onboarding.bodyFat.fieldError") : undefined}
             />
@@ -901,7 +896,7 @@ export default function OnboardingScreen() {
                   onChange={(next) => setSkinfoldValues((prev) => ({ ...prev, [field]: next }))}
                   unit={t("onboarding.bodyFat.siteUnit")}
                   placeholder={t("onboarding.bodyFat.sitePlaceholder")}
-                  decimals={1}
+                  decimals={2}
                   maxIntegerDigits={2}
                 />
               ))}
@@ -1112,12 +1107,9 @@ export default function OnboardingScreen() {
           <NumericInput
             label={t("onboarding.pace.targetWeightLabel")}
             value={targetWeightInput}
-            onChange={(text) => {
-              const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
-              if (next !== null) setTargetWeightInput(next);
-            }}
+            onChange={setTargetWeightInput}
             unit={isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit")}
-            decimals={1}
+            decimals={2}
             maxIntegerDigits={3}
             error={targetWeightError()}
           />
@@ -1126,12 +1118,9 @@ export default function OnboardingScreen() {
           <NumericInput
             label={t("onboarding.pace.targetBodyFatLabel")}
             value={targetBodyFatInput}
-            onChange={(text) => {
-              const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
-              if (next !== null) setTargetBodyFatInput(next);
-            }}
+            onChange={setTargetBodyFatInput}
             unit={t("onboarding.bodyFat.fieldUnit")}
-            decimals={1}
+            decimals={2}
             maxIntegerDigits={2}
             error={targetBodyFatError()}
           />

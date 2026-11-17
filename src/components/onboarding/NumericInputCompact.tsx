@@ -48,8 +48,9 @@ export function NumericInputCompact({
           {label}
         </AppText>
         <View
-          className="w-24 flex-row items-baseline justify-center gap-1 rounded-xsm px-2 py-1"
+          className="w-24 flex-row items-center justify-center gap-1 px-2 py-1"
           style={{
+            borderRadius: 8,
             borderWidth: focused ? 2 : 0,
             borderColor: focused ? (error ? colors.destructive : colors.ring) : "transparent",
           }}
@@ -63,7 +64,10 @@ export function NumericInputCompact({
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onChangeText={handleChange}
-            style={[textStyles.numberMd, { color: colors.foreground, textAlign: "center", minWidth: 32 }]}
+            style={[
+              textStyles.numberMd,
+              { lineHeight: textStyles.numberMd.fontSize * 1.3, color: colors.foreground, textAlign: "center", minWidth: 32 },
+            ]}
           />
           {unit && (
             <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>

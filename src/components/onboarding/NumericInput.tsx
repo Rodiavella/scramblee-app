@@ -51,8 +51,9 @@ export function NumericInput({
         </AppText>
       )}
       <View
-        className="w-full flex-row items-baseline justify-center gap-1 rounded-xsm px-2 py-1"
+        className="w-full flex-row items-center justify-center gap-1 px-2 py-1"
         style={{
+          borderRadius: 8,
           borderWidth: focused ? 2 : 0,
           borderColor: focused ? (error ? colors.destructive : colors.ring) : "transparent",
         }}
@@ -66,7 +67,10 @@ export function NumericInput({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChangeText={handleChange}
-          style={[textStyles.numberLg, { color: colors.foreground, textAlign: "center", minWidth: 60 }]}
+          style={[
+            textStyles.numberLg,
+            { lineHeight: textStyles.numberLg.fontSize * 1.3, color: colors.foreground, textAlign: "center", minWidth: 60 },
+          ]}
         />
         {unit && (
           <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
