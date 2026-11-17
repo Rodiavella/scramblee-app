@@ -1,5 +1,5 @@
 import type { TranslationKey } from "@/i18n/translate";
-import type { Food, FoodUnit } from "@/types/food";
+import type { Food, FoodPortion, FoodUnit } from "@/types/food";
 import type { FoodLog } from "@/types/foodLog";
 
 export type Nutrition = {
@@ -25,6 +25,19 @@ export function foodSourceLabel(
 
 export function formatPortionCount(value: number): string {
   return Number(value.toFixed(2)).toString();
+}
+
+export function formatLoggedQuantity(
+  quantity: number,
+  unit: FoodUnit,
+  portion?: FoodPortion | null,
+  portionQuantity?: number | null,
+): string {
+  const gramsText = `${quantity}${foodUnitAbbr(unit)}`;
+  if (portion && portionQuantity != null) {
+    return `${formatPortionCount(portionQuantity)} ${portion.label} (${gramsText})`;
+  }
+  return gramsText;
 }
 
 export function calculateNutritionForQuantity(

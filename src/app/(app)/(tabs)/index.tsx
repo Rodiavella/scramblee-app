@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { router } from "expo-router";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -198,6 +199,9 @@ export default function TodayScreen() {
                 updatedAt={latestCheckInQuery.data?.date ?? null}
                 checkInPaceKgPerWeek={
                   latestWeeklyCheckInQuery.data?.paceKgPerWeek ?? null
+                }
+                onOpenDay={(date) =>
+                  router.push({ pathname: "/diario", params: { day: date } })
                 }
               />
             )}

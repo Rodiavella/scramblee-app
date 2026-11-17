@@ -146,6 +146,7 @@ const en: Dictionary = {
     addAt: "Add at {{hour}}:00",
     done: "Done ({{count}})",
     addedToast: "{{name}} added",
+    removedToast: "Removed",
     undo: "Undo",
     genericError: "Could not add the food.",
     tabScan: "Scan",
@@ -164,6 +165,8 @@ const en: Dictionary = {
     afterThisOver: "{{amount}} kcal over target",
     quantityRequired: "Enter a quantity greater than zero",
     quantityTooHigh: "Quantity too high. Double-check the value.",
+    hourSelectAria: "Log time",
+    beforeLabel: "Before: {{description}}",
   },
   createFood: {
     schema: {

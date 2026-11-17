@@ -6,15 +6,21 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { ApiError } from "@/api/client";
-import { createFoodLog, type CreateFoodLogPayload } from "@/api/foodLogs";
+import {
+  createFoodLog,
+  deleteFoodLog,
+  updateFoodLog,
+  type CreateFoodLogPayload,
+} from "@/api/foodLogs";
 import { useLocale } from "@/i18n";
-import { dateForHour, toNaiveIsoString } from "@/lib/date-utils";
+import { dateForHour, naiveDateTimeDay, toNaiveIsoString } from "@/lib/date-utils";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
 import { formatNumber } from "@/lib/format-number";
 import {
   calculateNutritionForQuantity,
   foodSourceLabel,
   foodUnitAbbr,
+  formatLoggedQuantity,
   formatPortionCount,
 } from "@/lib/nutrition";
 import type { Macro } from "@/lib/macros";
@@ -55,34 +61,54 @@ function formatMacroGrams(value: number): string {
   return value.toFixed(1).replace(".", DECIMAL_SEPARATOR);
 }
 
-type LogPortionSheetProps = {
+type BaseProps = {
   food: Food;
-  day: Date;
-  hour: number;
   calorieGoal: number;
   macroGoals: { protein: number; carbs: number; fat: number };
   dayTotalsExcluding: Nutrition;
+};
+
+type AddModeProps = BaseProps & {
+  mode: "add";
+  day: Date;
+  hour: number;
   onAdded: (log: FoodLog) => void;
 };
 
-export function LogPortionSheet({
-  food,
-  day,
-  hour,
-  calorieGoal,
-  macroGoals,
-  dayTotalsExcluding,
-  onAdded,
-}: LogPortionSheetProps) {
+type EditModeProps = BaseProps & {
+  mode: "edit";
+  log: FoodLog;
+  onSaved: (log: FoodLog) => void;
+  onRemoved: (log: FoodLog) => void;
+};
+
+type FoodLogPortionSheetProps = AddModeProps | EditModeProps;
+
+function isEditProps(props: FoodLogPortionSheetProps): props is EditModeProps {
+  return props.mode === "edit";
+}
+
+export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
+  const { food, calorieGoal, macroGoals, dayTotalsExcluding } = props;
   const { t } = useLocale();
   const unitOptions = buildUnitOptions(food);
 
-  const [unitKey, setUnitKey] = useState(
-    food.portions.length > 0 ? food.portions[0].id : "base",
-  );
-  const [quantityInput, setQuantityInput] = useState(
-    toInputValue(food.portions.length > 0 ? 1 : 100),
-  );
+  const initialUnitKey = isEditProps(props)
+    ? props.log.portionId ?? "base"
+    : food.portions.length > 0
+      ? food.portions[0].id
+      : "base";
+  const initialQuantityNumber = isEditProps(props)
+    ? props.log.portionId != null
+      ? props.log.portionQuantity ?? 1
+      : props.log.quantity
+    : food.portions.length > 0
+      ? 1
+      : 100;
+  const hour = isEditProps(props) ? 0 : props.hour;
+
+  const [unitKey, setUnitKey] = useState(initialUnitKey);
+  const [quantityInput, setQuantityInput] = useState(toInputValue(initialQuantityNumber));
   const [error, setError] = useState<string | null>(null);
 
   const selectedUnit = unitOptions.find((option) => option.key === unitKey) ?? unitOptions[0];
@@ -118,7 +144,22 @@ export function LogPortionSheet({
   const remainingAfter =
     calorieGoal > 0 ? calorieGoal - (dayTotalsExcluding.calories + preview.calories) : null;
 
+  const beforeDescription = isEditProps(props)
+    ? `${formatLoggedQuantity(
+        props.log.quantity,
+        food.baseUnit,
+        props.log.portion,
+        props.log.portionQuantity,
+      )} · ${formatNumber(props.log.calories)} kcal`
+    : null;
+
+  const hasChanges =
+    !isEditProps(props) ||
+    unitKey !== initialUnitKey ||
+    quantityNumber !== initialQuantityNumber;
+
   function buildPayload(): CreateFoodLogPayload {
+    const day = isEditProps(props) ? naiveDateTimeDay(props.log.date) : props.day;
     const date = toNaiveIsoString(dateForHour(day, hour));
     if (isPortionUnit) {
       return { foodId: food.id, date, portionId: selectedUnit.key, portionQuantity: quantityNumber };
@@ -126,13 +167,46 @@ export function LogPortionSheet({
     return { foodId: food.id, date, quantity: quantityBaseUnits };
   }
 
+  function handleMutationError(mutationError: unknown) {
+    setError(mutationError instanceof ApiError ? mutationError.message : t("foodLog.genericError"));
+  }
+
   const addMutation = useMutation({
     mutationFn: createFoodLog,
-    onSuccess: onAdded,
-    onError: (mutationError) => {
-      setError(mutationError instanceof ApiError ? mutationError.message : t("foodLog.genericError"));
+    onSuccess: (log) => {
+      if (!isEditProps(props)) props.onAdded(log);
     },
+    onError: handleMutationError,
   });
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: CreateFoodLogPayload) =>
+      isEditProps(props)
+        ? updateFoodLog(props.log.id, payload)
+        : Promise.reject(new Error("not in edit mode")),
+    onSuccess: (log) => {
+      if (isEditProps(props)) props.onSaved(log);
+    },
+    onError: handleMutationError,
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: () =>
+      isEditProps(props) ? deleteFoodLog(props.log.id) : Promise.reject(new Error("not in edit mode")),
+    onSuccess: () => {
+      if (isEditProps(props)) props.onRemoved(props.log);
+    },
+    onError: handleMutationError,
+  });
+
+  function handlePrimaryAction() {
+    if (validationError) return;
+    if (isEditProps(props)) {
+      saveMutation.mutate(buildPayload());
+    } else {
+      addMutation.mutate(buildPayload());
+    }
+  }
 
   return (
     <View className="gap-4">
@@ -225,12 +299,18 @@ export function LogPortionSheet({
           ))}
         </View>
 
-        {remainingAfter != null && (
+        {isEditProps(props) ? (
           <AppText variant="caption" color="mutedForeground" className="border-t border-border pt-2">
-            {remainingAfter >= 0
-              ? t("foodLog.afterThisRemaining", { amount: formatNumber(remainingAfter) })
-              : t("foodLog.afterThisOver", { amount: formatNumber(-remainingAfter) })}
+            {t("foodLog.beforeLabel", { description: beforeDescription ?? "" })}
           </AppText>
+        ) : (
+          remainingAfter != null && (
+            <AppText variant="caption" color="mutedForeground" className="border-t border-border pt-2">
+              {remainingAfter >= 0
+                ? t("foodLog.afterThisRemaining", { amount: formatNumber(remainingAfter) })
+                : t("foodLog.afterThisOver", { amount: formatNumber(-remainingAfter) })}
+            </AppText>
+          )
         )}
       </View>
 
@@ -240,14 +320,29 @@ export function LogPortionSheet({
         </AppText>
       )}
 
-      <Button
-        label={t("foodLog.addAt", { hour: String(hour).padStart(2, "0") })}
-        disabled={!!validationError || addMutation.isPending}
-        onPress={() => {
-          if (validationError) return;
-          addMutation.mutate(buildPayload());
-        }}
-      />
+      {isEditProps(props) ? (
+        <View className="flex-row items-center gap-3">
+          <Button
+            label={t("common.remove")}
+            variant="destructive"
+            disabled={removeMutation.isPending}
+            onPress={() => removeMutation.mutate()}
+          />
+          <View className="flex-1">
+            <Button
+              label={t("common.save")}
+              disabled={!!validationError || !hasChanges || saveMutation.isPending}
+              onPress={handlePrimaryAction}
+            />
+          </View>
+        </View>
+      ) : (
+        <Button
+          label={t("foodLog.addAt", { hour: String(hour).padStart(2, "0") })}
+          disabled={!!validationError || addMutation.isPending}
+          onPress={handlePrimaryAction}
+        />
+      )}
     </View>
   );
 }

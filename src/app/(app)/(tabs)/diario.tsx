@@ -1,15 +1,18 @@
 import { useState } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Droplet, Moon } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Card } from "@/components/ui/Card";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Toast } from "@/components/ui/Toast";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
+import { FoodLogPortionSheet } from "@/components/food-diary/FoodLogPortionSheet";
 import {
   dailyMetricQueryKey,
   useTodayDailyMetric,
@@ -17,12 +20,14 @@ import {
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { HourRow } from "@/components/food-diary/HourRow";
+import { createFoodLog } from "@/api/foodLogs";
 import { useLocale } from "@/i18n";
 import {
   addDays,
   dayRange,
   isSameDay,
   naiveDateTimeHour,
+  parseDateOnly,
   toDateOnlyString,
 } from "@/lib/date-utils";
 import { formatDiaryHeaderDate } from "@/lib/locale";
@@ -48,10 +53,19 @@ export default function DiaryScreen() {
   const { t, locale } = useLocale();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const params = useLocalSearchParams<{ day?: string }>();
 
-  const [day, setDay] = useState(() => new Date());
+  const [day, setDay] = useState(() => (params.day ? parseDateOnly(params.day) : new Date()));
   const [waterDialogOpen, setWaterDialogOpen] = useState(false);
   const [showCollapsed, setShowCollapsed] = useState(false);
+  const [editingLog, setEditingLog] = useState<FoodLog | null>(null);
+  const [removedToast, setRemovedToast] = useState<FoodLog | null>(null);
+  const [lastDayParam, setLastDayParam] = useState(params.day);
+
+  if (params.day !== lastDayParam) {
+    setLastDayParam(params.day);
+    if (params.day) setDay(parseDateOnly(params.day));
+  }
 
   const enabled = !!user;
   const { from, to } = dayRange(day);
@@ -90,12 +104,26 @@ export default function DiaryScreen() {
   const canGoNext = !isToday;
   const canGoPrev = !createdAt || !isSameDay(day, createdAt);
 
+  const logsQueryKey = ["food-logs", from, to];
+  const macroGoals = {
+    protein: goal?.proteinGoal ?? 0,
+    carbs: goal?.carbGoal ?? 0,
+    fat: goal?.fatGoal ?? 0,
+  };
+  const dayTotalsExcludingEditing = editingLog
+    ? sumNutrition(logs.filter((log) => log.id !== editingLog.id).map(nutritionFromLog))
+    : dayTotals;
+
   function changeDay(delta: number) {
     setDay((current) => addDays(current, delta));
   }
 
   function invalidateWater() {
     void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateOnly) });
+  }
+
+  function invalidateLogs() {
+    void queryClient.invalidateQueries({ queryKey: logsQueryKey });
   }
 
   function openHour(hour: number) {
@@ -246,7 +274,7 @@ export default function DiaryScreen() {
               isToday={isToday}
               currentHour={today.getHours()}
               onOpen={() => openHour(hour)}
-              onEditLog={() => {}}
+              onEditLog={setEditingLog}
             />
           ))}
 
@@ -258,7 +286,7 @@ export default function DiaryScreen() {
             isToday={isToday}
             currentHour={today.getHours()}
             onOpen={() => openHour(hour)}
-            onEditLog={() => {}}
+            onEditLog={setEditingLog}
           />
         ))}
       </ScrollView>
@@ -269,6 +297,52 @@ export default function DiaryScreen() {
         date={dateOnly}
         onAdded={invalidateWater}
       />
+
+      <BottomSheet open={editingLog != null} onOpenChange={(open) => !open && setEditingLog(null)}>
+        {editingLog && (
+          <FoodLogPortionSheet
+            key={editingLog.id}
+            mode="edit"
+            food={editingLog.food}
+            log={editingLog}
+            calorieGoal={calorieGoal}
+            macroGoals={macroGoals}
+            dayTotalsExcluding={dayTotalsExcludingEditing}
+            onSaved={() => {
+              setEditingLog(null);
+              invalidateLogs();
+            }}
+            onRemoved={(log) => {
+              setEditingLog(null);
+              setRemovedToast(log);
+              invalidateLogs();
+            }}
+          />
+        )}
+      </BottomSheet>
+
+      {removedToast && (
+        <Toast
+          message={t("foodLog.removedToast")}
+          actionLabel={t("foodLog.undo")}
+          onAction={() => {
+            const log = removedToast;
+            void createFoodLog(
+              log.portionId != null
+                ? {
+                    foodId: log.foodId,
+                    date: log.date,
+                    portionId: log.portionId,
+                    portionQuantity: log.portionQuantity ?? undefined,
+                  }
+                : { foodId: log.foodId, date: log.date, quantity: log.quantity },
+            ).then(invalidateLogs);
+            setRemovedToast(null);
+          }}
+          onDismiss={() => setRemovedToast(null)}
+          bottomInset={insets.bottom}
+        />
+      )}
     </View>
   );
 }

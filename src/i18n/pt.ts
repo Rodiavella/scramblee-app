@@ -144,6 +144,7 @@ const pt = {
     addAt: "Adicionar às {{hour}}:00",
     done: "Concluir ({{count}})",
     addedToast: "{{name}} adicionado",
+    removedToast: "Removido",
     undo: "Desfazer",
     genericError: "Não foi possível adicionar o alimento.",
     tabScan: "Ler código",
@@ -162,6 +163,8 @@ const pt = {
     afterThisOver: "{{amount}} kcal acima da meta",
     quantityRequired: "Informe uma quantidade maior que zero",
     quantityTooHigh: "Quantidade muito alta. Confira o valor.",
+    hourSelectAria: "Horário do registro",
+    beforeLabel: "Antes: {{description}}",
   },
   createFood: {
     schema: {

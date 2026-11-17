@@ -28,6 +28,7 @@ type GoalTrendCardProps = {
   days: WeeklyBalanceDay[];
   updatedAt: string | null;
   checkInPaceKgPerWeek?: number | null;
+  onOpenDay: (date: string) => void;
 };
 
 export function GoalTrendCard({
@@ -35,6 +36,7 @@ export function GoalTrendCard({
   days,
   updatedAt,
   checkInPaceKgPerWeek,
+  onOpenDay,
 }: GoalTrendCardProps) {
   const { t, locale } = useLocale();
   const { user } = useAuth();
@@ -146,7 +148,7 @@ export function GoalTrendCard({
             plannedBalance={plannedBalance}
             createdAtDay={createdAtDay}
             averageRounded={averageRounded}
-            onOpenDay={() => {}}
+            onOpenDay={onOpenDay}
           />
         </>
       )}

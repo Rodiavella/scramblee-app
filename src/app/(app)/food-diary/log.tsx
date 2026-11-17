@@ -8,6 +8,7 @@ import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { Toast } from "@/components/ui/Toast";
 import { BarcodeScanner } from "@/components/food-diary/BarcodeScanner";
 import { CreateFoodForm } from "@/components/food-diary/CreateFoodForm";
 import {
@@ -15,8 +16,8 @@ import {
   newPendingIngredient,
   type PendingIngredient,
 } from "@/components/food-diary/CreateRecipeForm";
+import { FoodLogPortionSheet } from "@/components/food-diary/FoodLogPortionSheet";
 import { IngredientPortionSheet } from "@/components/food-diary/IngredientPortionSheet";
-import { LogPortionSheet } from "@/components/food-diary/LogPortionSheet";
 import { deleteFoodLog } from "@/api/foodLogs";
 import { getFoodByBarcode, getRecentFoods, searchFoods } from "@/api/foods";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
@@ -335,7 +336,8 @@ export default function FoodLogScreen() {
               }}
             />
           ) : (
-            <LogPortionSheet
+            <FoodLogPortionSheet
+              mode="add"
               food={selectedFood}
               day={day}
               hour={hour}
@@ -375,9 +377,10 @@ export default function FoodLogScreen() {
       </BottomSheet>
 
       {toast && (
-        <FoodLogToast
+        <Toast
           message={toast.message}
-          onUndo={() => {
+          actionLabel={t("foodLog.undo")}
+          onAction={() => {
             void deleteFoodLog(toast.logId).then(() =>
               queryClient.invalidateQueries({ queryKey: logsQueryKey }),
             );
@@ -389,40 +392,5 @@ export default function FoodLogScreen() {
         />
       )}
     </KeyboardAvoidingView>
-  );
-}
-
-function FoodLogToast({
-  message,
-  onUndo,
-  onDismiss,
-  bottomInset,
-}: {
-  message: string;
-  onUndo: () => void;
-  onDismiss: () => void;
-  bottomInset: number;
-}) {
-  const { t } = useLocale();
-
-  useEffect(() => {
-    const timeout = setTimeout(onDismiss, 4000);
-    return () => clearTimeout(timeout);
-  }, [onDismiss]);
-
-  return (
-    <View
-      className="absolute inset-x-4 flex-row items-center justify-between gap-3 rounded-md bg-foreground px-3 py-2.5"
-      style={{ bottom: bottomInset + 80 }}
-    >
-      <AppText variant="bodySm" color="background" numberOfLines={1} className="min-w-0 flex-1">
-        {message}
-      </AppText>
-      <Pressable onPress={onUndo}>
-        <AppText variant="bodySm" color="background" style={{ fontFamily: fontFamily.bold }}>
-          {t("foodLog.undo")}
-        </AppText>
-      </Pressable>
-    </View>
   );
 }
