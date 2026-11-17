@@ -159,6 +159,14 @@ function isSkinfoldValueValid(value: string): boolean {
   return Number.isFinite(n) && n >= SKINFOLD_MIN && n <= SKINFOLD_MAX;
 }
 
+// Small numeric tolerance for "did this field actually change from what the
+// server already has" checks — avoids a spurious "changed" from imperial
+// round-trip conversion or decoding float noise, without masking a real edit.
+function numbersEqual(a: number | null | undefined, b: number | null | undefined, epsilon = 0.05): boolean {
+  if (a == null || b == null) return a == null && b == null;
+  return Math.abs(a - b) <= epsilon;
+}
+
 function SummaryCard({
   label,
   editLabel,
@@ -251,6 +259,7 @@ export default function OnboardingScreen() {
 
   const [editReturnIndex, setEditReturnIndex] = useState<number | null>(null);
   const [goalHydrated, setGoalHydrated] = useState(false);
+  const [bodyFatHydrated, setBodyFatHydrated] = useState(false);
 
   const checkInQuery = useQuery({
     queryKey: ["onboarding-latest-check-in"],
@@ -272,6 +281,32 @@ export default function OnboardingScreen() {
   }
   if (bodyFatInput === "" && checkInQuery.data?.bodyFatPercent != null) {
     setBodyFatInput(String(checkInQuery.data.bodyFatPercent).replace(".", ","));
+  }
+
+  // bodyFatMethod/bodyFatMode/skinfoldProtocol/skinfoldValues have no
+  // "empty means not-yet-hydrated" field to self-limit on (bodyFatMode
+  // defaults to "MANUAL", skinfoldValues is a fresh object each render if
+  // rebuilt unconditionally), so this needs a dedicated once-only flag
+  // rather than the field-emptiness guards above.
+  if (!bodyFatHydrated && checkInQuery.data !== undefined) {
+    const savedCheckIn = checkInQuery.data;
+    if (savedCheckIn?.bodyFatMethod) {
+      setBodyFatMethod(savedCheckIn.bodyFatMethod);
+    }
+    if (savedCheckIn?.bodyFatMethod === "SKINFOLD_CALIPER") {
+      setBodyFatMode("SKINFOLD");
+      const formula = user?.preference?.bodyFatFormula;
+      if (formula === "SKINFOLD_3_SITE" || formula === "SKINFOLD_7_SITE") {
+        setSkinfoldProtocol(formula);
+      }
+      const nextValues: Record<SkinfoldField, string> = { ...EMPTY_SKINFOLD_VALUES };
+      for (const field of SEVEN_SITE_SKINFOLD_FIELDS) {
+        const value = savedCheckIn[field];
+        if (value != null) nextValues[field] = String(value).replace(".", ",");
+      }
+      setSkinfoldValues(nextValues);
+    }
+    setBodyFatHydrated(true);
   }
 
   if (goal && proteinPerKg === null) setProteinPerKg(MACRO_SUGGESTIONS[goal].protein);
@@ -672,7 +707,12 @@ export default function OnboardingScreen() {
         const sitePayload = Object.fromEntries(
           requiredSkinfoldSites.map((field) => [field, parseDecimalInput(skinfoldValues[field])]),
         );
-        await saveOnboardingCheckIn({ weight: weightKg, bodyFatFormula: skinfoldProtocol, ...sitePayload });
+        await saveOnboardingCheckIn({
+          weight: weightKg,
+          bodyFatFormula: skinfoldProtocol,
+          bodyFatMethod: "SKINFOLD_CALIPER",
+          ...sitePayload,
+        });
       } else if (bodyFatMode === "MANUAL" && bodyFatInput !== "") {
         await saveOnboardingCheckIn({
           weight: weightKg,
@@ -695,6 +735,10 @@ export default function OnboardingScreen() {
     setBodyFatMethod(null);
     setBodyFatMode("MANUAL");
     setSkinfoldValues(EMPTY_SKINFOLD_VALUES);
+    if (checkInQuery.data?.bodyFatPercent == null && checkInQuery.data?.bodyFatMethod == null) {
+      goNext();
+      return;
+    }
     bodyFatMutation.mutate({ skip: true });
   }
 
@@ -745,6 +789,90 @@ export default function OnboardingScreen() {
     return mutation.error instanceof ApiError ? mutation.error.message : t("onboarding.genericError");
   }
 
+  // Each handler below skips the mutation entirely (just advancing instead)
+  // when nothing on this screen actually differs from what the server
+  // already has — the project-wide "no needless requests" rule. The
+  // comparison baseline is always already-fetched data (user/preference/
+  // checkInQuery/activeGoalQuery), never a second round-trip.
+  function handleUnitsNext() {
+    if (measurementSystem === (user?.preference?.measurementSystem ?? "METRIC")) {
+      goNext();
+      return;
+    }
+    unitsMutation.mutate();
+  }
+
+  function handleBodyNext() {
+    const sexChanged = sex !== (user?.sex ?? null);
+    const heightChanged = !numbersEqual(heightCm, user?.height ?? null);
+    const weightChanged = !numbersEqual(weightKg, checkInQuery.data?.weight ?? null);
+    if (!sexChanged && !heightChanged && !weightChanged) {
+      goNext();
+      return;
+    }
+    bodyMutation.mutate();
+  }
+
+  function handleBodyFatNext() {
+    const effectivePercent =
+      bodyFatMode === "MANUAL" ? (bodyFatInput !== "" ? parseDecimalInput(bodyFatInput) : null) : (skinfoldComplete ? skinfoldPreview : null);
+    const effectiveMethod: BodyFatMethod | null =
+      bodyFatMode === "MANUAL" ? bodyFatMethod : skinfoldComplete ? "SKINFOLD_CALIPER" : null;
+    const percentChanged = !numbersEqual(effectivePercent, checkInQuery.data?.bodyFatPercent ?? null);
+    const methodChanged = effectiveMethod !== (checkInQuery.data?.bodyFatMethod ?? null);
+    if (!percentChanged && !methodChanged) {
+      goNext();
+      return;
+    }
+    bodyFatMutation.mutate({});
+  }
+
+  function handleDaysNext() {
+    const activityLevel = deriveActivityLevel(exerciseDays, dailyRoutine ?? "SEATED");
+    if (activityLevel === (user?.activityLevel ?? null)) {
+      goNext();
+      return;
+    }
+    daysMutation.mutate();
+  }
+
+  function isActiveGoalUnchanged(): boolean {
+    const existing = activeGoalQuery.data;
+    if (!existing || !goal) return false;
+    const fields = targetFieldsFor(targetType, targetWeightInput, targetBodyFatInput, targetDurationMonths, isImperial);
+    return (
+      existing.goal === goal &&
+      existing.calorieGoal === calorieGoal &&
+      existing.proteinGoal === proteinGoal &&
+      existing.carbGoal === carbGoal &&
+      existing.fatGoal === fatGoal &&
+      (existing.targetType ?? "NONE") === (fields.targetType ?? "NONE") &&
+      numbersEqual(existing.targetWeightKg, fields.targetWeightKg ?? null) &&
+      numbersEqual(existing.targetBodyFatPercent, fields.targetBodyFatPercent ?? null) &&
+      (existing.targetDurationMonths ?? null) === (fields.targetDurationMonths ?? null)
+    );
+  }
+
+  function handleMacrosNext() {
+    if (isActiveGoalUnchanged()) {
+      goNext();
+      return;
+    }
+    macrosMutation.mutate();
+  }
+
+  function handleCheckInNext() {
+    const pref = user?.preference;
+    const weekdayChanged = checkInWeekday !== (pref?.checkInWeekday ?? null);
+    const waterChanged = !numbersEqual(waterMlPerKg, pref?.waterMlPerKg ?? null);
+    const stepsChanged = stepsGoal !== (pref?.dailyStepsGoal ?? null);
+    if (!weekdayChanged && !waterChanged && !stepsChanged) {
+      router.replace("/onboarding/measurements");
+      return;
+    }
+    checkInMutation.mutate();
+  }
+
   const userFirstName = user?.firstName ?? "";
   const editingFooter = isEditing
     ? { onBack: handleCancelEdit, backLabel: t("common.cancel"), nextLabel: t("common.save") }
@@ -756,7 +884,7 @@ export default function OnboardingScreen() {
         step={stepIndex}
         title={t("onboarding.units.title", { name: userFirstName })}
         subtitle={t("onboarding.units.subtitle")}
-        onNext={() => unitsMutation.mutate()}
+        onNext={handleUnitsNext}
         nextDisabled={unitsMutation.isPending}
       >
         <OptionGroup
@@ -784,7 +912,7 @@ export default function OnboardingScreen() {
         title={t("onboarding.body.title")}
         subtitle={t("onboarding.body.subtitle")}
         onBack={goBack}
-        onNext={() => bodyMutation.mutate()}
+        onNext={handleBodyNext}
         nextDisabled={!sex || !heightValid || !weightValid || bodyMutation.isPending}
       >
         {bodyMutation.isError && (
@@ -875,7 +1003,7 @@ export default function OnboardingScreen() {
         title={t("onboarding.bodyFat.title")}
         subtitle={t("onboarding.bodyFat.subtitle")}
         onBack={goBack}
-        onNext={() => bodyFatMutation.mutate({})}
+        onNext={handleBodyFatNext}
         nextDisabled={nextDisabled}
       >
         {bodyFatMutation.isError && (
@@ -1009,7 +1137,7 @@ export default function OnboardingScreen() {
         title={t("onboarding.days.title")}
         subtitle={t("onboarding.days.subtitle")}
         onBack={goBack}
-        onNext={() => daysMutation.mutate()}
+        onNext={handleDaysNext}
         nextDisabled={daysMutation.isPending}
       >
         {daysMutation.isError && (
@@ -1375,7 +1503,7 @@ export default function OnboardingScreen() {
         subtitle={t("onboarding.macros.subtitle")}
         {...editingFooter}
         onBack={isEditing ? handleCancelEdit : goBack}
-        onNext={() => macrosMutation.mutate()}
+        onNext={handleMacrosNext}
         nextDisabled={macrosMutation.isPending}
       >
         {macrosMutation.isError && (
@@ -1686,7 +1814,7 @@ export default function OnboardingScreen() {
       title={t("onboarding.checkIn.title")}
       subtitle={t("onboarding.checkIn.subtitle")}
       onBack={goBack}
-      onNext={() => checkInMutation.mutate()}
+      onNext={handleCheckInNext}
       nextLabel={checkInMutation.isPending ? t("onboarding.checkIn.saving") : t("onboarding.checkIn.startButton")}
       nextDisabled={!checkInWeekday || checkInMutation.isPending}
     >

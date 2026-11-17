@@ -21,6 +21,13 @@ export type CheckIn = {
   weight: number;
   bodyFatPercent: number | null;
   bodyFatMethod: BodyFatMethod | null;
+  chestSkinfold: number | null;
+  abdominalSkinfold: number | null;
+  thighSkinfold: number | null;
+  tricepsSkinfold: number | null;
+  subscapularSkinfold: number | null;
+  suprailiacSkinfold: number | null;
+  midaxillarySkinfold: number | null;
   onboarding: boolean;
   periodStart: string | null;
   periodEnd: string | null;
