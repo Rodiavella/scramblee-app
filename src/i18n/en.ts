@@ -126,6 +126,8 @@ const en: Dictionary = {
     permissionTitle: "We need camera access",
     permissionButton: "Allow camera",
     hint: "Point the camera at the barcode",
+    zoomInAria: "Zoom in",
+    zoomOutAria: "Zoom out",
   },
   steps: {
     checking: "Loading steps...",

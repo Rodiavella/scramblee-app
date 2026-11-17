@@ -124,6 +124,8 @@ const pt = {
     permissionTitle: "Precisamos da câmera",
     permissionButton: "Permitir câmera",
     hint: "Aponte a câmera para o código de barras",
+    zoomInAria: "Aumentar zoom",
+    zoomOutAria: "Diminuir zoom",
   },
   steps: {
     checking: "Carregando passos...",
