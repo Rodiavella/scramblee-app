@@ -23,7 +23,7 @@ import {
   saveOnboardingCheckIn,
 } from "@/api/checkIns";
 import { ApiError } from "@/api/client";
-import { createUserGoal } from "@/api/userGoals";
+import { createUserGoal, getActiveGoal } from "@/api/userGoals";
 import { savePersonalProfile, savePhysicalProfile, updatePreference } from "@/api/users";
 import { ME_QUERY_KEY, useAuth } from "@/auth/AuthContext";
 import { useLocale } from "@/i18n";
@@ -43,6 +43,7 @@ import {
   PACE_RANGE_IMPERIAL,
   PACE_RANGE_METRIC,
   RECOMP_RANGE_METRIC,
+  roundToOneDecimal,
   weeklyChangeKg,
 } from "@/lib/goal-calculator";
 import { durationWeeksFromMonths, minHealthyWeightKg, targetBodyFatEquivalentWeightKg } from "@/lib/goal-target";
@@ -249,10 +250,16 @@ export default function OnboardingScreen() {
   const [weekdaySheetOpen, setWeekdaySheetOpen] = useState(false);
 
   const [editReturnIndex, setEditReturnIndex] = useState<number | null>(null);
+  const [goalHydrated, setGoalHydrated] = useState(false);
 
   const checkInQuery = useQuery({
     queryKey: ["onboarding-latest-check-in"],
     queryFn: getLatestCheckIn,
+  });
+
+  const activeGoalQuery = useQuery({
+    queryKey: ["active-goal"],
+    queryFn: getActiveGoal,
   });
 
   // Derived-state-during-render (not useEffect) by design — the React
@@ -266,6 +273,7 @@ export default function OnboardingScreen() {
   if (bodyFatInput === "" && checkInQuery.data?.bodyFatPercent != null) {
     setBodyFatInput(String(checkInQuery.data.bodyFatPercent).replace(".", ","));
   }
+
   if (goal && proteinPerKg === null) setProteinPerKg(MACRO_SUGGESTIONS[goal].protein);
   if (goal && fatPerKg === null) setFatPerKg(MACRO_SUGGESTIONS[goal].fat);
 
@@ -349,6 +357,42 @@ export default function OnboardingScreen() {
 
   const tdee = user?.tdee ?? 0;
   const bmr = user?.basalMetabolicRate ?? 0;
+
+  // Resuming onboarding past the point where a UserGoal already exists
+  // (e.g. the server checkpoint is already "macros"+) never rehydrates
+  // goal/proteinPerKg/fatPerKg/rate — a fresh mount otherwise lands on
+  // goals/summary/checkIn with `goal` still null locally. Hydrate once
+  // from the active UserGoal so editing a summary card (which assumes
+  // `goal` is already set) doesn't operate on stale/empty state.
+  if (!goalHydrated && activeGoalQuery.data) {
+    const activeGoal = activeGoalQuery.data;
+    if (goal === null) {
+      setGoal(activeGoal.goal);
+      setProteinPerKg(roundToOneDecimal(activeGoal.proteinGoal / weightKg));
+      setFatPerKg(roundToOneDecimal(activeGoal.fatGoal / weightKg));
+      if (activeGoal.goal === "RECOMP") {
+        setRecompRateKg(weeklyChangeKg(tdee - activeGoal.calorieGoal));
+      } else if (activeGoal.goal === "LOSE") {
+        setRateKg(weeklyChangeKg(tdee - activeGoal.calorieGoal));
+      } else if (activeGoal.goal === "GAIN") {
+        setRateKg(weeklyChangeKg(activeGoal.calorieGoal - tdee));
+      }
+      if (activeGoal.targetType) {
+        setTargetType(activeGoal.targetType);
+        if (activeGoal.targetWeightKg != null) {
+          const displayKg = isImperial ? kgToLb(activeGoal.targetWeightKg) : activeGoal.targetWeightKg;
+          setTargetWeightInput(String(roundToOneDecimal(displayKg)).replace(".", ","));
+        }
+        if (activeGoal.targetBodyFatPercent != null) {
+          setTargetBodyFatInput(String(activeGoal.targetBodyFatPercent).replace(".", ","));
+        }
+        if (activeGoal.targetDurationMonths != null) {
+          setTargetDurationMonths(activeGoal.targetDurationMonths);
+        }
+      }
+    }
+    setGoalHydrated(true);
+  }
 
   function resolvedBodyFatPercent(): number | null {
     if (bodyFatMode === "SKINFOLD") return skinfoldPreview;
@@ -1092,6 +1136,13 @@ export default function OnboardingScreen() {
   }
 
   if (screen === "pace") {
+    if (!goal || goal === "MAINTAIN") {
+      // Defensive: pace assumes a LOSE/GAIN/RECOMP goal is already set.
+      // Should be unreachable once hydration above resolves, but bail to
+      // objective instead of crashing if this ever renders first.
+      setStepIndex(SCREEN_ORDER.indexOf("objective"));
+      return null;
+    }
     const isRecomp = goal === "RECOMP";
     const targetSection = (
       <View className="gap-3">
