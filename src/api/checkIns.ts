@@ -1,5 +1,5 @@
 import type { CreateUserGoalPayload } from "./userGoals";
-import type { BodyFatFormula, BodyFatMethod, CheckIn } from "@/types/checkIn";
+import type { BodyFatFormula, BodyFatMethod, CheckIn, SkinfoldFormula } from "@/types/checkIn";
 import type { Goal } from "@/types/goal";
 import { apiClient } from "./client";
 
@@ -27,8 +27,6 @@ export type OnboardingCheckInPayload = {
 export function saveOnboardingCheckIn(payload: OnboardingCheckInPayload) {
   return apiClient.put<CheckIn>("/check-ins/onboarding", payload);
 }
-
-export type SkinfoldFormula = Extract<BodyFatFormula, "SKINFOLD_3_SITE" | "SKINFOLD_7_SITE">;
 
 export type BodyFatSkinfoldPreviewQuery = SkinfoldSites & { formula: SkinfoldFormula };
 

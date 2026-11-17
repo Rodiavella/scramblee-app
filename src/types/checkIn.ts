@@ -6,6 +6,7 @@ export type BodyFatMethod =
   | "OTHER";
 
 export type BodyFatFormula = "MANUAL" | "SKINFOLD_3_SITE" | "SKINFOLD_7_SITE";
+export type SkinfoldFormula = Extract<BodyFatFormula, "SKINFOLD_3_SITE" | "SKINFOLD_7_SITE">;
 
 export type CheckInDecision = "MAINTAIN" | "ADJUST" | "CHANGE_PLAN";
 
