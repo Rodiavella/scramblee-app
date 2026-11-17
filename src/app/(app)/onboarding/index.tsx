@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Pencil } from "lucide-react-native";
+import { CalendarDays, ChevronDown, Pencil } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -213,6 +213,7 @@ export default function OnboardingScreen() {
   const [bodyFatMode, setBodyFatMode] = useState<"MANUAL" | "SKINFOLD">("MANUAL");
   const [bodyFatInput, setBodyFatInput] = useState("");
   const [bodyFatMethod, setBodyFatMethod] = useState<BodyFatMethod | null>(null);
+  const [bodyFatMethodAttempted, setBodyFatMethodAttempted] = useState(false);
   const [skinfoldProtocol, setSkinfoldProtocol] = useState<SkinfoldFormula>("SKINFOLD_3_SITE");
   const [skinfoldValues, setSkinfoldValues] = useState<Record<SkinfoldField, string>>(EMPTY_SKINFOLD_VALUES);
   const [debouncedSkinfoldKey, setDebouncedSkinfoldKey] = useState("");
@@ -773,6 +774,10 @@ export default function OnboardingScreen() {
   }
 
   function handleBodyFatNext() {
+    if (bodyFatMode === "MANUAL" && bodyFatInput !== "" && !bodyFatMethod) {
+      setBodyFatMethodAttempted(true);
+      return;
+    }
     const effectivePercent =
       bodyFatMode === "MANUAL" ? (bodyFatInput !== "" ? parseDecimalInput(bodyFatInput) : null) : (skinfoldComplete ? skinfoldPreview : null);
     const effectiveMethod: BodyFatMethod | null =
@@ -954,7 +959,7 @@ export default function OnboardingScreen() {
   if (screen === "bodyFat") {
     const bodyFatMethodMissing = bodyFatMode === "MANUAL" && bodyFatInput !== "" && !bodyFatMethod;
     const nextDisabled =
-      bodyFatMutation.isPending || (bodyFatMode === "MANUAL" && (!isBodyFatValid(bodyFatInput) || bodyFatMethodMissing));
+      bodyFatMutation.isPending || (bodyFatMode === "MANUAL" && !isBodyFatValid(bodyFatInput));
 
     return (
       <OnboardingStep
@@ -1000,9 +1005,12 @@ export default function OnboardingScreen() {
                 value: option.value,
                 label: t(`onboarding.bodyFat.methodOptions.${option.value}`),
               }))}
-              onSelect={setBodyFatMethod}
+              onSelect={(value) => {
+                setBodyFatMethod(value);
+                setBodyFatMethodAttempted(false);
+              }}
               fallbackValue="OTHER"
-              error={bodyFatMethodMissing ? t("onboarding.bodyFat.methodHint") : undefined}
+              error={bodyFatMethodMissing && bodyFatMethodAttempted ? t("onboarding.bodyFat.methodHint") : undefined}
             />
           </>
         ) : (
@@ -1796,7 +1804,7 @@ export default function OnboardingScreen() {
       {firstCheckInDate && (
         <View className="flex-row items-center gap-3 rounded-md bg-card p-3">
           <View className="size-10 items-center justify-center rounded-md bg-muted">
-            <ChevronDown size={18} color={colors.mutedForeground} />
+            <CalendarDays size={18} color={colors.mutedForeground} />
           </View>
           <View className="flex-1 gap-0.5">
             <AppText variant="caption" color="mutedForeground">
