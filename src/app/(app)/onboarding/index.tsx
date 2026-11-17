@@ -71,7 +71,7 @@ import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { BodyFatMethod, SkinfoldFormula } from "@/types/checkIn";
 import type { Goal, GoalTargetType } from "@/types/goal";
-import type { ActivityLevel, MeasurementSystem, Sex, Weekday } from "@/types/user";
+import type { ActivityLevel, MeasurementSystem, Sex, User, Weekday } from "@/types/user";
 
 const MIN_FLOOR_FEMALE_KCAL = 1200;
 const MIN_FLOOR_MALE_KCAL = 1500;
@@ -736,15 +736,17 @@ export default function OnboardingScreen() {
   const checkInMutation = useMutation({
     mutationFn: async () => {
       if (!checkInWeekday) throw new Error("missing fields");
-      await updatePreference({
+      return updatePreference({
         checkInWeekday,
         waterMlPerKg,
         dailyStepsGoal: stepsGoal,
         onboardingStep: "checkIn",
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    onSuccess: (preference) => {
+      queryClient.setQueryData<User | null>(ME_QUERY_KEY, (current) =>
+        current ? { ...current, preference } : current,
+      );
       void queryClient.invalidateQueries({ queryKey: ["active-goal"] });
       router.replace("/onboarding/measurements");
     },

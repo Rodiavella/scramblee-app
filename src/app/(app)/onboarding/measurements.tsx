@@ -21,6 +21,7 @@ import { addDays, daysUntilNextCheckIn, MIN_CHECK_IN_INTERVAL_DAYS } from "@/lib
 import { formatFullDayDate } from "@/lib/locale";
 import { TAPE_FIELD_LABEL_KEY, TAPE_LIMB_FIELDS, TAPE_TRUNK_FIELDS, type TapeField } from "@/lib/tape-fields";
 import { colors } from "@/theme/colors";
+import type { User } from "@/types/user";
 
 type FlowStep = "m1" | "m2" | "m3" | "final";
 type MeasurementMode = "TAPE" | "NONE";
@@ -120,8 +121,10 @@ export default function MeasurementsFlowScreen() {
 
   const finishMutation = useMutation({
     mutationFn: () => updatePreference({ onboardingStep: MEASUREMENTS_FLOW_DONE_STEP }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    onSuccess: (preference) => {
+      queryClient.setQueryData<User | null>(ME_QUERY_KEY, (current) =>
+        current ? { ...current, preference } : current,
+      );
       router.replace("/");
     },
   });
