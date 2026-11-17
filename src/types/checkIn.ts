@@ -5,6 +5,8 @@ export type BodyFatMethod =
   | "VISUAL_ESTIMATE"
   | "OTHER";
 
+export type BodyFatFormula = "MANUAL" | "SKINFOLD_3_SITE" | "SKINFOLD_7_SITE";
+
 export type CheckInDecision = "MAINTAIN" | "ADJUST" | "CHANGE_PLAN";
 
 /** Trimmed to the fields the dashboard actually reads (date, onboarding,

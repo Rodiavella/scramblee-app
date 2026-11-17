@@ -1,4 +1,4 @@
-import type { Goal } from "@/types/goal";
+import type { Goal, GoalTargetType } from "@/types/goal";
 import type { UserGoal } from "@/types/userGoal";
 import { apiClient } from "./client";
 
@@ -12,6 +12,10 @@ export type CreateUserGoalPayload = {
   proteinGoal: number;
   carbGoal: number;
   fatGoal: number;
+  targetType?: GoalTargetType;
+  targetWeightKg?: number;
+  targetBodyFatPercent?: number;
+  targetDurationMonths?: number;
 };
 
 export function createUserGoal(payload: CreateUserGoalPayload) {

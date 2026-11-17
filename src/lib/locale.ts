@@ -165,6 +165,15 @@ export function formatFullDayDate(date: Date, locale: Locale): string {
   return `${weekday}, ${date.getDate()} de ${MONTH_LONG_PT[date.getMonth()]}`;
 }
 
+/** "fevereiro de 2027" (PT) / "February 2027" (EN) — used by the
+ * onboarding pace screen's weight-target projection card. */
+export function formatMonthYear(date: Date, locale: Locale): string {
+  if (locale === "EN") {
+    return `${MONTH_LONG_EN[date.getMonth()]} ${date.getFullYear()}`;
+  }
+  return `${MONTH_LONG_PT[date.getMonth()]} de ${date.getFullYear()}`;
+}
+
 /** Ported from fitmate-frontend's lib/date-utils.ts formatDayLabel —
  * "Hoje"/"Ontem"/"Amanhã" or the full formatDayDate otherwise. */
 export function formatDayLabel(

@@ -1,5 +1,5 @@
 import type { CreateUserGoalPayload } from "./userGoals";
-import type { BodyFatMethod, CheckIn } from "@/types/checkIn";
+import type { BodyFatFormula, BodyFatMethod, CheckIn } from "@/types/checkIn";
 import type { Goal } from "@/types/goal";
 import { apiClient } from "./client";
 
@@ -7,16 +7,41 @@ export function getLatestCheckIn() {
   return apiClient.get<CheckIn | null>("/check-ins/latest");
 }
 
-/** Trimmed to manual body fat % — the web's skinfold-calculator fields
- * (chestSkinfold, etc.) aren't ported, see onboarding's bodyFat screen. */
+export type SkinfoldSites = {
+  chestSkinfold?: number;
+  abdominalSkinfold?: number;
+  thighSkinfold?: number;
+  tricepsSkinfold?: number;
+  subscapularSkinfold?: number;
+  suprailiacSkinfold?: number;
+  midaxillarySkinfold?: number;
+};
+
 export type OnboardingCheckInPayload = {
   weight: number;
   bodyFatPercent?: number;
   bodyFatMethod?: BodyFatMethod;
-};
+  bodyFatFormula?: BodyFatFormula;
+} & SkinfoldSites;
 
 export function saveOnboardingCheckIn(payload: OnboardingCheckInPayload) {
   return apiClient.put<CheckIn>("/check-ins/onboarding", payload);
+}
+
+export type SkinfoldFormula = Extract<BodyFatFormula, "SKINFOLD_3_SITE" | "SKINFOLD_7_SITE">;
+
+export type BodyFatSkinfoldPreviewQuery = SkinfoldSites & { formula: SkinfoldFormula };
+
+export function previewSkinfoldBodyFat(query: BodyFatSkinfoldPreviewQuery) {
+  const params = new URLSearchParams();
+  params.set("formula", query.formula);
+  for (const [key, value] of Object.entries(query)) {
+    if (key === "formula" || value == null) continue;
+    params.set(key, String(value));
+  }
+  return apiClient.get<{ bodyFatPercent: number | null }>(
+    `/check-ins/body-fat-skinfold-preview?${params.toString()}`,
+  );
 }
 
 export function getLatestWeeklyCheckIn() {
