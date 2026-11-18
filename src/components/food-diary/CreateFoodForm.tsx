@@ -11,9 +11,9 @@ import { MacroDot } from "@/components/ui/MacroDot";
 import { NumericField } from "@/components/ui/NumericField";
 import { TextField } from "@/components/ui/TextField";
 import { ApiError } from "@/api/client";
-import { createFood, getFoodDuplicates, type CreateFoodPayload } from "@/api/foods";
+import { createFood, getFoodDuplicates, updateFood, type CreateFoodPayload } from "@/api/foods";
 import { useLocale } from "@/i18n";
-import { parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
+import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
 import { foodSourceLabel, foodUnitAbbr } from "@/lib/nutrition";
 import { createFoodFormSchema, type CreateFoodFormInput, type CreateFoodFormOutput } from "@/lib/schemas/create-food";
 import { generateTempId } from "@/lib/temp-id";
@@ -26,36 +26,52 @@ type PortionDraft = { tempId: string; label: string; gramsEquivalent: string };
 type CreateFoodFormProps = {
   initialName: string;
   initialBarcode?: string;
+  editingFood?: Food;
   onCreated: (food: Food) => void;
   onCancel: () => void;
 };
 
-export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCancel }: CreateFoodFormProps) {
+function toInputValue(value: number): string {
+  return String(Math.round(value * 100) / 100).replace(".", DECIMAL_SEPARATOR);
+}
+
+function toOptionalInputValue(value: number | null | undefined): string {
+  return value == null ? "" : toInputValue(value);
+}
+
+export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCreated, onCancel }: CreateFoodFormProps) {
   const { t } = useLocale();
   const form = useForm<CreateFoodFormInput, unknown, CreateFoodFormOutput>({
     resolver: zodResolver(createFoodFormSchema(t, !!initialBarcode)),
     defaultValues: {
-      name: initialName,
-      brand: "",
-      baseUnit: "GRAM",
-      portionWeight: "100",
-      calories: "",
-      protein: "",
-      carbs: "",
-      sugars: "",
-      addedSugars: "",
-      fat: "",
-      saturatedFat: "",
-      transFat: "",
-      fiber: "",
-      sodium: "",
+      name: editingFood?.name ?? initialName,
+      brand: editingFood?.brand ?? "",
+      baseUnit: editingFood?.baseUnit ?? "GRAM",
+      portionWeight: editingFood ? toInputValue(editingFood.portionWeight) : "100",
+      calories: editingFood ? toInputValue(editingFood.calories) : "",
+      protein: editingFood ? toInputValue(editingFood.protein) : "",
+      carbs: editingFood ? toInputValue(editingFood.carbs) : "",
+      sugars: toOptionalInputValue(editingFood?.sugars),
+      addedSugars: toOptionalInputValue(editingFood?.addedSugars),
+      fat: editingFood ? toInputValue(editingFood.fat) : "",
+      saturatedFat: toOptionalInputValue(editingFood?.saturatedFat),
+      transFat: toOptionalInputValue(editingFood?.transFat),
+      fiber: toOptionalInputValue(editingFood?.fiber),
+      sodium: toOptionalInputValue(editingFood?.sodium),
     },
   });
 
-  const [portions, setPortions] = useState<PortionDraft[]>([]);
+  const [portions, setPortions] = useState<PortionDraft[]>(
+    editingFood?.portions.map((portion) => ({
+      tempId: portion.id,
+      label: portion.label,
+      gramsEquivalent: toInputValue(portion.gramsEquivalent),
+    })) ?? [],
+  );
 
   const mutation = useMutation({
-    mutationFn: (data: CreateFoodPayload) => createFood(data),
+    mutationFn: (data: CreateFoodPayload) =>
+      editingFood ? updateFood(editingFood.id, data) : createFood(data),
     onSuccess: onCreated,
   });
 
@@ -82,7 +98,10 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
       protein: payload.protein,
       carbs: payload.carbs,
       fat: payload.fat,
-    }).catch(() => []);
+    }).then(
+      (result) => result.filter((food) => food.id !== editingFood?.id),
+      () => [],
+    );
     setCheckingDuplicates(false);
 
     if (candidates.length > 0) {
@@ -335,7 +354,9 @@ export function CreateFoodForm({ initialName, initialBarcode, onCreated, onCance
               ? t("createFood.checkingDuplicates")
               : mutation.isPending
                 ? t("createFood.creating")
-                : t("createFood.create")
+                : editingFood
+                  ? t("createFood.save")
+                  : t("createFood.create")
           }
           className="flex-1"
           disabled={mutation.isPending || checkingDuplicates || hasInvalidPortion}

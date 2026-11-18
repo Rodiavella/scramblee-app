@@ -226,6 +226,7 @@ const en: Dictionary = {
     cancel: "Cancel",
     creating: "Creating...",
     create: "Create food",
+    save: "Save",
   },
   createRecipe: {
     disclaimer:

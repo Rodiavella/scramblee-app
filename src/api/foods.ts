@@ -68,3 +68,9 @@ export type CreateFoodPayload = {
 export function createFood(payload: CreateFoodPayload) {
   return apiClient.post<Food>("/foods", payload);
 }
+
+export type UpdateFoodPayload = Partial<CreateFoodPayload>;
+
+export function updateFood(id: string, payload: UpdateFoodPayload) {
+  return apiClient.patch<Food>(`/foods/${id}`, payload);
+}

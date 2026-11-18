@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChefHat, ChevronRight, Plus, ScanBarcode, Search, X } from "lucide-react-native";
+import { ChefHat, ChevronRight, Pencil, Plus, ScanBarcode, Search, X } from "lucide-react-native";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
@@ -63,6 +63,7 @@ export default function FoodLogScreen() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedFood, setSelectedFood] = useState<Food | null>(null);
+  const [editingFood, setEditingFood] = useState<Food | null>(null);
   const [initialBarcode, setInitialBarcode] = useState<string | undefined>();
   const [manualBarcode, setManualBarcode] = useState("");
   const [createFoodPrefillKey, setCreateFoodPrefillKey] = useState(0);
@@ -117,15 +118,27 @@ export default function FoodLogScreen() {
   }
 
   function goToCreateFood(name: string, barcode?: string) {
+    setEditingFood(null);
     setSearch(name);
     if (barcode) setInitialBarcode(barcode);
     setCreateFoodPrefillKey((key) => key + 1);
     setActiveTab("create-food");
   }
 
+  function goToEditFood(food: Food) {
+    setEditingFood(food);
+    setActiveTab("create-food");
+  }
+
+  function handleCancelCreateFood() {
+    setEditingFood(null);
+    setActiveTab("add");
+  }
+
   function handleFoodCreated(food: Food) {
     setActiveTab("add");
     setIngredientMode(false);
+    setEditingFood(null);
     setSelectedFood(food);
     setSearch("");
     setInitialBarcode(undefined);
@@ -268,43 +281,58 @@ export default function FoodLogScreen() {
             </View>
           )}
           {items?.map((food) => (
-            <Pressable
+            <View
               key={food.id}
-              onPress={() => setSelectedFood(food)}
-              className="flex-row items-center justify-between gap-3 border-b border-border py-3"
+              className="flex-row items-center gap-2 border-b border-border py-3"
             >
-              <View className="min-w-0 flex-1 gap-0.5">
-                <View className="flex-row items-center gap-2">
-                  <AppText variant="bodyMd" numberOfLines={1} className="flex-1">
-                    {food.brand ? `${food.name} - ${food.brand}` : food.name}
-                  </AppText>
-                  <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
-                    <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                      {food.source === "TACO"
-                        ? t("foodSource.taco")
-                        : food.source === "RECIPE"
-                          ? t("foodSource.recipe")
-                          : t("foodSource.mine")}
+              <Pressable
+                onPress={() => setSelectedFood(food)}
+                className="flex-1 flex-row items-center justify-between gap-3"
+              >
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <View className="flex-row items-center gap-2">
+                    <AppText variant="bodyMd" numberOfLines={1} className="flex-1">
+                      {food.brand ? `${food.name} - ${food.brand}` : food.name}
                     </AppText>
+                    <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
+                      <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                        {food.source === "TACO"
+                          ? t("foodSource.taco")
+                          : food.source === "RECIPE"
+                            ? t("foodSource.recipe")
+                            : t("foodSource.mine")}
+                      </AppText>
+                    </View>
                   </View>
+                  <AppText variant="caption" color="mutedForeground">
+                    {food.portionWeight}
+                    {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
+                  </AppText>
                 </View>
-                <AppText variant="caption" color="mutedForeground">
-                  {food.portionWeight}
-                  {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
-                </AppText>
-              </View>
-              <ChevronRight size={16} color={colors.mutedForeground} />
-            </Pressable>
+                <ChevronRight size={16} color={colors.mutedForeground} />
+              </Pressable>
+              {food.source === "CUSTOM" && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.edit")}
+                  onPress={() => goToEditFood(food)}
+                  className="size-8 shrink-0 items-center justify-center"
+                >
+                  <Pencil size={16} color={colors.mutedForeground} />
+                </Pressable>
+              )}
+            </View>
           ))}
         </View>
 
         <View style={{ display: activeTab === "create-food" ? "flex" : "none" }}>
           <CreateFoodForm
-            key={`new-${createFoodPrefillKey}`}
+            key={editingFood?.id ?? `new-${createFoodPrefillKey}`}
             initialName={search}
             initialBarcode={initialBarcode}
+            editingFood={editingFood ?? undefined}
             onCreated={handleFoodCreated}
-            onCancel={() => setActiveTab("add")}
+            onCancel={handleCancelCreateFood}
           />
         </View>
 

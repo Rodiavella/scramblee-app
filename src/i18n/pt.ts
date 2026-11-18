@@ -227,6 +227,7 @@ const pt = {
     cancel: "Cancelar",
     creating: "Criando...",
     create: "Criar alimento",
+    save: "Salvar",
   },
   createRecipe: {
     disclaimer:
