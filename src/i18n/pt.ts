@@ -167,6 +167,7 @@ const pt = {
     quantityTooHigh: "Quantidade muito alta. Confira o valor.",
     hourSelectAria: "Horário do registro",
     beforeLabel: "Antes: {{description}}",
+    barcodeValue: "Código de barras: {{code}}",
   },
   createFood: {
     schema: {

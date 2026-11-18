@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChefHat, ChevronRight, Pencil, Plus, ScanBarcode, Search, X } from "lucide-react-native";
+import { ChefHat, ChevronRight, Plus, ScanBarcode, Search, X } from "lucide-react-native";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
@@ -281,47 +281,33 @@ export default function FoodLogScreen() {
             </View>
           )}
           {items?.map((food) => (
-            <View
+            <Pressable
               key={food.id}
-              className="flex-row items-center gap-2 border-b border-border py-3"
+              onPress={() => setSelectedFood(food)}
+              className="flex-row items-center justify-between gap-3 border-b border-border py-3"
             >
-              <Pressable
-                onPress={() => setSelectedFood(food)}
-                className="flex-1 flex-row items-center justify-between gap-3"
-              >
-                <View className="min-w-0 flex-1 gap-0.5">
-                  <View className="flex-row items-center gap-2">
-                    <AppText variant="bodyMd" numberOfLines={1} className="flex-1">
-                      {food.brand ? `${food.name} - ${food.brand}` : food.name}
-                    </AppText>
-                    <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
-                      <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                        {food.source === "TACO"
-                          ? t("foodSource.taco")
-                          : food.source === "RECIPE"
-                            ? t("foodSource.recipe")
-                            : t("foodSource.mine")}
-                      </AppText>
-                    </View>
-                  </View>
-                  <AppText variant="caption" color="mutedForeground">
-                    {food.portionWeight}
-                    {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
+              <View className="min-w-0 flex-1 gap-0.5">
+                <View className="flex-row items-center gap-2">
+                  <AppText variant="bodyMd" numberOfLines={1} className="flex-1">
+                    {food.brand ? `${food.name} - ${food.brand}` : food.name}
                   </AppText>
+                  <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
+                    <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                      {food.source === "TACO"
+                        ? t("foodSource.taco")
+                        : food.source === "RECIPE"
+                          ? t("foodSource.recipe")
+                          : t("foodSource.mine")}
+                    </AppText>
+                  </View>
                 </View>
-                <ChevronRight size={16} color={colors.mutedForeground} />
-              </Pressable>
-              {food.source === "CUSTOM" && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("common.edit")}
-                  onPress={() => goToEditFood(food)}
-                  className="size-8 shrink-0 items-center justify-center"
-                >
-                  <Pencil size={16} color={colors.mutedForeground} />
-                </Pressable>
-              )}
-            </View>
+                <AppText variant="caption" color="mutedForeground">
+                  {food.portionWeight}
+                  {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
+                </AppText>
+              </View>
+              <ChevronRight size={16} color={colors.mutedForeground} />
+            </Pressable>
           ))}
         </View>
 
@@ -372,6 +358,10 @@ export default function FoodLogScreen() {
               calorieGoal={calorieGoal}
               macroGoals={macroGoals}
               dayTotalsExcluding={dayTotalsExcluding}
+              onEditFood={(food) => {
+                setSelectedFood(null);
+                goToEditFood(food);
+              }}
               onAdded={(log: FoodLog) => {
                 setSelectedFood(null);
                 setAddedCount((count) => count + 1);

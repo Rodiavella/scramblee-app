@@ -169,6 +169,7 @@ const en: Dictionary = {
     quantityTooHigh: "Quantity too high. Double-check the value.",
     hourSelectAria: "Log time",
     beforeLabel: "Before: {{description}}",
+    barcodeValue: "Barcode: {{code}}",
   },
   createFood: {
     schema: {

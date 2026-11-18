@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Pencil } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -66,6 +67,7 @@ type BaseProps = {
   calorieGoal: number;
   macroGoals: { protein: number; carbs: number; fat: number };
   dayTotalsExcluding: Nutrition;
+  onEditFood?: (food: Food) => void;
 };
 
 type AddModeProps = BaseProps & {
@@ -89,7 +91,7 @@ function isEditProps(props: FoodLogPortionSheetProps): props is EditModeProps {
 }
 
 export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
-  const { food, calorieGoal, macroGoals, dayTotalsExcluding } = props;
+  const { food, calorieGoal, macroGoals, dayTotalsExcluding, onEditFood } = props;
   const { t } = useLocale();
   const unitOptions = buildUnitOptions(food);
 
@@ -210,11 +212,28 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
 
   return (
     <View className="gap-4">
-      <View>
-        <AppText variant="headingMd">{food.name}</AppText>
-        <AppText variant="caption" color="mutedForeground">
-          {foodSourceLabel(food, t)}
-        </AppText>
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-1 gap-0.5">
+          <AppText variant="headingMd">{food.name}</AppText>
+          <AppText variant="caption" color="mutedForeground">
+            {foodSourceLabel(food, t)}
+          </AppText>
+          {food.barcode && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("foodLog.barcodeValue", { code: food.barcode })}
+            </AppText>
+          )}
+        </View>
+        {food.source === "CUSTOM" && onEditFood && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.edit")}
+            onPress={() => onEditFood(food)}
+            className="size-8 shrink-0 items-center justify-center"
+          >
+            <Pencil size={16} color={colors.mutedForeground} />
+          </Pressable>
+        )}
       </View>
 
       <View className="gap-2">
