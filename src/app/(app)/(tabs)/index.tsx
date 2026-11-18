@@ -16,6 +16,7 @@ import {
   dailyMetricQueryKey,
   useTodayDailyMetric,
 } from "@/hooks/dashboard/useTodayDailyMetric";
+import { useActivities } from "@/hooks/dashboard/useActivities";
 import { useLatestCheckIn } from "@/hooks/dashboard/useLatestCheckIn";
 import { useLatestWeeklyCheckIn } from "@/hooks/dashboard/useLatestWeeklyCheckIn";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
@@ -51,6 +52,7 @@ export default function TodayScreen() {
   const goalByDateQuery = useTodayGoal(dateOnly, from, to, enabled);
   const dailyMetricQuery = useTodayDailyMetric(dateOnly, enabled);
   const workoutSessionsQuery = useWorkoutSessions(enabled);
+  const activitiesQuery = useActivities(enabled);
   const workoutsQuery = useWorkouts(enabled);
   const latestCheckInQuery = useLatestCheckIn(enabled);
   const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
@@ -94,6 +96,7 @@ export default function TodayScreen() {
       goalByDateQuery.refetch(),
       dailyMetricQuery.refetch(),
       workoutSessionsQuery.refetch(),
+      activitiesQuery.refetch(),
       workoutsQuery.refetch(),
       latestCheckInQuery.refetch(),
       latestWeeklyCheckInQuery.refetch(),
@@ -105,6 +108,7 @@ export default function TodayScreen() {
     goalByDateQuery,
     dailyMetricQuery,
     workoutSessionsQuery,
+    activitiesQuery,
     workoutsQuery,
     latestCheckInQuery,
     latestWeeklyCheckInQuery,
@@ -184,6 +188,7 @@ export default function TodayScreen() {
             />
             <WeeklyWorkoutsCard
               sessions={workoutSessionsQuery.data ?? []}
+              activities={activitiesQuery.data ?? []}
               planned={workoutsQuery.data?.length ?? null}
               hidden={user?.preference?.hideWeeklyWorkoutsCard ?? false}
               onDismiss={() => dismissWorkoutsCardMutation.mutate()}

@@ -56,7 +56,7 @@ const pt = {
       stepsLabel: "Passos",
     },
     weeklyWorkouts: {
-      title: "Treinos esta semana",
+      title: "Atividades físicas esta semana",
       ofPlanned: "de {{count}} planejados",
       empty: "Nenhum treino por aqui ainda. Que tal montar o primeiro?",
       create: "Criar treino",

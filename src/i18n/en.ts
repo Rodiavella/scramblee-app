@@ -58,7 +58,7 @@ const en: Dictionary = {
       stepsLabel: "Steps",
     },
     weeklyWorkouts: {
-      title: "Workouts this week",
+      title: "Physical activity this week",
       ofPlanned: "of {{count}} planned",
       empty: "No workouts here yet. How about building the first one?",
       create: "Create workout",

@@ -8,12 +8,14 @@ import { useLocale } from "@/i18n";
 import { toDateOnlyString } from "@/lib/date-utils";
 import { colors } from "@/theme/colors";
 import { textStyles } from "@/theme/typography";
+import type { Activity } from "@/types/activity";
 import type { WorkoutSessionSummary } from "@/types/workoutSession";
 
 const WEEKDAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"];
 
 type WeeklyWorkoutsCardProps = {
   sessions: WorkoutSessionSummary[];
+  activities: Activity[];
   planned: number | null;
   hidden: boolean;
   onDismiss: () => void;
@@ -27,6 +29,7 @@ function startOfWeek(today: Date): Date {
 
 export function WeeklyWorkoutsCard({
   sessions,
+  activities,
   planned,
   hidden,
   onDismiss,
@@ -36,9 +39,10 @@ export function WeeklyWorkoutsCard({
   const todayKey = toDateOnlyString(today);
   const weekStart = startOfWeek(today);
 
-  const trainedKeys = new Set(
-    sessions.map((session) => toDateOnlyString(new Date(session.date))),
-  );
+  const trainedKeys = new Set([
+    ...sessions.map((session) => toDateOnlyString(new Date(session.date))),
+    ...activities.map((activity) => toDateOnlyString(new Date(activity.date))),
+  ]);
 
   const week = WEEKDAY_LETTERS.map((letter, index) => {
     const day = new Date(weekStart);
@@ -55,7 +59,7 @@ export function WeeklyWorkoutsCard({
 
   const trainedCount = week.filter((day) => day.trained).length;
   const plannedCount = planned ?? 0;
-  const hasAnyWorkoutActivity = sessions.length > 0 || plannedCount > 0;
+  const hasAnyWorkoutActivity = sessions.length > 0 || activities.length > 0 || plannedCount > 0;
 
   if (hidden) return null;
 
