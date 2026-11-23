@@ -21,6 +21,8 @@ import type { CreateUserGoalPayload } from "@/api/userGoals";
 import { ME_QUERY_KEY, useAuth } from "@/auth/AuthContext";
 import { useLocale } from "@/i18n";
 import type { TranslationKey } from "@/i18n/translate";
+import { SelectField } from "@/components/onboarding/SelectField";
+import { BODY_FAT_METHOD_OPTIONS } from "@/lib/body-fat-method";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput, sanitizeIntegerInput } from "@/lib/decimal-input";
 import { parseDateOnly } from "@/lib/date-utils";
 import { formatNumber } from "@/lib/format-number";
@@ -29,7 +31,7 @@ import { GOAL_OPTIONS } from "@/lib/schemas/goal";
 import { TAPE_FIELD_LABEL_KEY, TAPE_LIMB_FIELDS, TAPE_TRUNK_FIELDS, type TapeField } from "@/lib/tape-fields";
 import { adjustMacrosForNewCalorieGoal, formatSignedKg } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
-import type { CheckIn } from "@/types/checkIn";
+import type { BodyFatMethod, CheckIn } from "@/types/checkIn";
 import type { Goal } from "@/types/goal";
 
 type Screen = "weight" | "incompleteDays" | "measurements" | "summary" | "expenditure" | "decision" | "reviewPlan" | "final";
@@ -53,6 +55,11 @@ export default function CheckInScreen() {
   const [screen, setScreen] = useState<Screen>("weight");
   const [weightInput, setWeightInput] = useState("");
   const [confirmedWeight, setConfirmedWeight] = useState<number | null>(null);
+  const [bodyFatInput, setBodyFatInput] = useState("");
+  const [bodyFatMethod, setBodyFatMethod] = useState<BodyFatMethod | null>(null);
+  const [bodyFatMethodAttempted, setBodyFatMethodAttempted] = useState(false);
+  const [confirmedBodyFatPercent, setConfirmedBodyFatPercent] = useState<number | null>(null);
+  const [confirmedBodyFatMethod, setConfirmedBodyFatMethod] = useState<BodyFatMethod | null>(null);
   const [incompleteDates, setIncompleteDates] = useState<Set<string>>(new Set());
   const [preCheckedKey, setPreCheckedKey] = useState<string | null>(null);
   const [tapeValues, setTapeValues] = useState<Partial<Record<TapeField, string>>>({});
@@ -71,10 +78,16 @@ export default function CheckInScreen() {
 
   const incompleteDatesArray = Array.from(incompleteDates).sort();
   const previewQuery = useQuery({
-    queryKey: ["weekly-check-in-preview", confirmedWeight, incompleteDatesArray.join(",")],
+    queryKey: [
+      "weekly-check-in-preview",
+      confirmedWeight,
+      confirmedBodyFatPercent,
+      incompleteDatesArray.join(","),
+    ],
     queryFn: () =>
       previewWeeklyCheckIn({
         weight: confirmedWeight ?? undefined,
+        bodyFatPercent: confirmedBodyFatPercent ?? undefined,
         incompleteDates: incompleteDatesArray.length ? incompleteDatesArray : undefined,
       }),
     enabled: confirmedWeight != null,
@@ -110,6 +123,8 @@ export default function CheckInScreen() {
       }
       return confirmWeeklyCheckIn({
         weight: confirmedWeight,
+        bodyFatPercent: confirmedBodyFatPercent ?? undefined,
+        bodyFatMethod: confirmedBodyFatMethod ?? undefined,
         incompleteDates: incompleteDatesArray.length ? incompleteDatesArray : undefined,
         measurements: Object.keys(tapePayload).length ? tapePayload : undefined,
         decision: vars.finalDecision,
@@ -134,10 +149,19 @@ export default function CheckInScreen() {
 
   const parsedWeight = parseDecimalInput(weightInput);
   const weightOutOfRange = weightInput !== "" && !inRange(parsedWeight, 30, 300);
+  const parsedBodyFat = parseDecimalInput(bodyFatInput);
+  const bodyFatOutOfRange = bodyFatInput !== "" && !inRange(parsedBodyFat, 3, 70);
+  const bodyFatMethodMissing = bodyFatInput !== "" && !bodyFatOutOfRange && !bodyFatMethod;
 
   function handleWeightContinue() {
-    if (weightInput === "" || weightOutOfRange) return;
+    if (weightInput === "" || weightOutOfRange || bodyFatOutOfRange) return;
+    if (bodyFatMethodMissing) {
+      setBodyFatMethodAttempted(true);
+      return;
+    }
     setConfirmedWeight(parsedWeight);
+    setConfirmedBodyFatPercent(bodyFatInput !== "" ? parsedBodyFat : null);
+    setConfirmedBodyFatMethod(bodyFatInput !== "" ? bodyFatMethod : null);
     const candidates = contextQuery.data?.candidateDays ?? [];
     if (candidates.length > 0) {
       setScreen("incompleteDays");
@@ -203,7 +227,11 @@ export default function CheckInScreen() {
           title={t("weeklyCheckIn.weight.title")}
           subtitle={t("weeklyCheckIn.weight.subtitle")}
           footer={
-            <Button label={t("common.continue")} onPress={handleWeightContinue} disabled={weightInput === "" || weightOutOfRange} />
+            <Button
+              label={t("common.continue")}
+              onPress={handleWeightContinue}
+              disabled={weightInput === "" || weightOutOfRange || bodyFatOutOfRange}
+            />
           }
         >
           <TextField
@@ -220,6 +248,39 @@ export default function CheckInScreen() {
             <AppText variant="bodySm" color="destructive">
               {t("weeklyCheckIn.weight.outOfRange")}
             </AppText>
+          )}
+          <TextField
+            label={t("weeklyCheckIn.weight.bodyFatLabel")}
+            placeholder="%"
+            keyboardType="decimal-pad"
+            value={bodyFatInput}
+            onChangeText={(text) => {
+              const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR);
+              if (next !== null) setBodyFatInput(next);
+            }}
+            invalid={bodyFatOutOfRange}
+          />
+          {bodyFatOutOfRange && (
+            <AppText variant="bodySm" color="destructive">
+              {t("weeklyCheckIn.weight.bodyFatOutOfRange")}
+            </AppText>
+          )}
+          {bodyFatInput !== "" && !bodyFatOutOfRange && (
+            <SelectField
+              label={t("weeklyCheckIn.weight.bodyFatMethodLabel")}
+              value={bodyFatMethod}
+              placeholder={t("common.selectPlaceholder")}
+              options={BODY_FAT_METHOD_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(`onboarding.bodyFat.methodOptions.${option.value}`),
+              }))}
+              onSelect={(value) => {
+                setBodyFatMethod(value);
+                setBodyFatMethodAttempted(false);
+              }}
+              fallbackValue="OTHER"
+              error={bodyFatMethodMissing && bodyFatMethodAttempted ? t("weeklyCheckIn.weight.bodyFatMethodMissing") : undefined}
+            />
           )}
           {data.lastCheckIn && (
             <AppText variant="bodySm" color="mutedForeground" style={{ textAlign: "center" }}>

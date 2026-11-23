@@ -973,6 +973,10 @@ const en: Dictionary = {
       startLabel: "Start · {{day}}",
       required: "Enter your weight",
       outOfRange: "Double-check the value",
+      bodyFatLabel: "Body fat % (optional)",
+      bodyFatOutOfRange: "Enter a value between 3% and 70%",
+      bodyFatMethodLabel: "How was it measured?",
+      bodyFatMethodMissing: "Let us know how it was measured to continue.",
     },
     incompleteDays: {
       title: "Did any day slip through?",

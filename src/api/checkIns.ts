@@ -114,6 +114,7 @@ export type WeeklyCheckInPreview = {
 
 export type WeeklyCheckInPreviewPayload = {
   weight?: number;
+  bodyFatPercent?: number;
   incompleteDates?: string[];
 };
 
@@ -123,6 +124,8 @@ export function previewWeeklyCheckIn(payload: WeeklyCheckInPreviewPayload) {
 
 export type WeeklyCheckInConfirmPayload = {
   weight: number;
+  bodyFatPercent?: number;
+  bodyFatMethod?: BodyFatMethod;
   incompleteDates?: string[];
   measurements?: OnboardingMeasurementsPayload;
   decision: "MAINTAIN" | "ADJUST" | "CHANGE_PLAN";

@@ -991,6 +991,10 @@ const pt = {
       startLabel: "No início · {{day}}",
       required: "Informe seu peso",
       outOfRange: "Confira o valor",
+      bodyFatLabel: "% de gordura corporal (opcional)",
+      bodyFatOutOfRange: "Informe um valor entre 3% e 70%",
+      bodyFatMethodLabel: "Como foi medido?",
+      bodyFatMethodMissing: "Informe como foi medido para continuar.",
     },
     incompleteDays: {
       title: "Algum dia ficou de fora?",
