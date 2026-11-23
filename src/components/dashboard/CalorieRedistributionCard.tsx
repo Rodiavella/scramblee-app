@@ -95,23 +95,40 @@ export function CalorieRedistributionCard({
           onPress={() => setDismissed(true)}
         >
           <Pressable onPress={() => {}} className="w-full gap-4 rounded-md bg-card p-4">
-            <View className="gap-1">
-              <AppText variant="headingMd">
-                {t(
-                  isSurplus
-                    ? "calorieRedistribution.bannerTitleSurplus"
-                    : "calorieRedistribution.bannerTitleDeficit",
-                )}
-              </AppText>
+            <AppText variant="headingMd">
+              {t(
+                isSurplus
+                  ? "calorieRedistribution.bannerTitleSurplus"
+                  : "calorieRedistribution.bannerTitleDeficit",
+              )}
+            </AppText>
+
+            <View className="flex-row items-center justify-between rounded-md bg-muted p-3">
               <AppText variant="bodySm" color="mutedForeground">
                 {t(
                   isSurplus
-                    ? "calorieRedistribution.bannerDescriptionSurplus"
-                    : "calorieRedistribution.bannerDescriptionDeficit",
-                  { value: formatNumber(Math.abs(suggestion.deviationKcal)) },
+                    ? "calorieRedistribution.extraKcalLabel"
+                    : "calorieRedistribution.missingKcalLabel",
                 )}
               </AppText>
+              <View className="flex-row items-baseline gap-1">
+                <AppText variant="numberMd">
+                  {formatNumber(Math.abs(suggestion.deviationKcal))}
+                </AppText>
+                <AppText variant="caption" color="mutedForeground">
+                  kcal
+                </AppText>
+              </View>
             </View>
+
+            <AppText variant="bodySm" color="mutedForeground">
+              {t(
+                isSurplus
+                  ? "calorieRedistribution.bannerDescriptionSurplus"
+                  : "calorieRedistribution.bannerDescriptionDeficit",
+              )}
+            </AppText>
+
             <View className="flex-row justify-end gap-3">
               <Button
                 label={t("calorieRedistribution.bannerDismiss")}

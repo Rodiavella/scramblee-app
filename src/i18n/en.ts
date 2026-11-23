@@ -968,10 +968,10 @@ const en: Dictionary = {
   calorieRedistribution: {
     bannerTitleSurplus: "Yesterday you ate more than planned",
     bannerTitleDeficit: "Yesterday you ate less than planned",
-    bannerDescriptionSurplus:
-      "Spread the {{value}} extra kcal over the next few days.",
-    bannerDescriptionDeficit:
-      "Spread the {{value}} missing kcal over the next few days.",
+    extraKcalLabel: "Extra calories",
+    missingKcalLabel: "Missing calories",
+    bannerDescriptionSurplus: "Redistribute these extra calories over the next few days.",
+    bannerDescriptionDeficit: "Distribute these missing calories over the next few days.",
     bannerAction: "See options",
     bannerDismiss: "Not now",
     sheetTitleSurplus: "Redistribute yesterday's surplus",
@@ -980,10 +980,10 @@ const en: Dictionary = {
     daysValue: "{{count}} days",
     previewAdjustedGoal: "Adjusted goal",
     previewPerDay: "{{value}} kcal/day",
-    uncompensatedNote:
-      "{{value}} kcal don't fit safely in that period. Try spreading it over more days.",
-    uncompensatedNoteMax:
-      "Even over the full period until your next check-in, {{value}} kcal don't fit safely — that's your safe minimum goal.",
+    safetyWarningSurplus:
+      "This goal is below your safe calorie minimum (~{{value}} kcal). You can still continue, it's only for a few days — consider spreading it over more days.",
+    safetyWarningDeficit:
+      "This increase is above what we'd normally recommend (~{{value}} kcal). You can continue as normal.",
     apply: "Apply",
     applying: "Applying...",
     genericError: "Couldn't apply the redistribution.",

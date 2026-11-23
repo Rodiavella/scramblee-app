@@ -10,6 +10,8 @@ export type CalorieRedistributionSuggestion =
       perDayDeltaKcal: number;
       adjustedGoalKcal: number;
       uncompensatedKcal: number;
+      floorKcal: number;
+      ceilingKcal: number;
       alreadyApplied: boolean;
     };
 

@@ -40,6 +40,9 @@ export function CalorieRedistributionSheet({
   });
   const preview = previewQuery.data?.suggested ? previewQuery.data : suggestion;
   const isSurplus = preview.deviationKcal > 0;
+  const exceedsSafeRange = isSurplus
+    ? preview.adjustedGoalKcal < preview.floorKcal
+    : preview.adjustedGoalKcal > preview.ceilingKcal;
 
   const mutation = useMutation({
     mutationFn: () => createCalorieRedistribution(date, daysToSpread),
@@ -120,13 +123,17 @@ export function CalorieRedistributionSheet({
             </View>
           </View>
 
-          {preview.uncompensatedKcal !== 0 && (
+          {exceedsSafeRange && (
             <AppText variant="caption" color="mutedForeground">
               {t(
-                daysToSpread < suggestion.daysAvailable
-                  ? "calorieRedistribution.uncompensatedNote"
-                  : "calorieRedistribution.uncompensatedNoteMax",
-                { value: formatNumber(Math.abs(preview.uncompensatedKcal)) },
+                isSurplus
+                  ? "calorieRedistribution.safetyWarningSurplus"
+                  : "calorieRedistribution.safetyWarningDeficit",
+                {
+                  value: formatNumber(
+                    isSurplus ? preview.floorKcal : preview.ceilingKcal,
+                  ),
+                },
               )}
             </AppText>
           )}

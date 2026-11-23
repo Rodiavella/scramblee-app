@@ -986,10 +986,10 @@ const pt = {
   calorieRedistribution: {
     bannerTitleSurplus: "Ontem você comeu mais do que o planejado",
     bannerTitleDeficit: "Ontem você comeu menos do que o planejado",
-    bannerDescriptionSurplus:
-      "Redistribua as {{value}} kcal extras pelos próximos dias.",
-    bannerDescriptionDeficit:
-      "Distribua as {{value}} kcal que faltaram pelos próximos dias.",
+    extraKcalLabel: "Calorias extras",
+    missingKcalLabel: "Calorias que faltaram",
+    bannerDescriptionSurplus: "Redistribua estas calorias extras pelos próximos dias.",
+    bannerDescriptionDeficit: "Distribua estas calorias que faltaram pelos próximos dias.",
     bannerAction: "Ver opções",
     bannerDismiss: "Agora não",
     sheetTitleSurplus: "Redistribuir o excedente de ontem",
@@ -998,10 +998,10 @@ const pt = {
     daysValue: "{{count}} dias",
     previewAdjustedGoal: "Meta ajustada",
     previewPerDay: "{{value}} kcal/dia",
-    uncompensatedNote:
-      "{{value}} kcal não cabem com segurança nesse período. Tente espalhar em mais dias.",
-    uncompensatedNoteMax:
-      "Mesmo no período máximo até o seu próximo check-in, {{value}} kcal não cabem com segurança — essa é a meta mínima segura pra você.",
+    safetyWarningSurplus:
+      "Essa meta fica abaixo do seu mínimo calórico seguro (~{{value}} kcal). Você pode continuar, mas é só por poucos dias — considere espalhar em mais dias.",
+    safetyWarningDeficit:
+      "Esse aumento fica acima do que normalmente recomendamos (~{{value}} kcal). Você pode continuar normalmente.",
     apply: "Aplicar",
     applying: "Aplicando...",
     genericError: "Não foi possível aplicar a redistribuição.",
