@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { View } from "react-native";
+import { cancelCalorieRedistribution } from "@/api/calorieRedistribution";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CalorieRedistributionSheet } from "@/components/dashboard/CalorieRedistributionSheet";
+import { useLocale } from "@/i18n";
+import { formatNumber } from "@/lib/format-number";
+import type {
+  ActiveCalorieRedistribution,
+  CalorieRedistributionSuggestion,
+} from "@/types/calorieRedistribution";
+
+type CalorieRedistributionCardProps = {
+  suggestion: CalorieRedistributionSuggestion | null | undefined;
+  active: ActiveCalorieRedistribution | undefined;
+};
+
+export function CalorieRedistributionCard({
+  suggestion,
+  active,
+}: CalorieRedistributionCardProps) {
+  const { t } = useLocale();
+  const queryClient = useQueryClient();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [undoConfirmOpen, setUndoConfirmOpen] = useState(false);
+
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => cancelCalorieRedistribution(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["calorie-redistribution-active"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["calorie-redistribution-suggestion"],
+      });
+    },
+  });
+
+  if (active) {
+    const isReduction = active.perDayDeltaKcal < 0;
+    const sign = isReduction ? "-" : "+";
+    return (
+      <>
+        <Card className="flex-row items-center justify-between gap-3">
+          <AppText variant="bodySm" className="flex-1">
+            {t("dashboard.remainingCalories.redistributionNote", {
+              value: `${sign}${formatNumber(Math.abs(active.perDayDeltaKcal))}`,
+            })}
+          </AppText>
+          <Button
+            label={t("dashboard.remainingCalories.redistributionUndo")}
+            variant="ghost"
+            size="sm"
+            disabled={cancelMutation.isPending}
+            onPress={() => setUndoConfirmOpen(true)}
+          />
+        </Card>
+
+        <ConfirmDialog
+          open={undoConfirmOpen}
+          onOpenChange={setUndoConfirmOpen}
+          title={t("dashboard.remainingCalories.redistributionUndoConfirmTitle")}
+          description={t(
+            "dashboard.remainingCalories.redistributionUndoConfirmDescription",
+          )}
+          confirmLabel={t("dashboard.remainingCalories.redistributionUndo")}
+          onConfirm={() => cancelMutation.mutate(active.id)}
+        />
+      </>
+    );
+  }
+
+  if (!suggestion?.suggested || suggestion.alreadyApplied || dismissed) {
+    return null;
+  }
+
+  const isSurplus = suggestion.deviationKcal > 0;
+
+  return (
+    <>
+      <Card className="gap-3">
+        <View className="gap-1">
+          <AppText variant="bodyMd">
+            {t(
+              isSurplus
+                ? "calorieRedistribution.bannerTitleSurplus"
+                : "calorieRedistribution.bannerTitleDeficit",
+            )}
+          </AppText>
+          <AppText variant="bodySm" color="mutedForeground">
+            {t(
+              isSurplus
+                ? "calorieRedistribution.bannerDescriptionSurplus"
+                : "calorieRedistribution.bannerDescriptionDeficit",
+              { value: formatNumber(Math.abs(suggestion.deviationKcal)) },
+            )}
+          </AppText>
+        </View>
+        <View className="flex-row items-center justify-between">
+          <Button
+            label={t("calorieRedistribution.bannerDismiss")}
+            variant="ghost"
+            size="sm"
+            onPress={() => setDismissed(true)}
+          />
+          <Button
+            label={t("calorieRedistribution.bannerAction")}
+            size="sm"
+            onPress={() => setSheetOpen(true)}
+          />
+        </View>
+      </Card>
+
+      <CalorieRedistributionSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        suggestion={suggestion}
+        onApplied={() => setDismissed(true)}
+      />
+    </>
+  );
+}

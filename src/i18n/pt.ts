@@ -42,6 +42,11 @@ const pt = {
       goalLabel: "Meta de Calorias",
       consumedLabel: "Calorias Consumidas",
       aboveGoal: "{{value}} kcal acima da meta",
+      redistributionNote: "Meta ajustada por redistribuição: {{value}} kcal/dia",
+      redistributionUndo: "Desfazer ajuste",
+      redistributionUndoConfirmTitle: "Desfazer ajuste?",
+      redistributionUndoConfirmDescription:
+        "A meta de hoje volta ao valor normal da sua meta.",
     },
     macrosCard: {
       title: "Macros Consumidos",
@@ -977,6 +982,27 @@ const pt = {
     leftThigh: "Coxa esquerda",
     rightCalf: "Panturrilha direita",
     leftCalf: "Panturrilha esquerda",
+  },
+  calorieRedistribution: {
+    bannerTitleSurplus: "Ontem você comeu mais do que o planejado",
+    bannerTitleDeficit: "Ontem você comeu menos do que o planejado",
+    bannerDescriptionSurplus:
+      "Redistribua as {{value}} kcal extras pelos próximos dias, com segurança.",
+    bannerDescriptionDeficit:
+      "Distribua as {{value}} kcal que faltaram pelos próximos dias.",
+    bannerAction: "Ver opções",
+    bannerDismiss: "Agora não",
+    sheetTitleSurplus: "Redistribuir o excedente de ontem",
+    sheetTitleDeficit: "Redistribuir o que faltou ontem",
+    daysLabel: "Em quantos dias?",
+    daysValue: "{{count}} dias",
+    previewAdjustedGoal: "Meta ajustada",
+    previewPerDay: "{{value}} kcal/dia",
+    uncompensatedNote:
+      "{{value}} kcal não cabem com segurança nesse período. Tente espalhar em mais dias.",
+    apply: "Aplicar",
+    applying: "Aplicando...",
+    genericError: "Não foi possível aplicar a redistribuição.",
   },
   weeklyCheckIn: {
     headerLabel: "Check-in · {{day}}",

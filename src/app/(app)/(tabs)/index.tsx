@@ -7,6 +7,7 @@ import { updatePreference } from "@/api/users";
 import { ME_QUERY_KEY, useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
+import { CalorieRedistributionCard } from "@/components/dashboard/CalorieRedistributionCard";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
 import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
@@ -17,6 +18,10 @@ import {
   useTodayDailyMetric,
 } from "@/hooks/dashboard/useTodayDailyMetric";
 import { useActivities } from "@/hooks/dashboard/useActivities";
+import {
+  useActiveCalorieRedistribution,
+  useCalorieRedistributionSuggestion,
+} from "@/hooks/dashboard/useCalorieRedistribution";
 import { useLatestCheckIn } from "@/hooks/dashboard/useLatestCheckIn";
 import { useLatestWeeklyCheckIn } from "@/hooks/dashboard/useLatestWeeklyCheckIn";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
@@ -57,6 +62,8 @@ export default function TodayScreen() {
   const latestCheckInQuery = useLatestCheckIn(enabled);
   const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
   const weeklyBalanceQuery = useWeeklyBalance(enabled);
+  const calorieRedistributionSuggestionQuery = useCalorieRedistributionSuggestion(enabled);
+  const activeCalorieRedistributionQuery = useActiveCalorieRedistribution(dateOnly, enabled);
 
   const dismissWorkoutsCardMutation = useMutation({
     mutationFn: () => updatePreference({ hideWeeklyWorkoutsCard: true }),
@@ -66,6 +73,11 @@ export default function TodayScreen() {
   const dayGoal = goalByDateQuery.data;
   const dayTotals = sumNutrition((foodLogsQuery.data ?? []).map(nutritionFromLog));
   const nutritionLoading = foodLogsQuery.isLoading || goalByDateQuery.isLoading;
+  const activeRedistribution = activeCalorieRedistributionQuery.data;
+  const effectiveCalorieGoal =
+    dayGoal != null
+      ? dayGoal.calorieGoal + (activeRedistribution?.perDayDeltaKcal ?? 0)
+      : undefined;
 
   const effectiveTdee =
     latestWeeklyCheckInQuery.data?.getUpdatedKcal ?? dayGoal?.tdeeAtStart ?? null;
@@ -101,6 +113,8 @@ export default function TodayScreen() {
       latestCheckInQuery.refetch(),
       latestWeeklyCheckInQuery.refetch(),
       weeklyBalanceQuery.refetch(),
+      calorieRedistributionSuggestionQuery.refetch(),
+      activeCalorieRedistributionQuery.refetch(),
     ]).finally(() => setRefreshing(false));
   }, [
     queryClient,
@@ -113,6 +127,8 @@ export default function TodayScreen() {
     latestCheckInQuery,
     latestWeeklyCheckInQuery,
     weeklyBalanceQuery,
+    calorieRedistributionSuggestionQuery,
+    activeCalorieRedistributionQuery,
   ]);
 
   return (
@@ -149,11 +165,15 @@ export default function TodayScreen() {
           <>
             <RemainingCaloriesCard
               consumed={dayTotals.calories}
-              goal={dayGoal?.calorieGoal}
+              goal={effectiveCalorieGoal}
               objective={dayGoal?.goal ?? null}
               daysUntilCheckIn={daysUntilCheckIn}
               tdee={effectiveTdee}
               basal={user?.basalMetabolicRate ?? null}
+            />
+            <CalorieRedistributionCard
+              suggestion={calorieRedistributionSuggestionQuery.data}
+              active={activeRedistribution}
             />
             <MacrosRingCard
               totals={{

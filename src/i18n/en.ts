@@ -44,6 +44,11 @@ const en: Dictionary = {
       goalLabel: "Calorie goal",
       consumedLabel: "Calories consumed",
       aboveGoal: "{{value}} kcal above goal",
+      redistributionNote: "Goal adjusted by redistribution: {{value}} kcal/day",
+      redistributionUndo: "Undo adjustment",
+      redistributionUndoConfirmTitle: "Undo adjustment?",
+      redistributionUndoConfirmDescription:
+        "Today's goal goes back to your regular goal.",
     },
     macrosCard: {
       title: "Macros Consumed",
@@ -959,6 +964,27 @@ const en: Dictionary = {
     leftThigh: "Left thigh",
     rightCalf: "Right calf",
     leftCalf: "Left calf",
+  },
+  calorieRedistribution: {
+    bannerTitleSurplus: "Yesterday you ate more than planned",
+    bannerTitleDeficit: "Yesterday you ate less than planned",
+    bannerDescriptionSurplus:
+      "Spread the {{value}} extra kcal over the next few days, safely.",
+    bannerDescriptionDeficit:
+      "Spread the {{value}} missing kcal over the next few days.",
+    bannerAction: "See options",
+    bannerDismiss: "Not now",
+    sheetTitleSurplus: "Redistribute yesterday's surplus",
+    sheetTitleDeficit: "Redistribute yesterday's shortfall",
+    daysLabel: "Over how many days?",
+    daysValue: "{{count}} days",
+    previewAdjustedGoal: "Adjusted goal",
+    previewPerDay: "{{value}} kcal/day",
+    uncompensatedNote:
+      "{{value}} kcal don't fit safely in that period. Try spreading it over more days.",
+    apply: "Apply",
+    applying: "Applying...",
+    genericError: "Couldn't apply the redistribution.",
   },
   weeklyCheckIn: {
     headerLabel: "Check-in · {{day}}",
