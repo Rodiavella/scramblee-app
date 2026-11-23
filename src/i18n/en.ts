@@ -969,7 +969,7 @@ const en: Dictionary = {
     bannerTitleSurplus: "Yesterday you ate more than planned",
     bannerTitleDeficit: "Yesterday you ate less than planned",
     bannerDescriptionSurplus:
-      "Spread the {{value}} extra kcal over the next few days, safely.",
+      "Spread the {{value}} extra kcal over the next few days.",
     bannerDescriptionDeficit:
       "Spread the {{value}} missing kcal over the next few days.",
     bannerAction: "See options",

@@ -987,7 +987,7 @@ const pt = {
     bannerTitleSurplus: "Ontem você comeu mais do que o planejado",
     bannerTitleDeficit: "Ontem você comeu menos do que o planejado",
     bannerDescriptionSurplus:
-      "Redistribua as {{value}} kcal extras pelos próximos dias, com segurança.",
+      "Redistribua as {{value}} kcal extras pelos próximos dias.",
     bannerDescriptionDeficit:
       "Distribua as {{value}} kcal que faltaram pelos próximos dias.",
     bannerAction: "Ver opções",

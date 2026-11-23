@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
 import { cancelCalorieRedistribution } from "@/api/calorieRedistribution";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -75,46 +75,60 @@ export function CalorieRedistributionCard({
     );
   }
 
-  if (!suggestion?.suggested || suggestion.alreadyApplied || dismissed) {
+  if (!suggestion?.suggested || suggestion.alreadyApplied) {
     return null;
   }
 
   const isSurplus = suggestion.deviationKcal > 0;
+  const announcementVisible = !dismissed;
 
   return (
     <>
-      <Card className="gap-3">
-        <View className="gap-1">
-          <AppText variant="bodyMd">
-            {t(
-              isSurplus
-                ? "calorieRedistribution.bannerTitleSurplus"
-                : "calorieRedistribution.bannerTitleDeficit",
-            )}
-          </AppText>
-          <AppText variant="bodySm" color="mutedForeground">
-            {t(
-              isSurplus
-                ? "calorieRedistribution.bannerDescriptionSurplus"
-                : "calorieRedistribution.bannerDescriptionDeficit",
-              { value: formatNumber(Math.abs(suggestion.deviationKcal)) },
-            )}
-          </AppText>
-        </View>
-        <View className="flex-row items-center justify-between">
-          <Button
-            label={t("calorieRedistribution.bannerDismiss")}
-            variant="ghost"
-            size="sm"
-            onPress={() => setDismissed(true)}
-          />
-          <Button
-            label={t("calorieRedistribution.bannerAction")}
-            size="sm"
-            onPress={() => setSheetOpen(true)}
-          />
-        </View>
-      </Card>
+      <Modal
+        visible={announcementVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDismissed(true)}
+      >
+        <Pressable
+          className="flex-1 items-center justify-center bg-black/50 px-6"
+          onPress={() => setDismissed(true)}
+        >
+          <Pressable onPress={() => {}} className="w-full gap-4 rounded-md bg-card p-4">
+            <View className="gap-1">
+              <AppText variant="headingMd">
+                {t(
+                  isSurplus
+                    ? "calorieRedistribution.bannerTitleSurplus"
+                    : "calorieRedistribution.bannerTitleDeficit",
+                )}
+              </AppText>
+              <AppText variant="bodySm" color="mutedForeground">
+                {t(
+                  isSurplus
+                    ? "calorieRedistribution.bannerDescriptionSurplus"
+                    : "calorieRedistribution.bannerDescriptionDeficit",
+                  { value: formatNumber(Math.abs(suggestion.deviationKcal)) },
+                )}
+              </AppText>
+            </View>
+            <View className="flex-row justify-end gap-3">
+              <Button
+                label={t("calorieRedistribution.bannerDismiss")}
+                variant="ghost"
+                onPress={() => setDismissed(true)}
+              />
+              <Button
+                label={t("calorieRedistribution.bannerAction")}
+                onPress={() => {
+                  setDismissed(true);
+                  setSheetOpen(true);
+                }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <CalorieRedistributionSheet
         open={sheetOpen}
