@@ -655,7 +655,7 @@ function SessionExperience({
                               value={row.durationSec}
                               onChangeText={(text) => {
                                 const next = sanitizeIntegerInput(text);
-                                if (next !== null) updateRow(group.key, row.key, { durationSec: next });
+                                if (next !== null) updateRow(group.key, row.key, { durationSec: next, setLogId: null, isNewBest: false });
                               }}
                               style={[textStyles.bodyMd, { color: colors.foreground, width: 96 }]}
                             />
@@ -671,7 +671,7 @@ function SessionExperience({
                                 value={row.weight}
                                 onChangeText={(text) => {
                                   const next = sanitizeDecimalInput(text);
-                                  if (next !== null) updateRow(group.key, row.key, { weight: next });
+                                  if (next !== null) updateRow(group.key, row.key, { weight: next, setLogId: null, isNewBest: false });
                                 }}
                                 style={[textStyles.bodyMd, { color: colors.foreground, width: 76 }]}
                               />
@@ -689,12 +689,19 @@ function SessionExperience({
                                 value={row.reps}
                                 onChangeText={(text) => {
                                   const next = sanitizeIntegerInput(text);
-                                  if (next !== null) updateRow(group.key, row.key, { reps: next });
+                                  if (next !== null) updateRow(group.key, row.key, { reps: next, setLogId: null, isNewBest: false });
                                 }}
                                 style={[textStyles.bodyMd, { color: colors.foreground, width: 60 }]}
                               />
                             </View>
                           </>
+                        )}
+                        {!isDuration && row.weight !== "" && row.reps !== "" && (
+                          <AppText variant="caption" color="mutedForeground">
+                            {t("activities.session.setVolume", {
+                              value: String(Math.round((parseDecimalInput(row.weight) || 0) * (Number(row.reps) || 0))),
+                            })}
+                          </AppText>
                         )}
                         <Pressable
                           accessibilityLabel={t("activities.session.confirmAria")}
@@ -728,7 +735,7 @@ function SessionExperience({
                                   value={drop.weight}
                                   onChangeText={(text) => {
                                     const next = sanitizeDecimalInput(text);
-                                    if (next !== null) updateDropRow(group.key, row.key, drop.key, { weight: next });
+                                    if (next !== null) updateDropRow(group.key, row.key, drop.key, { weight: next, setLogId: null });
                                   }}
                                   style={[textStyles.bodyMd, { color: colors.foreground, width: 76 }]}
                                 />
@@ -742,7 +749,7 @@ function SessionExperience({
                                   value={drop.reps}
                                   onChangeText={(text) => {
                                     const next = sanitizeIntegerInput(text);
-                                    if (next !== null) updateDropRow(group.key, row.key, drop.key, { reps: next });
+                                    if (next !== null) updateDropRow(group.key, row.key, drop.key, { reps: next, setLogId: null });
                                   }}
                                   style={[textStyles.bodyMd, { color: colors.foreground, width: 60 }]}
                                 />

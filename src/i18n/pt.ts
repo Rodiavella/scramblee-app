@@ -731,6 +731,7 @@ const pt = {
       weightPlaceholder: "Peso (kg)",
       repsPlaceholder: "Reps",
       durationPlaceholder: "Segundos",
+      setVolume: "{{value}}kg",
       lastPerformanceDuration: "Última vez: {{duration}}s ({{date}})",
       failureLabel: "Cheguei à falha",
       newBest: "Novo recorde! Mais peso que da última vez.",

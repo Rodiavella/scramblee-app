@@ -716,6 +716,7 @@ const en: Dictionary = {
       weightPlaceholder: "Weight (kg)",
       repsPlaceholder: "Reps",
       durationPlaceholder: "Seconds",
+      setVolume: "{{value}}kg",
       lastPerformanceDuration: "Last time: {{duration}}s ({{date}})",
       failureLabel: "Reached failure",
       newBest: "New record! Heavier than last time.",
