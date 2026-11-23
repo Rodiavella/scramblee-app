@@ -12,7 +12,7 @@ export type CalorieRedistributionSuggestion =
       uncompensatedKcal: number;
       floorKcal: number;
       ceilingKcal: number;
-      alreadyApplied: boolean;
+      alreadyDecided: boolean;
     };
 
 export type ActiveCalorieRedistribution = {

@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal, Pressable, View } from "react-native";
-import { cancelCalorieRedistribution } from "@/api/calorieRedistribution";
+import {
+  cancelCalorieRedistribution,
+  declineCalorieRedistribution,
+} from "@/api/calorieRedistribution";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -41,6 +44,20 @@ export function CalorieRedistributionCard({
     },
   });
 
+  const declineMutation = useMutation({
+    mutationFn: () => declineCalorieRedistribution(date),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["calorie-redistribution-suggestion"],
+      });
+    },
+  });
+
+  function handleDecline() {
+    setDismissed(true);
+    declineMutation.mutate();
+  }
+
   if (active) {
     const isReduction = active.perDayDeltaKcal < 0;
     const sign = isReduction ? "-" : "+";
@@ -75,7 +92,7 @@ export function CalorieRedistributionCard({
     );
   }
 
-  if (!suggestion?.suggested || suggestion.alreadyApplied) {
+  if (!suggestion?.suggested || suggestion.alreadyDecided) {
     return null;
   }
 
@@ -88,11 +105,11 @@ export function CalorieRedistributionCard({
         visible={announcementVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => setDismissed(true)}
+        onRequestClose={handleDecline}
       >
         <Pressable
           className="flex-1 items-center justify-center bg-black/50 px-6"
-          onPress={() => setDismissed(true)}
+          onPress={handleDecline}
         >
           <Pressable onPress={() => {}} className="w-full gap-4 rounded-md bg-card p-4">
             <AppText variant="headingMd">
@@ -133,7 +150,7 @@ export function CalorieRedistributionCard({
               <Button
                 label={t("calorieRedistribution.bannerDismiss")}
                 variant="ghost"
-                onPress={() => setDismissed(true)}
+                onPress={handleDecline}
               />
               <Button
                 label={t("calorieRedistribution.bannerAction")}
@@ -153,6 +170,7 @@ export function CalorieRedistributionCard({
         date={date}
         suggestion={suggestion}
         onApplied={() => setDismissed(true)}
+        onDecline={handleDecline}
       />
     </>
   );

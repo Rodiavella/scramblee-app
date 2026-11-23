@@ -20,6 +20,7 @@ type CalorieRedistributionSheetProps = {
   date: string;
   suggestion: CalorieRedistributionSuggestion & { suggested: true };
   onApplied: () => void;
+  onDecline: () => void;
 };
 
 export function CalorieRedistributionSheet({
@@ -28,6 +29,7 @@ export function CalorieRedistributionSheet({
   date,
   suggestion,
   onApplied,
+  onDecline,
 }: CalorieRedistributionSheetProps) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
@@ -62,16 +64,21 @@ export function CalorieRedistributionSheet({
     );
   }
 
+  function handleDismiss() {
+    onDecline();
+    onOpenChange(false);
+  }
+
   return (
     <Modal
       visible={open}
       transparent
       animationType="fade"
-      onRequestClose={() => onOpenChange(false)}
+      onRequestClose={handleDismiss}
     >
       <Pressable
         className="flex-1 items-center justify-center bg-black/50 px-6"
-        onPress={() => onOpenChange(false)}
+        onPress={handleDismiss}
       >
         <Pressable onPress={() => {}} className="w-full gap-4 rounded-md bg-card p-4">
           <AppText variant="headingMd">
@@ -147,7 +154,7 @@ export function CalorieRedistributionSheet({
           )}
 
           <View className="flex-row justify-end gap-3">
-            <Button label={t("calorieRedistribution.bannerDismiss")} variant="ghost" onPress={() => onOpenChange(false)} />
+            <Button label={t("calorieRedistribution.bannerDismiss")} variant="ghost" onPress={handleDismiss} />
             <Button
               label={mutation.isPending ? t("calorieRedistribution.applying") : t("calorieRedistribution.apply")}
               disabled={mutation.isPending}

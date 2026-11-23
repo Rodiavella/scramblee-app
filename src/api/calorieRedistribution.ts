@@ -32,3 +32,7 @@ export function createCalorieRedistribution(date: string, daysToSpread: number) 
 export function cancelCalorieRedistribution(id: string) {
   return apiClient.delete<void>(`/calorie-redistribution/${id}`);
 }
+
+export function declineCalorieRedistribution(date: string) {
+  return apiClient.post<void>("/calorie-redistribution/decline", { date });
+}
