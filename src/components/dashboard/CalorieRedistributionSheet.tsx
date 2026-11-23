@@ -17,6 +17,7 @@ import type { CalorieRedistributionSuggestion } from "@/types/calorieRedistribut
 type CalorieRedistributionSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  date: string;
   suggestion: CalorieRedistributionSuggestion & { suggested: true };
   onApplied: () => void;
 };
@@ -24,6 +25,7 @@ type CalorieRedistributionSheetProps = {
 export function CalorieRedistributionSheet({
   open,
   onOpenChange,
+  date,
   suggestion,
   onApplied,
 }: CalorieRedistributionSheetProps) {
@@ -32,15 +34,15 @@ export function CalorieRedistributionSheet({
   const [daysToSpread, setDaysToSpread] = useState(suggestion.daysToSpread);
 
   const previewQuery = useQuery({
-    queryKey: ["calorie-redistribution-preview", daysToSpread],
-    queryFn: () => getCalorieRedistributionSuggestion(daysToSpread),
+    queryKey: ["calorie-redistribution-preview", date, daysToSpread],
+    queryFn: () => getCalorieRedistributionSuggestion(date, daysToSpread),
     enabled: open,
   });
   const preview = previewQuery.data?.suggested ? previewQuery.data : suggestion;
   const isSurplus = preview.deviationKcal > 0;
 
   const mutation = useMutation({
-    mutationFn: () => createCalorieRedistribution(daysToSpread),
+    mutationFn: () => createCalorieRedistribution(date, daysToSpread),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["calorie-redistribution-active"] });
       void queryClient.invalidateQueries({

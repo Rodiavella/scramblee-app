@@ -62,7 +62,10 @@ export default function TodayScreen() {
   const latestCheckInQuery = useLatestCheckIn(enabled);
   const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
   const weeklyBalanceQuery = useWeeklyBalance(enabled);
-  const calorieRedistributionSuggestionQuery = useCalorieRedistributionSuggestion(enabled);
+  const calorieRedistributionSuggestionQuery = useCalorieRedistributionSuggestion(
+    dateOnly,
+    enabled,
+  );
   const activeCalorieRedistributionQuery = useActiveCalorieRedistribution(dateOnly, enabled);
 
   const dismissWorkoutsCardMutation = useMutation({
@@ -172,6 +175,7 @@ export default function TodayScreen() {
               basal={user?.basalMetabolicRate ?? null}
             />
             <CalorieRedistributionCard
+              date={dateOnly}
               suggestion={calorieRedistributionSuggestionQuery.data}
               active={activeRedistribution}
             />

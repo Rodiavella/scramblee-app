@@ -4,10 +4,10 @@ import {
   getCalorieRedistributionSuggestion,
 } from "@/api/calorieRedistribution";
 
-export function useCalorieRedistributionSuggestion(enabled: boolean) {
+export function useCalorieRedistributionSuggestion(date: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["calorie-redistribution-suggestion"],
-    queryFn: () => getCalorieRedistributionSuggestion(),
+    queryKey: ["calorie-redistribution-suggestion", date],
+    queryFn: () => getCalorieRedistributionSuggestion(date),
     enabled,
   });
 }

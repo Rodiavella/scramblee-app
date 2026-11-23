@@ -15,11 +15,13 @@ import type {
 } from "@/types/calorieRedistribution";
 
 type CalorieRedistributionCardProps = {
+  date: string;
   suggestion: CalorieRedistributionSuggestion | null | undefined;
   active: ActiveCalorieRedistribution | undefined;
 };
 
 export function CalorieRedistributionCard({
+  date,
   suggestion,
   active,
 }: CalorieRedistributionCardProps) {
@@ -117,6 +119,7 @@ export function CalorieRedistributionCard({
       <CalorieRedistributionSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
+        date={date}
         suggestion={suggestion}
         onApplied={() => setDismissed(true)}
       />

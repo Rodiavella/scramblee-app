@@ -4,12 +4,14 @@ import type {
 } from "@/types/calorieRedistribution";
 import { apiClient } from "./client";
 
-export function getCalorieRedistributionSuggestion(daysToSpread?: number) {
-  const params = new URLSearchParams();
+export function getCalorieRedistributionSuggestion(
+  date: string,
+  daysToSpread?: number,
+) {
+  const params = new URLSearchParams({ date });
   if (daysToSpread != null) params.set("daysToSpread", String(daysToSpread));
-  const query = params.toString();
   return apiClient.get<CalorieRedistributionSuggestion>(
-    `/calorie-redistribution/suggestion${query ? `?${query}` : ""}`,
+    `/calorie-redistribution/suggestion?${params.toString()}`,
   );
 }
 
@@ -20,8 +22,9 @@ export function getActiveCalorieRedistribution(date: string) {
   );
 }
 
-export function createCalorieRedistribution(daysToSpread: number) {
+export function createCalorieRedistribution(date: string, daysToSpread: number) {
   return apiClient.post<ActiveCalorieRedistribution>("/calorie-redistribution", {
+    date,
     daysToSpread,
   });
 }
