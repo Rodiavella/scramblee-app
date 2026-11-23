@@ -20,6 +20,7 @@ import { FoodLogPortionSheet } from "@/components/food-diary/FoodLogPortionSheet
 import { IngredientPortionSheet } from "@/components/food-diary/IngredientPortionSheet";
 import { deleteFoodLog } from "@/api/foodLogs";
 import { getFoodByBarcode, getRecentFoods, searchFoods } from "@/api/foods";
+import { useActiveCalorieRedistribution } from "@/hooks/dashboard/useCalorieRedistribution";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
@@ -49,10 +50,13 @@ export default function FoodLogScreen() {
 
   const logsOfDayQuery = useTodayFoodLogs(from, to, true);
   const goalByDateQuery = useTodayGoal(dateOnly, from, to, true);
+  const activeRedistributionQuery = useActiveCalorieRedistribution(dateOnly, true);
 
   const dayTotalsExcluding = sumNutrition((logsOfDayQuery.data ?? []).map(nutritionFromLog));
   const goal = goalByDateQuery.data;
-  const calorieGoal = goal?.calorieGoal ?? 0;
+  const activeRedistribution = activeRedistributionQuery.data;
+  const calorieGoal =
+    (goal?.calorieGoal ?? 0) + (activeRedistribution?.perDayDeltaKcal ?? 0);
   const macroGoals = {
     protein: goal?.proteinGoal ?? 0,
     carbs: goal?.carbGoal ?? 0,

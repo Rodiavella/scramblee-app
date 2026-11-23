@@ -21,6 +21,7 @@ import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { HourRow } from "@/components/food-diary/HourRow";
 import { createFoodLog } from "@/api/foodLogs";
+import { useActiveCalorieRedistribution } from "@/hooks/dashboard/useCalorieRedistribution";
 import { useLocale } from "@/i18n";
 import {
   addDays,
@@ -76,6 +77,7 @@ export default function DiaryScreen() {
   const logsQuery = useTodayFoodLogs(from, to, enabled);
   const goalByDateQuery = useTodayGoal(dateOnly, from, to, enabled);
   const waterQuery = useTodayDailyMetric(dateOnly, enabled);
+  const activeRedistributionQuery = useActiveCalorieRedistribution(dateOnly, enabled);
 
   const waterGoalMl =
     user?.preference != null
@@ -98,7 +100,9 @@ export default function DiaryScreen() {
   const createdAt = user ? new Date(user.createdAt) : null;
   const dayTotals = sumNutrition(logs.map(nutritionFromLog));
   const goal = goalByDateQuery.data;
-  const calorieGoal = goal?.calorieGoal ?? 0;
+  const activeRedistribution = activeRedistributionQuery.data;
+  const calorieGoal =
+    (goal?.calorieGoal ?? 0) + (activeRedistribution?.perDayDeltaKcal ?? 0);
   const overGoal = calorieGoal > 0 && dayTotals.calories > calorieGoal;
 
   const canGoNext = !isToday;
