@@ -982,6 +982,8 @@ const en: Dictionary = {
     previewPerDay: "{{value}} kcal/day",
     uncompensatedNote:
       "{{value}} kcal don't fit safely in that period. Try spreading it over more days.",
+    uncompensatedNoteMax:
+      "Even over the full period until your next check-in, {{value}} kcal don't fit safely — that's your safe minimum goal.",
     apply: "Apply",
     applying: "Applying...",
     genericError: "Couldn't apply the redistribution.",

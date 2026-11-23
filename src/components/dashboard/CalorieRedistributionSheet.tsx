@@ -122,9 +122,12 @@ export function CalorieRedistributionSheet({
 
           {preview.uncompensatedKcal !== 0 && (
             <AppText variant="caption" color="mutedForeground">
-              {t("calorieRedistribution.uncompensatedNote", {
-                value: formatNumber(Math.abs(preview.uncompensatedKcal)),
-              })}
+              {t(
+                daysToSpread < suggestion.daysAvailable
+                  ? "calorieRedistribution.uncompensatedNote"
+                  : "calorieRedistribution.uncompensatedNoteMax",
+                { value: formatNumber(Math.abs(preview.uncompensatedKcal)) },
+              )}
             </AppText>
           )}
 

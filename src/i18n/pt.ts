@@ -1000,6 +1000,8 @@ const pt = {
     previewPerDay: "{{value}} kcal/dia",
     uncompensatedNote:
       "{{value}} kcal não cabem com segurança nesse período. Tente espalhar em mais dias.",
+    uncompensatedNoteMax:
+      "Mesmo no período máximo até o seu próximo check-in, {{value}} kcal não cabem com segurança — essa é a meta mínima segura pra você.",
     apply: "Aplicar",
     applying: "Aplicando...",
     genericError: "Não foi possível aplicar a redistribuição.",
