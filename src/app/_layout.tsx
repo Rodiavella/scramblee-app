@@ -3,11 +3,18 @@ import "@/global.css";
 import { useEffect } from "react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
 import { NumericKeyboardAccessory } from "@/components/ui/NumericKeyboardAccessory";
 import { LocaleProvider } from "@/i18n";
+import { colors } from "@/theme/colors";
 import { useAppFonts } from "@/theme/useAppFonts";
+
+function Placeholder() {
+  return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+}
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -23,11 +30,11 @@ function RootNavigator() {
   }, [status]);
 
   if (status === "bootstrapping") {
-    return null;
+    return <Placeholder />;
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Protected guard={status !== "authenticated"}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -42,17 +49,19 @@ export default function RootLayout() {
   const [fontsLoaded] = useAppFonts();
 
   if (!fontsLoaded) {
-    return null;
+    return <Placeholder />;
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <LocaleProvider>
-        <AuthProvider>
-          <RootNavigator />
-        </AuthProvider>
-        <NumericKeyboardAccessory />
-      </LocaleProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <LocaleProvider>
+          <AuthProvider>
+            <RootNavigator />
+          </AuthProvider>
+          <NumericKeyboardAccessory />
+        </LocaleProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

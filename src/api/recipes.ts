@@ -12,3 +12,7 @@ export type CreateRecipePayload = {
 export function createRecipe(payload: CreateRecipePayload) {
   return apiClient.post<Recipe>("/recipes", payload);
 }
+
+export function getRecipes() {
+  return apiClient.get<Recipe[]>("/recipes");
+}

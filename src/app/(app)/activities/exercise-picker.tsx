@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { TextField } from "@/components/ui/TextField";
 import { CreateExerciseForm } from "@/components/activities/CreateExerciseForm";
+import { ListRowsSkeleton } from "@/components/skeletons/ListRowsSkeleton";
 import { ApiError } from "@/api/client";
 import { deleteExercise, searchExercises } from "@/api/exercises";
 import { useLocale } from "@/i18n";
@@ -155,9 +156,7 @@ export default function ExercisePickerScreen() {
           </Pressable>
 
           {searchQuery.isLoading && (
-            <AppText variant="bodySm" color="mutedForeground">
-              {t("common.loading")}
-            </AppText>
+            <ListRowsSkeleton count={6} leadingCircle showTag />
           )}
           {searchQuery.error && (
             <AppText variant="bodySm" color="destructive" accessibilityRole="alert">

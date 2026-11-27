@@ -6,10 +6,12 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { TextField } from "@/components/ui/TextField";
 import { OptionGroup, type OptionItem } from "@/components/onboarding/OptionCard";
 import { CheckInStepShell } from "@/components/check-in/CheckInStepShell";
+import { StepScreenSkeleton } from "@/components/skeletons/StepScreenSkeleton";
 import { ApiError } from "@/api/client";
 import {
   confirmWeeklyCheckIn,
@@ -28,7 +30,13 @@ import { parseDateOnly } from "@/lib/date-utils";
 import { formatNumber } from "@/lib/format-number";
 import { formatFullDayDate, formatShortDayMonth } from "@/lib/locale";
 import { GOAL_OPTIONS } from "@/lib/schemas/goal";
-import { TAPE_FIELD_LABEL_KEY, TAPE_LIMB_FIELDS, TAPE_TRUNK_FIELDS, type TapeField } from "@/lib/tape-fields";
+import {
+  TAPE_FIELD_HINT_KEY,
+  TAPE_FIELD_LABEL_KEY,
+  TAPE_LIMB_FIELDS,
+  TAPE_TRUNK_FIELDS,
+  type TapeField,
+} from "@/lib/tape-fields";
 import { adjustMacrosForNewCalorieGoal, formatSignedKg } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import type { BodyFatMethod, CheckIn } from "@/types/checkIn";
@@ -206,13 +214,7 @@ export default function CheckInScreen() {
   );
 
   if (!user || contextQuery.isLoading || !data) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <AppText variant="bodyMd" color="mutedForeground">
-          {t("common.loading")}
-        </AppText>
-      </View>
-    );
+    return <StepScreenSkeleton />;
   }
 
   if (screen === "weight") {
@@ -426,16 +428,24 @@ export default function CheckInScreen() {
               {group.label.toUpperCase()}
             </AppText>
             {group.fields.map((field) => (
-              <TextField
-                key={field}
-                label={t(TAPE_FIELD_LABEL_KEY[field])}
-                keyboardType="decimal-pad"
-                value={tapeValues[field] ?? (data.lastMeasurements?.[field] != null ? String(data.lastMeasurements[field]) : "")}
-                onChangeText={(text) => {
-                  const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
-                  if (next !== null) setTapeValues((current) => ({ ...current, [field]: next }));
-                }}
-              />
+              <View key={field} className="gap-1.5">
+                <View className="flex-row items-center gap-1">
+                  <AppText variant="label" color="mutedForeground">
+                    {t(TAPE_FIELD_LABEL_KEY[field])}
+                  </AppText>
+                  <InfoTip label={t(TAPE_FIELD_LABEL_KEY[field])}>
+                    {t(TAPE_FIELD_HINT_KEY[field])}
+                  </InfoTip>
+                </View>
+                <TextField
+                  keyboardType="decimal-pad"
+                  value={tapeValues[field] ?? (data.lastMeasurements?.[field] != null ? String(data.lastMeasurements[field]) : "")}
+                  onChangeText={(text) => {
+                    const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
+                    if (next !== null) setTapeValues((current) => ({ ...current, [field]: next }));
+                  }}
+                />
+              </View>
             ))}
           </View>
         ))}

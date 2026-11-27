@@ -18,14 +18,17 @@ import {
 } from "@/components/food-diary/CreateRecipeForm";
 import { FoodLogPortionSheet } from "@/components/food-diary/FoodLogPortionSheet";
 import { IngredientPortionSheet } from "@/components/food-diary/IngredientPortionSheet";
+import { ListRowsSkeleton } from "@/components/skeletons/ListRowsSkeleton";
 import { deleteFoodLog } from "@/api/foodLogs";
 import { getFoodByBarcode, getRecentFoods, searchFoods } from "@/api/foods";
+import { getRecipes } from "@/api/recipes";
 import { useActiveCalorieRedistribution } from "@/hooks/dashboard/useCalorieRedistribution";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
 import { dayRange, parseDateOnly, toDateOnlyString } from "@/lib/date-utils";
 import { foodUnitAbbr, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
+import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { Food } from "@/types/food";
@@ -57,10 +60,21 @@ export default function FoodLogScreen() {
   const activeRedistribution = activeRedistributionQuery.data;
   const calorieGoal =
     (goal?.calorieGoal ?? 0) + (activeRedistribution?.perDayDeltaKcal ?? 0);
+  const effectiveGoal = goal
+    ? adjustMacrosForNewCalorieGoal(
+        {
+          calorieGoal: goal.calorieGoal,
+          proteinGoal: goal.proteinGoal,
+          carbGoal: goal.carbGoal,
+          fatGoal: goal.fatGoal,
+        },
+        calorieGoal,
+      )
+    : null;
   const macroGoals = {
-    protein: goal?.proteinGoal ?? 0,
-    carbs: goal?.carbGoal ?? 0,
-    fat: goal?.fatGoal ?? 0,
+    protein: effectiveGoal?.proteinGoal ?? 0,
+    carbs: effectiveGoal?.carbGoal ?? 0,
+    fat: effectiveGoal?.fatGoal ?? 0,
   };
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("add");
@@ -75,6 +89,7 @@ export default function FoodLogScreen() {
   const [toast, setToast] = useState<{ message: string; logId: string } | null>(null);
   const [ingredientMode, setIngredientMode] = useState(false);
   const [ingredients, setIngredients] = useState<PendingIngredient[]>([]);
+  const [recipesView, setRecipesView] = useState<"list" | "create">("list");
 
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedSearch(search), 200);
@@ -93,6 +108,11 @@ export default function FoodLogScreen() {
     queryKey: ["foods-search", debouncedSearch],
     queryFn: () => searchFoods(debouncedSearch),
     enabled: debouncedSearch.length > 0,
+  });
+
+  const recipesQuery = useQuery({
+    queryKey: ["recipes"],
+    queryFn: getRecipes,
   });
 
   const barcodeMutation = useMutation({
@@ -152,6 +172,8 @@ export default function FoodLogScreen() {
   function handleRecipeCreated(food: Food) {
     setActiveTab("add");
     setIngredients([]);
+    setRecipesView("list");
+    void queryClient.invalidateQueries({ queryKey: ["recipes"] });
     setSelectedFood(food);
   }
 
@@ -264,11 +286,7 @@ export default function FoodLogScreen() {
             {debouncedSearch.length > 0 ? t("foodLog.results") : t("foodLog.recent")}
           </AppText>
 
-          {isLoading && (
-            <AppText variant="bodySm" color="mutedForeground" className="py-3">
-              {t("common.loading")}
-            </AppText>
-          )}
+          {isLoading && <ListRowsSkeleton count={5} showTag />}
           {!isLoading && debouncedSearch.length > 0 && items?.length === 0 && (
             <View className="gap-2 py-3">
               <AppText variant="bodySm" color="mutedForeground">
@@ -327,16 +345,41 @@ export default function FoodLogScreen() {
         </View>
 
         <View style={{ display: activeTab === "create-recipe" ? "flex" : "none" }}>
-          <CreateRecipeForm
-            initialName=""
-            ingredients={ingredients}
-            onAddIngredientClick={handleAddIngredientClick}
-            onRemoveIngredient={(tempId) =>
-              setIngredients((list) => list.filter((item) => item.tempId !== tempId))
-            }
-            onCreated={handleRecipeCreated}
-            onCancel={() => setActiveTab("add")}
-          />
+          {recipesView === "create" ? (
+            <CreateRecipeForm
+              initialName=""
+              ingredients={ingredients}
+              onAddIngredientClick={handleAddIngredientClick}
+              onRemoveIngredient={(tempId) =>
+                setIngredients((list) => list.filter((item) => item.tempId !== tempId))
+              }
+              onCreated={handleRecipeCreated}
+              onCancel={() => setRecipesView("list")}
+            />
+          ) : (
+            <View className="gap-4">
+              <View className="gap-1">
+                {recipesQuery.isLoading && <ListRowsSkeleton count={3} />}
+                {!recipesQuery.isLoading && (recipesQuery.data?.length ?? 0) === 0 && (
+                  <AppText variant="bodySm" color="mutedForeground" className="py-3">
+                    {t("createRecipe.listEmpty")}
+                  </AppText>
+                )}
+                {recipesQuery.data?.map((recipe) => (
+                  <View key={recipe.id} className="gap-0.5 border-b border-border py-3">
+                    <AppText variant="bodyMd">{recipe.name}</AppText>
+                    <AppText variant="caption" color="mutedForeground">
+                      {t("createRecipe.listItemSubtitle", {
+                        servings: String(recipe.servings),
+                        calories: String(Math.round(recipe.food.calories / recipe.servings)),
+                      })}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+              <Button label={t("createRecipe.createButton")} onPress={() => setRecipesView("create")} />
+            </View>
+          )}
         </View>
       </ScrollView>
 

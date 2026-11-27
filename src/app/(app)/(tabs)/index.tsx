@@ -9,6 +9,7 @@ import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
 import { CalorieRedistributionCard } from "@/components/dashboard/CalorieRedistributionCard";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
+import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
 import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/date-utils";
 import { colors } from "@/theme/colors";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
+import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
 
 export default function TodayScreen() {
   const { user } = useAuth();
@@ -81,6 +83,18 @@ export default function TodayScreen() {
     dayGoal != null
       ? dayGoal.calorieGoal + (activeRedistribution?.perDayDeltaKcal ?? 0)
       : undefined;
+  const effectiveMacroGoals =
+    dayGoal != null && effectiveCalorieGoal != null
+      ? adjustMacrosForNewCalorieGoal(
+          {
+            calorieGoal: dayGoal.calorieGoal,
+            proteinGoal: dayGoal.proteinGoal,
+            carbGoal: dayGoal.carbGoal,
+            fatGoal: dayGoal.fatGoal,
+          },
+          effectiveCalorieGoal,
+        )
+      : null;
 
   const effectiveTdee =
     latestWeeklyCheckInQuery.data?.getUpdatedKcal ?? dayGoal?.tdeeAtStart ?? null;
@@ -157,13 +171,7 @@ export default function TodayScreen() {
         }
       >
         {nutritionLoading ? (
-          <AppText
-            variant="bodySm"
-            color="mutedForeground"
-            style={{ textAlign: "center" }}
-          >
-            {t("common.loading")}
-          </AppText>
+          <DashboardSkeleton />
         ) : (
           <>
             <RemainingCaloriesCard
@@ -186,11 +194,11 @@ export default function TodayScreen() {
                 fat: dayTotals.fat,
               }}
               goals={
-                dayGoal
+                effectiveMacroGoals
                   ? {
-                      protein: dayGoal.proteinGoal,
-                      carbs: dayGoal.carbGoal,
-                      fat: dayGoal.fatGoal,
+                      protein: effectiveMacroGoals.proteinGoal,
+                      carbs: effectiveMacroGoals.carbGoal,
+                      fat: effectiveMacroGoals.fatGoal,
                     }
                   : null
               }

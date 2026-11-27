@@ -8,6 +8,7 @@ import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
+import { SessionSkeleton } from "@/components/skeletons/SessionSkeleton";
 import { ApiError } from "@/api/client";
 import { getExerciseLastPerformance } from "@/api/exercises";
 import {
@@ -149,13 +150,7 @@ export default function WorkoutSessionScreen() {
   });
 
   if (sessionQuery.isLoading || (session?.workoutId && workoutQuery.isLoading)) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <AppText variant="bodySm" color="mutedForeground">
-          {t("common.loading")}
-        </AppText>
-      </View>
-    );
+    return <SessionSkeleton />;
   }
 
   if (sessionQuery.error || !session) {
@@ -413,6 +408,7 @@ function SessionExperience({
     onSuccess: () => {
       invalidateDownstream();
       clearActiveSessionState();
+      setCancelSheetOpen(false);
       router.push("/exercicios");
     },
   });

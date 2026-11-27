@@ -9,6 +9,7 @@ import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { TextField } from "@/components/ui/TextField";
 import { OptionGroup, type OptionItem } from "@/components/onboarding/OptionCard";
 import { MeasurementStepShell } from "@/components/measurements/MeasurementStepShell";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { ApiError } from "@/api/client";
 import { saveOnboardingMeasurements, type OnboardingMeasurementsPayload } from "@/api/checkIns";
 import { updatePreference } from "@/api/users";
@@ -19,7 +20,13 @@ import { useLocale } from "@/i18n";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
 import { addDays, daysUntilNextCheckIn, MIN_CHECK_IN_INTERVAL_DAYS } from "@/lib/date-utils";
 import { formatFullDayDate } from "@/lib/locale";
-import { TAPE_FIELD_LABEL_KEY, TAPE_LIMB_FIELDS, TAPE_TRUNK_FIELDS, type TapeField } from "@/lib/tape-fields";
+import {
+  TAPE_FIELD_HINT_KEY,
+  TAPE_FIELD_LABEL_KEY,
+  TAPE_LIMB_FIELDS,
+  TAPE_TRUNK_FIELDS,
+  type TapeField,
+} from "@/lib/tape-fields";
 import { colors } from "@/theme/colors";
 import type { User } from "@/types/user";
 
@@ -329,16 +336,24 @@ export default function MeasurementsFlowScreen() {
             {group.label.toUpperCase()}
           </AppText>
           {group.fields.map((field) => (
-            <TextField
-              key={field}
-              label={t(TAPE_FIELD_LABEL_KEY[field])}
-              keyboardType="decimal-pad"
-              value={tapeValues[field] ?? ""}
-              onChangeText={(text) => {
-                const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
-                if (next !== null) setTapeValues((current) => ({ ...current, [field]: next }));
-              }}
-            />
+            <View key={field} className="gap-1.5">
+              <View className="flex-row items-center gap-1">
+                <AppText variant="label" color="mutedForeground">
+                  {t(TAPE_FIELD_LABEL_KEY[field])}
+                </AppText>
+                <InfoTip label={t(TAPE_FIELD_LABEL_KEY[field])}>
+                  {t(TAPE_FIELD_HINT_KEY[field])}
+                </InfoTip>
+              </View>
+              <TextField
+                keyboardType="decimal-pad"
+                value={tapeValues[field] ?? ""}
+                onChangeText={(text) => {
+                  const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
+                  if (next !== null) setTapeValues((current) => ({ ...current, [field]: next }));
+                }}
+              />
+            </View>
           ))}
         </View>
       ))}

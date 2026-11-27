@@ -2,12 +2,17 @@ import { Plus } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
+import { MacroDot } from "@/components/ui/MacroDot";
+import { DraggableLogRow } from "@/components/food-diary/DraggableLogRow";
 import { useLocale } from "@/i18n";
 import { formatNumber } from "@/lib/format-number";
+import type { Macro } from "@/lib/macros";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { FoodLog } from "@/types/foodLog";
+
+const MACROS: Macro[] = ["protein", "carbs", "fat"];
 
 type HourRowProps = {
   hour: number;
@@ -16,6 +21,9 @@ type HourRowProps = {
   currentHour: number;
   onOpen: () => void;
   onEditLog: (log: FoodLog) => void;
+  onLongPressLog: (log: FoodLog) => void;
+  onDragStart: () => void;
+  onDropLog: (log: FoodLog, absoluteY: number) => void;
 };
 
 export function HourRow({
@@ -25,6 +33,9 @@ export function HourRow({
   currentHour,
   onOpen,
   onEditLog,
+  onLongPressLog,
+  onDragStart,
+  onDropLog,
 }: HourRowProps) {
   const { t } = useLocale();
   const isCurrentHour = isToday && hour === currentHour;
@@ -81,42 +92,49 @@ export function HourRow({
 
               <View className="gap-1.5">
                 {hourLogs.map((log) => (
-                  <Pressable
+                  <DraggableLogRow
                     key={log.id}
-                    onPress={() => onEditLog(log)}
-                    className="flex-row items-center justify-between gap-2"
-                  >
-                    <AppText
-                      variant="bodyMd"
-                      numberOfLines={1}
-                      className="min-w-0 flex-1"
-                    >
-                      {log.food.name}
-                    </AppText>
-                    <AppText
-                      variant="bodySm"
-                      color="mutedForeground"
-                      className="shrink-0"
-                    >
-                      {formatNumber(log.calories)} kcal
-                    </AppText>
-                  </Pressable>
+                    log={log}
+                    onEdit={() => onEditLog(log)}
+                    onLongPressMenu={() => onLongPressLog(log)}
+                    onDragStart={onDragStart}
+                    onDrop={(absoluteY) => onDropLog(log, absoluteY)}
+                  />
                 ))}
               </View>
 
-              <View className="flex-row items-center justify-between gap-2 border-t border-border pt-2">
-                <AppText variant="caption" color="mutedForeground">
-                  {hourTotal != null ? formatNumber(hourTotal.calories) : 0} kcal
-                </AppText>
-                <Pressable onPress={onOpen}>
-                  <AppText
-                    variant="label"
-                    color="primary"
-                    style={{ fontFamily: fontFamily.bold }}
-                  >
-                    + {t("common.add")}
+              <View className="gap-1 border-t border-border pt-2">
+                <View className="flex-row items-center justify-between gap-2">
+                  <AppText variant="caption" color="mutedForeground">
+                    {hourTotal != null ? formatNumber(hourTotal.calories) : 0}{" "}
+                    kcal
                   </AppText>
-                </Pressable>
+                  <Pressable onPress={onOpen}>
+                    <AppText
+                      variant="label"
+                      color="primary"
+                      style={{ fontFamily: fontFamily.bold }}
+                    >
+                      + {t("common.add")}
+                    </AppText>
+                  </Pressable>
+                </View>
+                {hourTotal != null && (
+                  <View className="flex-row items-center gap-3">
+                    {MACROS.map((macro) => (
+                      <View
+                        key={macro}
+                        className="flex-row items-center gap-1"
+                      >
+                        <MacroDot macro={macro} />
+                        <AppText variant="caption" color="mutedForeground">
+                          {t(`dashboard.macros.initials.${macro}`)}{" "}
+                          {formatNumber(hourTotal[macro])}g
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
             </Card>
           )}

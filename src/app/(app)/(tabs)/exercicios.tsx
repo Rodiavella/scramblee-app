@@ -21,6 +21,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { RegisterActivityModal } from "@/components/activities/RegisterActivityModal";
+import { ListRowsSkeleton } from "@/components/skeletons/ListRowsSkeleton";
 import { StepsPermissionNotice } from "@/components/dashboard/StepsPermissionNotice";
 import { ApiError } from "@/api/client";
 import { deleteActivity, getActivities } from "@/api/activities";
@@ -261,11 +262,7 @@ export default function ActivitiesHubScreen() {
             </Pressable>
           </View>
 
-          {workoutsQuery.isLoading && (
-            <AppText variant="bodySm" color="mutedForeground">
-              {t("common.loading")}
-            </AppText>
-          )}
+          {workoutsQuery.isLoading && <ListRowsSkeleton count={2} />}
           {!workoutsQuery.isLoading && workoutsQuery.data?.length === 0 && (
             <AppText variant="bodySm" color="mutedForeground">
               {t("activities.hub.myWorkoutsEmpty")}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentRef, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Droplet, Moon } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
@@ -20,22 +20,30 @@ import {
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { HourRow } from "@/components/food-diary/HourRow";
-import { createFoodLog } from "@/api/foodLogs";
+import {
+  createFoodLog,
+  deleteFoodLog,
+  updateFoodLog,
+  type CreateFoodLogPayload,
+} from "@/api/foodLogs";
 import { useActiveCalorieRedistribution } from "@/hooks/dashboard/useCalorieRedistribution";
 import { useLocale } from "@/i18n";
 import {
   addDays,
+  dateForHour,
   dayRange,
   isSameDay,
   naiveDateTimeHour,
   parseDateOnly,
   toDateOnlyString,
+  toNaiveIsoString,
 } from "@/lib/date-utils";
 import { formatDiaryHeaderDate } from "@/lib/locale";
 import { calculateWaterGoalMl, formatLitersValue } from "@/lib/hydration";
 import { formatNumber } from "@/lib/format-number";
 import type { Macro } from "@/lib/macros";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
+import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { FoodLog } from "@/types/foodLog";
@@ -60,8 +68,11 @@ export default function DiaryScreen() {
   const [waterDialogOpen, setWaterDialogOpen] = useState(false);
   const [showCollapsed, setShowCollapsed] = useState(false);
   const [editingLog, setEditingLog] = useState<FoodLog | null>(null);
-  const [removedToast, setRemovedToast] = useState<FoodLog | null>(null);
+  const [menuLog, setMenuLog] = useState<FoodLog | null>(null);
+  const [toast, setToast] = useState<{ message: string; undo: () => void } | null>(null);
   const [lastDayParam, setLastDayParam] = useState(params.day);
+  const hourRowRefs = useRef<Map<number, ComponentRef<typeof View> | null>>(new Map());
+  const hourBoundsRef = useRef<{ hour: number; top: number; bottom: number }[]>([]);
 
   if (params.day !== lastDayParam) {
     setLastDayParam(params.day);
@@ -109,10 +120,21 @@ export default function DiaryScreen() {
   const canGoPrev = !createdAt || !isSameDay(day, createdAt);
 
   const logsQueryKey = ["food-logs", from, to];
+  const effectiveGoal = goal
+    ? adjustMacrosForNewCalorieGoal(
+        {
+          calorieGoal: goal.calorieGoal,
+          proteinGoal: goal.proteinGoal,
+          carbGoal: goal.carbGoal,
+          fatGoal: goal.fatGoal,
+        },
+        calorieGoal,
+      )
+    : null;
   const macroGoals = {
-    protein: goal?.proteinGoal ?? 0,
-    carbs: goal?.carbGoal ?? 0,
-    fat: goal?.fatGoal ?? 0,
+    protein: effectiveGoal?.proteinGoal ?? 0,
+    carbs: effectiveGoal?.carbGoal ?? 0,
+    fat: effectiveGoal?.fatGoal ?? 0,
   };
   const dayTotalsExcludingEditing = editingLog
     ? sumNutrition(logs.filter((log) => log.id !== editingLog.id).map(nutritionFromLog))
@@ -134,10 +156,85 @@ export default function DiaryScreen() {
     router.push({ pathname: "/food-diary/log", params: { day: dateOnly, hour: String(hour) } });
   }
 
+  function foodLogRecreatePayload(log: FoodLog): CreateFoodLogPayload {
+    return log.portionId != null
+      ? {
+          foodId: log.foodId,
+          date: log.date,
+          portionId: log.portionId,
+          portionQuantity: log.portionQuantity ?? undefined,
+        }
+      : { foodId: log.foodId, date: log.date, quantity: log.quantity };
+  }
+
+  function registerHourRowRef(hour: number, node: ComponentRef<typeof View> | null) {
+    hourRowRefs.current.set(hour, node);
+  }
+
+  function measureHourRows() {
+    const entries = Array.from(hourRowRefs.current.entries());
+    const results: { hour: number; top: number; bottom: number }[] = [];
+    let remaining = entries.length;
+    if (remaining === 0) {
+      hourBoundsRef.current = [];
+      return;
+    }
+    entries.forEach(([hour, node]) => {
+      if (!node) {
+        remaining -= 1;
+        if (remaining === 0) hourBoundsRef.current = results;
+        return;
+      }
+      node.measureInWindow((_x: number, y: number, _width: number, height: number) => {
+        results.push({ hour, top: y, bottom: y + height });
+        remaining -= 1;
+        if (remaining === 0) hourBoundsRef.current = results;
+      });
+    });
+  }
+
+  function handleDropLog(log: FoodLog, absoluteY: number) {
+    const target = hourBoundsRef.current.find(
+      (bounds) => absoluteY >= bounds.top && absoluteY <= bounds.bottom,
+    );
+    if (!target) return;
+    const sourceHour = naiveDateTimeHour(log.date);
+    if (target.hour === sourceHour) return;
+    const previousDate = log.date;
+    const newDate = toNaiveIsoString(dateForHour(day, target.hour));
+    void updateFoodLog(log.id, { date: newDate }).then(() => {
+      invalidateLogs();
+      setToast({
+        message: t("foodDiary.movedToast", { hour: String(target.hour).padStart(2, "0") }),
+        undo: () => {
+          void updateFoodLog(log.id, { date: previousDate }).then(invalidateLogs);
+        },
+      });
+    });
+  }
+
+  function handleDuplicateLog(log: FoodLog) {
+    setMenuLog(null);
+    void createFoodLog(foodLogRecreatePayload(log)).then(invalidateLogs);
+  }
+
+  function handleDeleteLog(log: FoodLog) {
+    setMenuLog(null);
+    void deleteFoodLog(log.id).then(() => {
+      invalidateLogs();
+      setToast({
+        message: t("foodLog.removedToast"),
+        undo: () => {
+          void createFoodLog(foodLogRecreatePayload(log)).then(invalidateLogs);
+        },
+      });
+    });
+  }
+
   const macroValues: Record<Macro, { value: number; goal: number }> = {
-    protein: { value: dayTotals.protein, goal: goal?.proteinGoal ?? 0 },
-    carbs: { value: dayTotals.carbs, goal: goal?.carbGoal ?? 0 },
-    fat: { value: dayTotals.fat, goal: goal?.fatGoal ?? 0 },
+    protein: { value: dayTotals.protein, goal: macroGoals.protein },
+    carbs: { value: dayTotals.carbs, goal: macroGoals.carbs },
+    fat: { value: dayTotals.fat, goal: macroGoals.fat },
   };
 
   return (
@@ -271,27 +368,35 @@ export default function DiaryScreen() {
 
         {(showCollapsed || hasCollapsedLogs) &&
           COLLAPSED_HOURS.map((hour) => (
+            <View key={hour} collapsable={false} ref={(node) => registerHourRowRef(hour, node)}>
+              <HourRow
+                hour={hour}
+                logs={byHour.get(hour) ?? []}
+                isToday={isToday}
+                currentHour={today.getHours()}
+                onOpen={() => openHour(hour)}
+                onEditLog={setEditingLog}
+                onLongPressLog={setMenuLog}
+                onDragStart={measureHourRows}
+                onDropLog={handleDropLog}
+              />
+            </View>
+          ))}
+
+        {VISIBLE_HOURS.map((hour) => (
+          <View key={hour} collapsable={false} ref={(node) => registerHourRowRef(hour, node)}>
             <HourRow
-              key={hour}
               hour={hour}
               logs={byHour.get(hour) ?? []}
               isToday={isToday}
               currentHour={today.getHours()}
               onOpen={() => openHour(hour)}
               onEditLog={setEditingLog}
+              onLongPressLog={setMenuLog}
+              onDragStart={measureHourRows}
+              onDropLog={handleDropLog}
             />
-          ))}
-
-        {VISIBLE_HOURS.map((hour) => (
-          <HourRow
-            key={hour}
-            hour={hour}
-            logs={byHour.get(hour) ?? []}
-            isToday={isToday}
-            currentHour={today.getHours()}
-            onOpen={() => openHour(hour)}
-            onEditLog={setEditingLog}
-          />
+          </View>
         ))}
       </ScrollView>
 
@@ -318,32 +423,42 @@ export default function DiaryScreen() {
             }}
             onRemoved={(log) => {
               setEditingLog(null);
-              setRemovedToast(log);
               invalidateLogs();
+              setToast({
+                message: t("foodLog.removedToast"),
+                undo: () => {
+                  void createFoodLog(foodLogRecreatePayload(log)).then(invalidateLogs);
+                },
+              });
             }}
           />
         )}
       </BottomSheet>
 
-      {removedToast && (
+      <BottomSheet open={menuLog != null} onOpenChange={(open) => !open && setMenuLog(null)}>
+        {menuLog && (
+          <View className="gap-1">
+            <Pressable onPress={() => handleDuplicateLog(menuLog)} className="py-3">
+              <AppText variant="bodyMd">{t("foodDiary.duplicateAction")}</AppText>
+            </Pressable>
+            <Pressable onPress={() => handleDeleteLog(menuLog)} className="py-3">
+              <AppText variant="bodyMd" color="destructive" style={{ fontFamily: fontFamily.semibold }}>
+                {t("common.remove")}
+              </AppText>
+            </Pressable>
+          </View>
+        )}
+      </BottomSheet>
+
+      {toast && (
         <Toast
-          message={t("foodLog.removedToast")}
+          message={toast.message}
           actionLabel={t("foodLog.undo")}
           onAction={() => {
-            const log = removedToast;
-            void createFoodLog(
-              log.portionId != null
-                ? {
-                    foodId: log.foodId,
-                    date: log.date,
-                    portionId: log.portionId,
-                    portionQuantity: log.portionQuantity ?? undefined,
-                  }
-                : { foodId: log.foodId, date: log.date, quantity: log.quantity },
-            ).then(invalidateLogs);
-            setRemovedToast(null);
+            toast.undo();
+            setToast(null);
           }}
-          onDismiss={() => setRemovedToast(null)}
+          onDismiss={() => setToast(null)}
           bottomInset={insets.bottom}
         />
       )}

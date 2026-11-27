@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { WorkoutBuilderForm, workoutToBuilderExercises } from "@/components/activities/WorkoutBuilderForm";
+import { WorkoutFormSkeleton } from "@/components/skeletons/WorkoutFormSkeleton";
 import { ApiError } from "@/api/client";
 import { deleteWorkout, getWorkout, updateWorkout, type CreateWorkoutPayload } from "@/api/workouts";
 import { useLocale } from "@/i18n";
@@ -32,13 +33,7 @@ export default function EditWorkoutScreen() {
   });
 
   if (workoutQuery.isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <AppText variant="bodySm" color="mutedForeground">
-          {t("common.loading")}
-        </AppText>
-      </View>
-    );
+    return <WorkoutFormSkeleton />;
   }
 
   if (workoutQuery.error || !workoutQuery.data) {

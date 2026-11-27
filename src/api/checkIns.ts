@@ -50,10 +50,13 @@ export type OnboardingMeasurementsPayload = {
   neck?: number;
   waist?: number;
   chest?: number;
+  shoulder?: number;
   abdomen?: number;
   hip?: number;
   rightArm?: number;
   leftArm?: number;
+  rightForearm?: number;
+  leftForearm?: number;
   rightThigh?: number;
   leftThigh?: number;
   rightCalf?: number;
