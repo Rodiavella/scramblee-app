@@ -40,6 +40,7 @@ export type UserPreference = {
   dailyStepsGoal: number;
   weeklyFeedbackEnabled: boolean;
   hideWeeklyWorkoutsCard: boolean;
+  checkInBannerDismissedDate: string | null;
   bodyFatFormula: BodyFatFormula;
   onboardingStep: string | null;
 };

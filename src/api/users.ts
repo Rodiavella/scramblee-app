@@ -17,6 +17,7 @@ export type UpdatePreferencePayload = {
   includeStepsInExpenditure?: boolean;
   bodyFatFormula?: BodyFatFormula;
   hideWeeklyWorkoutsCard?: boolean;
+  checkInBannerDismissedDate?: string;
   onboardingStep?: string;
 };
 

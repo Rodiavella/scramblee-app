@@ -300,7 +300,9 @@ export default function CheckInScreen() {
                   day: formatFullDayDate(parseDateOnly(data.lastCheckIn.date), locale),
                 })}
               </AppText>
-              <AppText variant="numberMd">{formatNumber(data.lastCheckIn.weightKg)} kg</AppText>
+              <AppText variant="numberMd">
+                {data.lastCheckIn.weightKg.toFixed(1).replace(".", DECIMAL_SEPARATOR)} kg
+              </AppText>
             </View>
           )}
         </CheckInStepShell>

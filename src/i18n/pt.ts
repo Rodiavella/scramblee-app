@@ -109,6 +109,12 @@ const pt = {
       today: "Hoje",
     },
   },
+  checkInDayModal: {
+    title: "{{name}}, hoje é dia do seu check-in",
+    description: "Reserve um minuto para registrar seu peso e ver como está o seu progresso.",
+    checkInNow: "Fazer check-in",
+    later: "Deixar para depois",
+  },
   addWaterDialog: {
     title: "Adicionar água",
     description: "Quanto de água você acabou de beber?",

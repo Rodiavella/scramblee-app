@@ -8,6 +8,7 @@ import { ME_QUERY_KEY, useAuth } from "@/auth/AuthContext";
 import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
 import { CalorieRedistributionCard } from "@/components/dashboard/CalorieRedistributionCard";
+import { CheckInDayModal } from "@/components/dashboard/CheckInDayModal";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
 import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
@@ -107,6 +108,9 @@ export default function TodayScreen() {
         MIN_CHECK_IN_INTERVAL_DAYS,
       )
     : null;
+  const checkInBannerDismissedToday =
+    user?.preference?.checkInBannerDismissedDate === dateOnly;
+  const showCheckInModal = daysUntilCheckIn === 0 && !checkInBannerDismissedToday;
 
   const waterGoalMl =
     user?.preference != null
@@ -245,6 +249,8 @@ export default function TodayScreen() {
           </>
         )}
       </ScrollView>
+
+      <CheckInDayModal open={showCheckInModal} />
 
       <AddWaterDialog
         open={waterDialogOpen}

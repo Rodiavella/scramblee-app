@@ -111,6 +111,12 @@ const en: Dictionary = {
       today: "Today",
     },
   },
+  checkInDayModal: {
+    title: "{{name}}, today is your check-in day",
+    description: "Take a minute to log your weight and see how your progress is going.",
+    checkInNow: "Check in now",
+    later: "Not now",
+  },
   addWaterDialog: {
     title: "Add water",
     description: "How much water did you just drink?",
