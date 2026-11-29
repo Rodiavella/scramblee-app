@@ -373,28 +373,32 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
           {t("createFood.duplicatesHint")}
         </AppText>
         <View className="gap-1.5">
-          {duplicateCandidates?.map((food) => (
-            <View key={food.id} className="flex-row items-center justify-between gap-2 rounded-md bg-muted p-2">
-              <View className="min-w-0 flex-1">
-                <AppText variant="bodySm" numberOfLines={1}>
-                  {food.name}
-                </AppText>
-                <AppText variant="caption" color="mutedForeground">
-                  {foodSourceLabel(food, user?.id, t)} · {Math.round(food.calories)} kcal / {food.portionWeight}
-                  {foodUnitAbbr(food.baseUnit)}
-                </AppText>
+          {duplicateCandidates?.map((food) => {
+            const sourceLabel = foodSourceLabel(food, user?.id, t);
+            return (
+              <View key={food.id} className="flex-row items-center justify-between gap-2 rounded-md bg-muted p-2">
+                <View className="min-w-0 flex-1">
+                  <AppText variant="bodySm" numberOfLines={1}>
+                    {food.name}
+                  </AppText>
+                  <AppText variant="caption" color="mutedForeground">
+                    {sourceLabel ? `${sourceLabel} · ` : ""}
+                    {Math.round(food.calories)} kcal / {food.portionWeight}
+                    {foodUnitAbbr(food.baseUnit)}
+                  </AppText>
+                </View>
+                <Button
+                  label={t("createFood.useThisFood")}
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => {
+                    dismissDuplicates();
+                    onCreated(food);
+                  }}
+                />
               </View>
-              <Button
-                label={t("createFood.useThisFood")}
-                variant="secondary"
-                size="sm"
-                onPress={() => {
-                  dismissDuplicates();
-                  onCreated(food);
-                }}
-              />
-            </View>
-          ))}
+            );
+          })}
         </View>
         <Button
           label={t("createFood.createAnywayAction")}

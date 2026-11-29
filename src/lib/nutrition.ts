@@ -17,13 +17,11 @@ export function foodSourceLabel(
   food: Pick<Food, "source" | "brand" | "createdByUserId">,
   currentUserId: string | null | undefined,
   t: (key: TranslationKey) => string,
-): string {
+): string | null {
   if (food.source === "TACO") return t("foodSource.taco");
   if (food.source === "RECIPE") return t("foodSource.recipe");
   if (food.brand) return food.brand;
-  return food.createdByUserId === currentUserId
-    ? t("foodSource.mine")
-    : t("foodSource.customUnbranded");
+  return food.createdByUserId === currentUserId ? t("foodSource.mine") : null;
 }
 
 export function formatPortionCount(value: number): string {

@@ -29,14 +29,17 @@ export function IngredientPortionSheet({
   const quantityNumber = parseDecimalInput(quantity) || 0;
   const quantityGrams = selectedPortion ? quantityNumber * selectedPortion.gramsEquivalent : quantityNumber;
   const preview = calculateNutritionForQuantity(food, quantityGrams);
+  const sourceLabel = foodSourceLabel(food, user?.id, t);
 
   return (
     <View className="gap-4">
       <View>
         <AppText variant="headingMd">{food.name}</AppText>
-        <AppText variant="caption" color="mutedForeground">
-          {foodSourceLabel(food, user?.id, t)}
-        </AppText>
+        {sourceLabel && (
+          <AppText variant="caption" color="mutedForeground">
+            {sourceLabel}
+          </AppText>
+        )}
       </View>
 
       <View className="gap-2">

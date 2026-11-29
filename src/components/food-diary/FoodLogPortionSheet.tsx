@@ -96,6 +96,7 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
   const { t } = useLocale();
   const { user } = useAuth();
   const unitOptions = buildUnitOptions(food);
+  const sourceLabel = foodSourceLabel(food, user?.id, t);
 
   const initialUnitKey = isEditProps(props)
     ? props.log.portionId ?? "base"
@@ -217,9 +218,11 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <AppText variant="headingMd">{food.name}</AppText>
-          <AppText variant="caption" color="mutedForeground">
-            {foodSourceLabel(food, user?.id, t)}
-          </AppText>
+          {sourceLabel && (
+            <AppText variant="caption" color="mutedForeground">
+              {sourceLabel}
+            </AppText>
+          )}
           {food.barcode && (
             <AppText variant="caption" color="mutedForeground">
               {t("foodLog.barcodeValue", { code: food.barcode })}

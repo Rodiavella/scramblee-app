@@ -313,31 +313,36 @@ export default function FoodLogScreen() {
               )}
             </View>
           )}
-          {items?.map((food) => (
-            <Pressable
-              key={food.id}
-              onPress={() => setSelectedFood(food)}
-              className="flex-row items-center justify-between gap-3 border-b border-border py-3"
-            >
-              <View className="min-w-0 flex-1 gap-0.5">
-                <View className="flex-row items-center gap-2">
-                  <AppText variant="bodyMd" numberOfLines={1} className="flex-1">
-                    {food.brand ? `${food.name} - ${food.brand}` : food.name}
-                  </AppText>
-                  <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
-                    <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                      {foodSourceLabel(food, user?.id, t)}
+          {items?.map((food) => {
+            const sourceLabel = foodSourceLabel(food, user?.id, t);
+            return (
+              <Pressable
+                key={food.id}
+                onPress={() => setSelectedFood(food)}
+                className="flex-row items-center justify-between gap-3 border-b border-border py-3"
+              >
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <View className="flex-row items-center gap-2">
+                    <AppText variant="bodyMd" numberOfLines={1} className="flex-1">
+                      {food.brand ? `${food.name} - ${food.brand}` : food.name}
                     </AppText>
+                    {sourceLabel && (
+                      <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
+                        <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
+                          {sourceLabel}
+                        </AppText>
+                      </View>
+                    )}
                   </View>
+                  <AppText variant="caption" color="mutedForeground">
+                    {food.portionWeight}
+                    {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
+                  </AppText>
                 </View>
-                <AppText variant="caption" color="mutedForeground">
-                  {food.portionWeight}
-                  {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
-                </AppText>
-              </View>
-              <ChevronRight size={16} color={colors.mutedForeground} />
-            </Pressable>
-          ))}
+                <ChevronRight size={16} color={colors.mutedForeground} />
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={{ display: activeTab === "create-food" ? "flex" : "none" }}>

@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -9,6 +10,8 @@ import { formatNumber } from "@/lib/format-number";
 import { colors } from "@/theme/colors";
 import type { FoodLog } from "@/types/foodLog";
 
+const HOLD_BEFORE_DRAG_MS = 1000;
+
 type DraggableLogRowProps = {
   log: FoodLog;
   onEdit: () => void;
@@ -18,6 +21,10 @@ type DraggableLogRowProps = {
   onDrop: () => void;
   onDragEnd: () => void;
 };
+
+function triggerHoldHaptic() {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+}
 
 export function DraggableLogRow({
   log,
@@ -35,17 +42,12 @@ export function DraggableLogRow({
     runOnJS(onEdit)();
   });
 
-  const longPress = Gesture.LongPress()
-    .minDuration(450)
-    .maxDistance(10)
-    .onStart(() => {
-      runOnJS(onLongPressMenu)();
-    });
-
   const pan = Gesture.Pan()
-    .minDistance(10)
+    .activateAfterLongPress(HOLD_BEFORE_DRAG_MS)
     .onStart(() => {
       dragging.value = true;
+      runOnJS(triggerHoldHaptic)();
+      runOnJS(onLongPressMenu)();
       runOnJS(onDragStart)();
     })
     .onUpdate((event) => {
@@ -61,7 +63,7 @@ export function DraggableLogRow({
       runOnJS(onDragEnd)();
     });
 
-  const composed = Gesture.Simultaneous(pan, Gesture.Exclusive(longPress, tap));
+  const composed = Gesture.Simultaneous(pan, tap);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],

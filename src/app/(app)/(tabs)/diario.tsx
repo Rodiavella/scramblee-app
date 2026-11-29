@@ -226,12 +226,12 @@ export default function DiaryScreen() {
   }
 
   function handleDragStart() {
-    setMenuLog(null);
     measureHourRows();
     measureLogRows();
   }
 
   function handleDragOver(absoluteY: number) {
+    setMenuLog(null);
     const targetHour = hourBoundsRef.current.find(
       (bounds) => absoluteY >= bounds.top && absoluteY <= bounds.bottom,
     );
