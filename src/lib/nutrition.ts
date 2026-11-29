@@ -62,6 +62,11 @@ export function nutritionFromLog(log: FoodLog): Nutrition {
   };
 }
 
+export function compareFoodLogOrder(a: FoodLog, b: FoodLog): number {
+  if (a.order !== b.order) return a.order - b.order;
+  return new Date(a.date).getTime() - new Date(b.date).getTime();
+}
+
 export function sumNutrition(items: Nutrition[]): Nutrition {
   return items.reduce(
     (acc, item) => ({

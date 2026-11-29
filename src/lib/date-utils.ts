@@ -91,3 +91,16 @@ export function naiveDateTimeDay(apiDateString: string): Date {
 export function dateForHour(day: Date, hour: number): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0, 0);
 }
+
+export function toUtcEncodedIsoString(date: Date): string {
+  return new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+      date.getSeconds(),
+    ),
+  ).toISOString();
+}

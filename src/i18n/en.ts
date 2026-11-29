@@ -133,6 +133,7 @@ const en: Dictionary = {
     now: "NOW",
     duplicateAction: "Create copy",
     movedToast: "Moved to {{hour}}:00",
+    dropHereHint: "Drop here",
   },
   foodSource: {
     taco: "TACO",

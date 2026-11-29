@@ -131,6 +131,7 @@ const pt = {
     now: "AGORA",
     duplicateAction: "Criar cópia",
     movedToast: "Movido para {{hour}}:00",
+    dropHereHint: "Soltar aqui",
   },
   foodSource: {
     taco: "TACO",

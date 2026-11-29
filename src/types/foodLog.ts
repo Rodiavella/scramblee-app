@@ -13,4 +13,5 @@ export type FoodLog = {
   carbs: number;
   fat: number;
   date: string;
+  order: number;
 };

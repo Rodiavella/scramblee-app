@@ -30,3 +30,7 @@ export function updateFoodLog(id: string, payload: UpdateFoodLogPayload) {
 export function deleteFoodLog(id: string) {
   return apiClient.delete<void>(`/food-logs/${id}`);
 }
+
+export function reorderFoodLogs(order: string[]) {
+  return apiClient.patch<void>("/food-logs/reorder", { order });
+}

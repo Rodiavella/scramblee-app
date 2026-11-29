@@ -1,5 +1,7 @@
+import type { ComponentRef } from "react";
 import { Plus } from "lucide-react-native";
 import { Pressable, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { AppText } from "@/components/ui/AppText";
 import { Card } from "@/components/ui/Card";
 import { MacroDot } from "@/components/ui/MacroDot";
@@ -7,12 +9,28 @@ import { DraggableLogRow } from "@/components/food-diary/DraggableLogRow";
 import { useLocale } from "@/i18n";
 import { formatNumber } from "@/lib/format-number";
 import type { Macro } from "@/lib/macros";
-import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
+import { compareFoodLogOrder, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { FoodLog } from "@/types/foodLog";
 
 const MACROS: Macro[] = ["protein", "carbs", "fat"];
+
+function DropGapPlaceholder() {
+  const { t } = useLocale();
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(120)}
+      exiting={FadeOut.duration(120)}
+      className="items-center justify-center rounded-md border border-dashed border-primary py-2"
+    >
+      <AppText variant="caption" color="primary">
+        {t("foodDiary.dropHereHint")}
+      </AppText>
+    </Animated.View>
+  );
+}
 
 type HourRowProps = {
   hour: number;
@@ -23,7 +41,11 @@ type HourRowProps = {
   onEditLog: (log: FoodLog) => void;
   onLongPressLog: (log: FoodLog) => void;
   onDragStart: () => void;
-  onDropLog: (log: FoodLog, absoluteY: number) => void;
+  onDragOver: (absoluteY: number) => void;
+  onDragEnd: () => void;
+  onDropLog: (log: FoodLog) => void;
+  onRegisterLogRowRef: (logId: string, node: ComponentRef<typeof View> | null) => void;
+  dropInsertIndex: number | null;
 };
 
 export function HourRow({
@@ -35,14 +57,16 @@ export function HourRow({
   onEditLog,
   onLongPressLog,
   onDragStart,
+  onDragOver,
+  onDragEnd,
   onDropLog,
+  onRegisterLogRowRef,
+  dropInsertIndex,
 }: HourRowProps) {
   const { t } = useLocale();
   const isCurrentHour = isToday && hour === currentHour;
   const isFuture = isToday && hour > currentHour;
-  const hourLogs = [...logs].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-  );
+  const hourLogs = [...logs].sort(compareFoodLogOrder);
   const hourTotal =
     hourLogs.length > 0 ? sumNutrition(hourLogs.map(nutritionFromLog)) : null;
 
@@ -65,17 +89,20 @@ export function HourRow({
           {String(hour).padStart(2, "0")}:00
         </AppText>
 
-        <View className="min-w-0 flex-1">
+        <View className="min-w-0 flex-1 gap-1.5">
           {hourLogs.length === 0 ? (
-            <Pressable
-              onPress={onOpen}
-              className="min-h-6 flex-row items-center justify-between gap-2"
-            >
-              <AppText variant="bodySm" color="mutedForeground">
-                {isCurrentHour ? t("foodDiary.logNow") : ""}
-              </AppText>
-              <Plus size={16} color={colors.mutedForeground} />
-            </Pressable>
+            <>
+              {dropInsertIndex === 0 && <DropGapPlaceholder />}
+              <Pressable
+                onPress={onOpen}
+                className="min-h-6 flex-row items-center justify-between gap-2"
+              >
+                <AppText variant="bodySm" color="mutedForeground">
+                  {isCurrentHour ? t("foodDiary.logNow") : ""}
+                </AppText>
+                <Plus size={16} color={colors.mutedForeground} />
+              </Pressable>
+            </>
           ) : (
             <Card className="gap-2">
               {isCurrentHour && (
@@ -91,16 +118,23 @@ export function HourRow({
               )}
 
               <View className="gap-1.5">
-                {hourLogs.map((log) => (
-                  <DraggableLogRow
-                    key={log.id}
-                    log={log}
-                    onEdit={() => onEditLog(log)}
-                    onLongPressMenu={() => onLongPressLog(log)}
-                    onDragStart={onDragStart}
-                    onDrop={(absoluteY) => onDropLog(log, absoluteY)}
-                  />
+                {hourLogs.map((log, index) => (
+                  <View key={log.id}>
+                    {dropInsertIndex === index && <DropGapPlaceholder />}
+                    <View ref={(node) => onRegisterLogRowRef(log.id, node)} collapsable={false}>
+                      <DraggableLogRow
+                        log={log}
+                        onEdit={() => onEditLog(log)}
+                        onLongPressMenu={() => onLongPressLog(log)}
+                        onDragStart={onDragStart}
+                        onDragOver={onDragOver}
+                        onDragEnd={onDragEnd}
+                        onDrop={() => onDropLog(log)}
+                      />
+                    </View>
+                  </View>
                 ))}
+                {dropInsertIndex === hourLogs.length && <DropGapPlaceholder />}
               </View>
 
               <View className="gap-1 border-t border-border pt-2">
