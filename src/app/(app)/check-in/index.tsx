@@ -301,7 +301,7 @@ export default function CheckInScreen() {
                 })}
               </AppText>
               <AppText variant="numberMd">
-                {data.lastCheckIn.weightKg.toFixed(1).replace(".", DECIMAL_SEPARATOR)} kg
+                {data.lastCheckIn.weightKg.toFixed(2).replace(".", DECIMAL_SEPARATOR)} kg
               </AppText>
             </View>
           )}

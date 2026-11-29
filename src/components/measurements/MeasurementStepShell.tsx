@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 
@@ -14,8 +14,16 @@ export function MeasurementStepShell({ title, subtitle, children, footer }: Meas
   const insets = useSafeAreaInsets();
 
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView className="flex-1" contentContainerClassName="gap-8 px-5 pb-4">
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-8 px-5 pb-4"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <View style={{ height: insets.top + 16 }} />
         <View className="gap-2">
           <AppText variant="headingXl">{title}</AppText>
@@ -31,6 +39,6 @@ export function MeasurementStepShell({ title, subtitle, children, footer }: Meas
       <View style={{ paddingBottom: insets.bottom + 24 }} className="gap-3 bg-background px-5 pt-2">
         {footer}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

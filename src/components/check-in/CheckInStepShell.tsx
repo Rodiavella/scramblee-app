@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, X } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { colors } from "@/theme/colors";
 
 type CheckInStepShellProps = {
@@ -32,8 +33,16 @@ export function CheckInStepShell({
   const LeadingIcon = leading === "close" ? X : ChevronLeft;
 
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView className="flex-1" contentContainerClassName="gap-6 px-5 pb-4">
+    <KeyboardAvoidingView
+      className="flex-1 bg-background"
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-6 px-5 pb-4"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <View style={{ height: insets.top + 16 }} />
 
         <View className="gap-3">
@@ -44,15 +53,7 @@ export function CheckInStepShell({
             <AppText variant="label">{headerLabel}</AppText>
             <View className="size-8" />
           </View>
-          <View className="flex-row gap-1">
-            {Array.from({ length: totalSteps }, (_, index) => (
-              <View
-                key={index}
-                className="h-1 flex-1 rounded-full"
-                style={{ backgroundColor: index <= stepIndex ? colors.foreground : colors.muted }}
-              />
-            ))}
-          </View>
+          <ProgressBar value={stepIndex + 1} goal={totalSteps} indicatorClassName="bg-primary" />
         </View>
 
         <View className="gap-2">
@@ -70,6 +71,6 @@ export function CheckInStepShell({
       <View style={{ paddingBottom: insets.bottom + 24 }} className="gap-3 bg-background px-5 pt-2">
         {footer}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
