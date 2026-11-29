@@ -350,13 +350,11 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
         <Button label={t("createFood.cancel")} variant="secondary" className="flex-1" onPress={onCancel} />
         <Button
           label={
-            checkingDuplicates
-              ? t("createFood.checkingDuplicates")
-              : mutation.isPending
-                ? t("createFood.creating")
-                : editingFood
-                  ? t("createFood.save")
-                  : t("createFood.create")
+            checkingDuplicates || mutation.isPending
+              ? t("createFood.saving")
+              : editingFood
+                ? t("createFood.save")
+                : t("createFood.create")
           }
           className="flex-1"
           disabled={mutation.isPending || checkingDuplicates || hasInvalidPortion}

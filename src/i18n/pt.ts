@@ -246,6 +246,7 @@ const pt = {
     sodiumLabel: "Sódio (mg)",
     cancel: "Cancelar",
     creating: "Criando...",
+    saving: "Salvando...",
     create: "Criar alimento",
     save: "Salvar",
   },

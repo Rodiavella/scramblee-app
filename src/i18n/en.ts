@@ -245,6 +245,7 @@ const en: Dictionary = {
     sodiumLabel: "Sodium (mg)",
     cancel: "Cancel",
     creating: "Creating...",
+    saving: "Saving...",
     create: "Create food",
     save: "Save",
   },
