@@ -167,6 +167,8 @@ export default function FoodLogScreen() {
     setSearch("");
     setInitialBarcode(undefined);
     setCreateFoodPrefillKey((key) => key + 1);
+    void queryClient.invalidateQueries({ queryKey: ["foods-search"] });
+    void queryClient.invalidateQueries({ queryKey: ["foods-recent"] });
   }
 
   function handleRecipeCreated(food: Food) {
