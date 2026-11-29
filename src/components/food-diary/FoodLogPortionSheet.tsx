@@ -13,6 +13,7 @@ import {
   updateFoodLog,
   type CreateFoodLogPayload,
 } from "@/api/foodLogs";
+import { useAuth } from "@/auth/AuthContext";
 import { useLocale } from "@/i18n";
 import { dateForHour, naiveDateTimeDay, toNaiveIsoString } from "@/lib/date-utils";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
@@ -93,6 +94,7 @@ function isEditProps(props: FoodLogPortionSheetProps): props is EditModeProps {
 export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
   const { food, calorieGoal, macroGoals, dayTotalsExcluding, onEditFood } = props;
   const { t } = useLocale();
+  const { user } = useAuth();
   const unitOptions = buildUnitOptions(food);
 
   const initialUnitKey = isEditProps(props)
@@ -216,7 +218,7 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
         <View className="flex-1 gap-0.5">
           <AppText variant="headingMd">{food.name}</AppText>
           <AppText variant="caption" color="mutedForeground">
-            {foodSourceLabel(food, t)}
+            {foodSourceLabel(food, user?.id, t)}
           </AppText>
           {food.barcode && (
             <AppText variant="caption" color="mutedForeground">

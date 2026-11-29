@@ -19,6 +19,7 @@ import {
 import { FoodLogPortionSheet } from "@/components/food-diary/FoodLogPortionSheet";
 import { IngredientPortionSheet } from "@/components/food-diary/IngredientPortionSheet";
 import { ListRowsSkeleton } from "@/components/skeletons/ListRowsSkeleton";
+import { useAuth } from "@/auth/AuthContext";
 import { deleteFoodLog } from "@/api/foodLogs";
 import { getFoodByBarcode, getRecentFoods, searchFoods } from "@/api/foods";
 import { getRecipes } from "@/api/recipes";
@@ -27,7 +28,7 @@ import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
 import { dayRange, parseDateOnly, toDateOnlyString } from "@/lib/date-utils";
-import { foodUnitAbbr, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
+import { foodSourceLabel, foodUnitAbbr, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
@@ -42,6 +43,7 @@ export default function FoodLogScreen() {
   const params = useLocalSearchParams<{ day?: string; hour?: string }>();
   const queryClient = useQueryClient();
   const { t } = useLocale();
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
 
   const day = params.day ? parseDateOnly(params.day) : new Date();
@@ -324,11 +326,7 @@ export default function FoodLogScreen() {
                   </AppText>
                   <View className="shrink-0 rounded-full bg-muted px-2 py-0.5">
                     <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                      {food.source === "TACO"
-                        ? t("foodSource.taco")
-                        : food.source === "RECIPE"
-                          ? t("foodSource.recipe")
-                          : t("foodSource.mine")}
+                      {foodSourceLabel(food, user?.id, t)}
                     </AppText>
                   </View>
                 </View>

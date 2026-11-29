@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { NumericField } from "@/components/ui/NumericField";
 import { TextField } from "@/components/ui/TextField";
+import { useAuth } from "@/auth/AuthContext";
 import { ApiError } from "@/api/client";
 import { createFood, getFoodDuplicates, updateFood, type CreateFoodPayload } from "@/api/foods";
 import { useLocale } from "@/i18n";
@@ -41,6 +42,8 @@ function toOptionalInputValue(value: number | null | undefined): string {
 
 export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCreated, onCancel }: CreateFoodFormProps) {
   const { t } = useLocale();
+  const { user } = useAuth();
+  const canEditInPlace = editingFood != null && editingFood.createdByUserId === user?.id;
   const form = useForm<CreateFoodFormInput, unknown, CreateFoodFormOutput>({
     resolver: zodResolver(createFoodFormSchema(t, !!initialBarcode)),
     defaultValues: {
@@ -71,7 +74,9 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
 
   const mutation = useMutation({
     mutationFn: (data: CreateFoodPayload) =>
-      editingFood ? updateFood(editingFood.id, data) : createFood(data),
+      editingFood && editingFood.createdByUserId === user?.id
+        ? updateFood(editingFood.id, data)
+        : createFood(data),
     onSuccess: onCreated,
   });
 
@@ -99,7 +104,7 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
       carbs: payload.carbs,
       fat: payload.fat,
     }).then(
-      (result) => result.filter((food) => food.id !== editingFood?.id),
+      (result) => result.filter((food) => !(canEditInPlace && food.id === editingFood?.id)),
       () => [],
     );
     setCheckingDuplicates(false);
@@ -375,7 +380,7 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
                   {food.name}
                 </AppText>
                 <AppText variant="caption" color="mutedForeground">
-                  {foodSourceLabel(food, t)} · {Math.round(food.calories)} kcal / {food.portionWeight}
+                  {foodSourceLabel(food, user?.id, t)} · {Math.round(food.calories)} kcal / {food.portionWeight}
                   {foodUnitAbbr(food.baseUnit)}
                 </AppText>
               </View>

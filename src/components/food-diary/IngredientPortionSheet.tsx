@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { useAuth } from "@/auth/AuthContext";
 import { useLocale } from "@/i18n";
 import { parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
 import { calculateNutritionForQuantity, foodSourceLabel, foodUnitAbbr, formatPortionCount } from "@/lib/nutrition";
@@ -20,6 +21,7 @@ export function IngredientPortionSheet({
   onConfirm: (quantityGrams: number) => void;
 }) {
   const { t } = useLocale();
+  const { user } = useAuth();
   const [quantity, setQuantity] = useState("100");
   const [unitKey, setUnitKey] = useState("grams");
 
@@ -33,7 +35,7 @@ export function IngredientPortionSheet({
       <View>
         <AppText variant="headingMd">{food.name}</AppText>
         <AppText variant="caption" color="mutedForeground">
-          {foodSourceLabel(food, t)}
+          {foodSourceLabel(food, user?.id, t)}
         </AppText>
       </View>
 

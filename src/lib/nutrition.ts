@@ -14,13 +14,16 @@ export function foodUnitAbbr(unit: FoodUnit): string {
 }
 
 export function foodSourceLabel(
-  food: Pick<Food, "source" | "brand">,
+  food: Pick<Food, "source" | "brand" | "createdByUserId">,
+  currentUserId: string | null | undefined,
   t: (key: TranslationKey) => string,
 ): string {
   if (food.source === "TACO") return t("foodSource.taco");
   if (food.source === "RECIPE") return t("foodSource.recipe");
   if (food.brand) return food.brand;
-  return t("foodSource.customUnbranded");
+  return food.createdByUserId === currentUserId
+    ? t("foodSource.mine")
+    : t("foodSource.customUnbranded");
 }
 
 export function formatPortionCount(value: number): string {
