@@ -10,7 +10,8 @@ import { formatNumber } from "@/lib/format-number";
 import { colors } from "@/theme/colors";
 import type { FoodLog } from "@/types/foodLog";
 
-const HOLD_BEFORE_DRAG_MS = 1000;
+const HOLD_BEFORE_DRAG_MS = 500;
+const MOVE_DEADZONE_PX = 6;
 
 type DraggableLogRowProps = {
   log: FoodLog;
@@ -37,6 +38,7 @@ export function DraggableLogRow({
 }: DraggableLogRowProps) {
   const translateY = useSharedValue(0);
   const dragging = useSharedValue(false);
+  const startAbsoluteY = useSharedValue(0);
 
   const tap = Gesture.Tap().onEnd(() => {
     runOnJS(onEdit)();
@@ -44,15 +46,18 @@ export function DraggableLogRow({
 
   const pan = Gesture.Pan()
     .activateAfterLongPress(HOLD_BEFORE_DRAG_MS)
-    .onStart(() => {
+    .onStart((event) => {
       dragging.value = true;
+      startAbsoluteY.value = event.absoluteY;
       runOnJS(triggerHoldHaptic)();
       runOnJS(onLongPressMenu)();
       runOnJS(onDragStart)();
     })
     .onUpdate((event) => {
       translateY.value = event.translationY;
-      runOnJS(onDragOver)(event.absoluteY);
+      if (Math.abs(event.absoluteY - startAbsoluteY.value) > MOVE_DEADZONE_PX) {
+        runOnJS(onDragOver)(event.absoluteY);
+      }
     })
     .onEnd(() => {
       runOnJS(onDrop)();
