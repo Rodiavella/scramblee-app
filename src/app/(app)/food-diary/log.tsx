@@ -101,8 +101,8 @@ export default function FoodLogScreen() {
   const logsQueryKey = ["food-logs", from, to];
 
   const recentQuery = useQuery({
-    queryKey: ["foods-recent"],
-    queryFn: getRecentFoods,
+    queryKey: ["foods-recent", hour],
+    queryFn: () => getRecentFoods(hour),
     enabled: debouncedSearch.length === 0,
   });
 

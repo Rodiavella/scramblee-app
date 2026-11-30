@@ -13,8 +13,11 @@ export function getFoodByBarcode(barcode: string) {
   );
 }
 
-export function getRecentFoods() {
-  return apiClient.get<Food[]>("/foods/recent");
+export function getRecentFoods(hour?: number) {
+  const params = new URLSearchParams();
+  if (hour != null) params.set("hour", String(hour));
+  const query = params.toString();
+  return apiClient.get<Food[]>(`/foods/recent${query ? `?${query}` : ""}`);
 }
 
 export type FoodDuplicatesQuery = {
