@@ -18,7 +18,12 @@ import { useLatestCheckIn } from "@/hooks/dashboard/useLatestCheckIn";
 import { MEASUREMENTS_FLOW_DONE_STEP } from "@/hooks/useOnboardingStatus";
 import { useLocale } from "@/i18n";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
-import { addDays, daysUntilNextCheckIn, MIN_CHECK_IN_INTERVAL_DAYS } from "@/lib/date-utils";
+import {
+  addDays,
+  daysUntilNextCheckIn,
+  MIN_CHECK_IN_INTERVAL_DAYS,
+  naiveDateTimeDay,
+} from "@/lib/date-utils";
 import { formatFullDayDate } from "@/lib/locale";
 import {
   TAPE_FIELD_HINT_KEY,
@@ -65,7 +70,7 @@ export default function MeasurementsFlowScreen() {
   const checkInWeekday = user?.preference?.checkInWeekday ?? null;
   const lastCheckInDate =
     latestCheckInQuery.data && !latestCheckInQuery.data.onboarding
-      ? new Date(latestCheckInQuery.data.date)
+      ? naiveDateTimeDay(latestCheckInQuery.data.date)
       : null;
 
   function nextCheckInDate(thresholdDays: number): Date | null {

@@ -15,7 +15,12 @@ import {
 } from "@/api/foodLogs";
 import { useAuth } from "@/auth/AuthContext";
 import { useLocale } from "@/i18n";
-import { dateForHour, naiveDateTimeDay, toNaiveIsoString } from "@/lib/date-utils";
+import {
+  dateForHour,
+  naiveDateTimeDay,
+  naiveDateTimeHour,
+  toNaiveIsoString,
+} from "@/lib/date-utils";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
 import { formatNumber } from "@/lib/format-number";
 import {
@@ -110,7 +115,9 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
     : food.portions.length > 0
       ? 1
       : 100;
-  const hour = isEditProps(props) ? 0 : props.hour;
+  // Edit mode has no hour picker of its own -- keep the log's current
+  // hour, instead of silently moving it to midnight on every save.
+  const hour = isEditProps(props) ? naiveDateTimeHour(props.log.date) : props.hour;
 
   const [unitKey, setUnitKey] = useState(initialUnitKey);
   const [quantityInput, setQuantityInput] = useState(toInputValue(initialQuantityNumber));

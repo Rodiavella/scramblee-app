@@ -28,7 +28,10 @@ import {
   updateFoodLog,
   type CreateFoodLogPayload,
 } from "@/api/foodLogs";
-import { useActiveCalorieRedistribution } from "@/hooks/dashboard/useCalorieRedistribution";
+import {
+  invalidateCalorieRedistributionIfYesterday,
+  useActiveCalorieRedistribution,
+} from "@/hooks/dashboard/useCalorieRedistribution";
 import { useLocale } from "@/i18n";
 import {
   addDays,
@@ -156,6 +159,7 @@ export default function DiaryScreen() {
 
   function invalidateLogs() {
     void queryClient.invalidateQueries({ queryKey: logsQueryKey });
+    invalidateCalorieRedistributionIfYesterday(queryClient, day);
   }
 
   function openHour(hour: number) {

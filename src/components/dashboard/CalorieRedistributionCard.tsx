@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { router } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal, Pressable, View } from "react-native";
 import {
@@ -31,7 +32,14 @@ export function CalorieRedistributionCard({
   const { t } = useLocale();
   const queryClient = useQueryClient();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  // Tracks which exact suggestion (source day + deviation) the user has
+  // already dismissed/acted on, instead of a plain boolean -- this
+  // component stays mounted across tab switches, so a plain "dismissed"
+  // flag would stay true forever and the banner would never come back
+  // even after editing yesterday's log flips a deficit into a surplus
+  // (or changes the amount), which recomputes the suggestion with a
+  // different signature.
+  const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
   const [undoConfirmOpen, setUndoConfirmOpen] = useState(false);
 
   const cancelMutation = useMutation({
@@ -53,9 +61,20 @@ export function CalorieRedistributionCard({
     },
   });
 
+  function dismiss() {
+    if (suggestion?.suggested) {
+      setDismissedSignature(`${suggestion.sourceDate}:${suggestion.deviationKcal}`);
+    }
+  }
+
   function handleDecline() {
-    setDismissed(true);
+    dismiss();
     declineMutation.mutate();
+  }
+
+  function handleCompleteLog(sourceDate: string) {
+    dismiss();
+    router.push({ pathname: "/diario", params: { day: sourceDate } });
   }
 
   if (active) {
@@ -97,7 +116,8 @@ export function CalorieRedistributionCard({
   }
 
   const isSurplus = suggestion.deviationKcal > 0;
-  const announcementVisible = !dismissed;
+  const suggestionSignature = `${suggestion.sourceDate}:${suggestion.deviationKcal}`;
+  const announcementVisible = dismissedSignature !== suggestionSignature;
 
   return (
     <>
@@ -111,7 +131,7 @@ export function CalorieRedistributionCard({
           className="flex-1 items-center justify-center bg-black/50 px-6"
           onPress={handleDecline}
         >
-          <Pressable onPress={() => {}} className="w-full gap-4 rounded-md bg-card p-4">
+          <Pressable onPress={() => {}} className="w-full gap-6 rounded-md bg-card p-4">
             <AppText variant="headingMd">
               {t(
                 isSurplus
@@ -146,18 +166,29 @@ export function CalorieRedistributionCard({
               )}
             </AppText>
 
-            <View className="flex-row justify-end gap-3">
+            <View className="gap-4">
+              <Button
+                label={t("calorieRedistribution.bannerAction")}
+                className="w-full"
+                variant="primary"
+                onPress={() => {
+                  dismiss();
+                  setSheetOpen(true);
+                }}
+              />
+              {!isSurplus && (
+                <Button
+                  label={t("calorieRedistribution.bannerCompleteLog")}
+                  variant="secondary"
+                  className="w-full"
+                  onPress={() => handleCompleteLog(suggestion.sourceDate)}
+                />
+              )}
               <Button
                 label={t("calorieRedistribution.bannerDismiss")}
                 variant="ghost"
+                className="w-full"
                 onPress={handleDecline}
-              />
-              <Button
-                label={t("calorieRedistribution.bannerAction")}
-                onPress={() => {
-                  setDismissed(true);
-                  setSheetOpen(true);
-                }}
               />
             </View>
           </Pressable>
@@ -169,7 +200,7 @@ export function CalorieRedistributionCard({
         onOpenChange={setSheetOpen}
         date={date}
         suggestion={suggestion}
-        onApplied={() => setDismissed(true)}
+        onApplied={dismiss}
         onDecline={handleDecline}
       />
     </>

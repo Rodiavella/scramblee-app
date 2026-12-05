@@ -23,7 +23,10 @@ import { useAuth } from "@/auth/AuthContext";
 import { deleteFoodLog } from "@/api/foodLogs";
 import { getFoodByBarcode, getRecentFoods, searchFoods } from "@/api/foods";
 import { getRecipes } from "@/api/recipes";
-import { useActiveCalorieRedistribution } from "@/hooks/dashboard/useCalorieRedistribution";
+import {
+  invalidateCalorieRedistributionIfYesterday,
+  useActiveCalorieRedistribution,
+} from "@/hooks/dashboard/useCalorieRedistribution";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
@@ -428,6 +431,7 @@ export default function FoodLogScreen() {
                 setDebouncedSearch("");
                 setToast({ message: t("foodLog.addedToast", { name: log.food.name }), logId: log.id });
                 void queryClient.invalidateQueries({ queryKey: logsQueryKey });
+                invalidateCalorieRedistributionIfYesterday(queryClient, day);
               }}
             />
           ))}
@@ -458,9 +462,10 @@ export default function FoodLogScreen() {
           message={toast.message}
           actionLabel={t("foodLog.undo")}
           onAction={() => {
-            void deleteFoodLog(toast.logId).then(() =>
-              queryClient.invalidateQueries({ queryKey: logsQueryKey }),
-            );
+            void deleteFoodLog(toast.logId).then(() => {
+              void queryClient.invalidateQueries({ queryKey: logsQueryKey });
+              invalidateCalorieRedistributionIfYesterday(queryClient, day);
+            });
             setAddedCount((count) => Math.max(0, count - 1));
             setToast(null);
           }}

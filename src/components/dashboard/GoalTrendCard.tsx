@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { WeeklyBalanceChart } from "@/components/dashboard/WeeklyBalanceChart";
 import { useLocale } from "@/i18n";
-import { toDateOnlyString } from "@/lib/date-utils";
+import { naiveDateTimeDay, toDateOnlyString } from "@/lib/date-utils";
 import { formatWeekdayLong } from "@/lib/locale";
 import { DELTA_RANGE, weeklyChangeKg } from "@/lib/goal-calculator";
 import { colors } from "@/theme/colors";
@@ -64,7 +64,7 @@ export function GoalTrendCard({
   const averageRounded = avgBalance != null ? Math.round(avgBalance) : null;
 
   const updatedLabel =
-    updatedAt != null ? formatWeekdayLong(new Date(updatedAt), locale) : null;
+    updatedAt != null ? formatWeekdayLong(naiveDateTimeDay(updatedAt), locale) : null;
 
   const paceMarkerPercent =
     plannedWeeklyRateKg != null
@@ -75,8 +75,8 @@ export function GoalTrendCard({
     <Card className="gap-5">
       {plannedBalance != null && (
         <>
-          <View className="gap-3">
-            <View className="flex-row items-baseline justify-between">
+          <View className="gap-4">
+            <View className="flex-row items-start justify-between">
               <View className="gap-1">
                 <AppText variant="caption" color="mutedForeground">
                   {t("dashboard.goalTrend.trendLabel")}
@@ -98,20 +98,22 @@ export function GoalTrendCard({
               </View>
 
               {plannedWeeklyRateKg != null && (
-                <View className="flex-row items-baseline gap-1">
+                <View className="items-end gap-1">
                   <AppText variant="caption" color="mutedForeground">
                     {t("dashboard.goalTrend.plannedLabel")}
                   </AppText>
-                  <AppText variant="numberMd">
-                    {formatSignedKg(plannedWeeklyRateKg)}
-                  </AppText>
-                  <AppText
-                    variant="caption"
-                    color="mutedForeground"
-                    style={{ fontFamily: fontFamily.bold }}
-                  >
-                    {t("dashboard.goalTrend.weeklyUnit")}
-                  </AppText>
+                  <View className="flex-row items-baseline gap-1">
+                    <AppText variant="numberMd">
+                      {formatSignedKg(plannedWeeklyRateKg)}
+                    </AppText>
+                    <AppText
+                      variant="caption"
+                      color="mutedForeground"
+                      style={{ fontFamily: fontFamily.bold }}
+                    >
+                      {t("dashboard.goalTrend.weeklyUnit")}
+                    </AppText>
+                  </View>
                 </View>
               )}
             </View>

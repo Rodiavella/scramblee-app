@@ -37,6 +37,7 @@ import {
   daysUntilNextCheckIn,
   dayRange,
   MIN_CHECK_IN_INTERVAL_DAYS,
+  naiveDateTimeDay,
   toDateOnlyString,
 } from "@/lib/date-utils";
 import { colors } from "@/theme/colors";
@@ -102,7 +103,7 @@ export default function TodayScreen() {
   const daysUntilCheckIn = user?.preference?.checkInWeekday
     ? daysUntilNextCheckIn(
         latestCheckInQuery.data && !latestCheckInQuery.data.onboarding
-          ? new Date(latestCheckInQuery.data.date)
+          ? naiveDateTimeDay(latestCheckInQuery.data.date)
           : null,
         user.preference.checkInWeekday,
         MIN_CHECK_IN_INTERVAL_DAYS,

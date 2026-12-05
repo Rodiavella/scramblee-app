@@ -62,14 +62,22 @@ export function MetricMiniCard({
         {title}
       </AppText>
 
-      <View className="flex-row items-baseline gap-1.5">
-        <AppText variant="numberLg">{formatValue(value)}</AppText>
+      {/*
+        A single Text node (goal/unit nested inside the value) instead of two
+        siblings in a row: with large values (e.g. "11.073" steps), two
+        separate Texts let the second one wrap onto its own line once the
+        row ran out of width, breaking the card's layout. Nesting them keeps
+        it one line and lets numberOfLines+adjustsFontSizeToFit shrink the
+        whole thing together instead.
+      */}
+      <AppText variant="numberLg" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        {formatValue(value)}
         {goal != null && (
           <AppText variant="bodyMd" color="mutedForeground">
-            {`/ ${formatValue(goal)} ${unit}`}
+            {` / ${formatValue(goal)} ${unit}`}
           </AppText>
         )}
-      </View>
+      </AppText>
 
       <View className="h-2 w-full overflow-hidden rounded-full bg-muted">
         <Animated.View
