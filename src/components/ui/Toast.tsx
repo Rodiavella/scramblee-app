@@ -9,9 +9,10 @@ type ToastProps = {
   onAction?: () => void;
   onDismiss: () => void;
   bottomInset: number;
+  bottomOffset?: number;
 };
 
-export function Toast({ message, actionLabel, onAction, onDismiss, bottomInset }: ToastProps) {
+export function Toast({ message, actionLabel, onAction, onDismiss, bottomInset, bottomOffset }: ToastProps) {
   useEffect(() => {
     const timeout = setTimeout(onDismiss, 4000);
     return () => clearTimeout(timeout);
@@ -20,7 +21,7 @@ export function Toast({ message, actionLabel, onAction, onDismiss, bottomInset }
   return (
     <View
       className="absolute inset-x-4 flex-row items-center justify-between gap-3 rounded-md bg-foreground px-3 py-2.5"
-      style={{ bottom: bottomInset + 80 }}
+      style={{ bottom: bottomOffset ?? bottomInset + 80 }}
     >
       <AppText variant="bodySm" color="background" numberOfLines={1} className="min-w-0 flex-1">
         {message}

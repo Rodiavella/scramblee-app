@@ -21,6 +21,7 @@ import { colors } from "@/theme/colors";
 import { fontFamily, textStyles } from "@/theme/typography";
 import type { Locale } from "@/types/locale";
 import type { BodyFatFormula, MeasurementFrequency, MeasurementSystem, Weekday } from "@/types/user";
+import { useFloatingTabBarHeight } from "@/components/navigation/FloatingTabBar";
 
 const MEASUREMENT_FREQUENCY_OPTIONS: { value: MeasurementFrequency }[] = [
   { value: "EVERY_CHECKIN" },
@@ -40,6 +41,7 @@ const DELETE_REASON_CODES = [
 ] as const;
 
 export default function SettingsScreen() {
+  const tabBarHeight = useFloatingTabBarHeight();
   const { user, logout } = useAuth();
   const { locale, setLocale, t } = useLocale();
   const insets = useSafeAreaInsets();
@@ -153,7 +155,8 @@ export default function SettingsScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-10">
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4"
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}>
         <View style={{ height: insets.top + 8 }} />
         <AppText variant="headingXl">{t("settings.title")}</AppText>
 

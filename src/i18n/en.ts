@@ -110,6 +110,17 @@ const en: Dictionary = {
         "Basal Metabolic Rate: how much your body burns at rest, just to keep working.",
       today: "Today",
     },
+    weightEvolution: {
+      title: "Weight progress",
+      currentLabel: "Current weight",
+      nextCheckInLabel: "Expected at next check-in",
+      actualLegend: "your check-in weight",
+      plannedLegend: "planned path",
+      projectionLegend: "projection at your current pace",
+      bodyFatLegend: "body fat % (right axis)",
+      bodyFatTooltip: "{{value}} body fat",
+      firstCheckInHint: "Your weight shows up here after each weekly check-in."
+    },
   },
   checkInDayModal: {
     title: "{{name}}, today is your check-in day",
@@ -731,6 +742,13 @@ const en: Dictionary = {
       save: "Save activity",
     },
     session: {
+      unilateralTag: "Unilateral",
+      unilateralToggle: "Do it unilaterally",
+      unilateralLockedHint: "To switch, remove the sets already logged for this exercise.",
+      rightSideShort: "R",
+      rightSide: "Right side",
+      leftSideShort: "L",
+      leftSide: "Left side",
       loadError: "Couldn't load the workout.",
       finishedTitle: "Workout finished!",
       backToActivities: "Back to Activities",
@@ -805,6 +823,9 @@ const en: Dictionary = {
     },
   },
   workoutBuilder: {
+    unilateralTag: "Unilateral",
+    unilateralLabel: "Do it unilaterally",
+    unilateralHint: "Logs weight and reps for each side separately.",
     newTitle: "Create workout",
     editTitle: "Edit workout",
     createSubmitLabel: "Save workout",
@@ -885,9 +906,17 @@ const en: Dictionary = {
     secondaryMusclesPlaceholder: "Select muscles",
     secondaryMusclesHint: "These muscles get half credit toward weekly volume.",
     multiSelectDone: "Done ({{count}})",
-    unilateralLabel: "Unilateral exercise",
-    unilateralHint:
-      "Done one side of the body at a time (e.g. lunge, single-arm row).",
+    lateralityLabel: "Body sides",
+    laterality: {
+      BILATERAL: "Bilateral",
+      UNILATERAL: "Unilateral",
+      OPTIONAL: "Either",
+    },
+    lateralityHint: {
+      BILATERAL: "Done with both sides at the same time.",
+      UNILATERAL: "Done one side of the body at a time (e.g. lunge, single-arm row).",
+      OPTIONAL: "Can be done with both sides or one at a time. You choose in the workout.",
+    },
     moreDetails: "More details",
     movementPatternLabel: "Movement pattern (optional)",
     onlyYouSeeNote: "This exercise is visible only to you.",

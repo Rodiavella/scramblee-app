@@ -3,7 +3,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { MultiSelectSheet } from "@/components/ui/MultiSelectSheet";
@@ -15,6 +15,7 @@ import { useLocale } from "@/i18n";
 import { getExerciseName } from "@/lib/exercise-name";
 import {
   createExerciseFormSchema,
+  EXERCISE_LATERALITY_OPTIONS,
   EXERCISE_MEASUREMENT_TYPE_OPTIONS,
   type CreateExerciseFormInput,
   type CreateExerciseFormOutput,
@@ -41,7 +42,7 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
       muscleSubRegion: editingExercise?.muscleSubRegion ?? "",
       measurementType: editingExercise?.measurementType ?? "REPS_WEIGHT",
       movementPattern: editingExercise?.movementPattern ?? "",
-      unilateral: editingExercise?.unilateral ?? false,
+      laterality: editingExercise?.laterality ?? "BILATERAL",
     },
   });
 
@@ -64,6 +65,7 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
 
   const selectedGroup = form.watch("primaryMuscleGroup");
   const measurementType = form.watch("measurementType");
+  const laterality = form.watch("laterality");
   const movementPattern = form.watch("movementPattern");
   const muscleSubRegion = form.watch("muscleSubRegion");
   const subRegionOptions = MUSCLE_SUB_REGION_OPTIONS.filter((option) => option.parent === selectedGroup);
@@ -178,26 +180,39 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
         </AppText>
       </View>
 
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1">
-          <AppText variant="bodySm" style={{ fontFamily: fontFamily.semibold }}>
-            {t("createExercise.unilateralLabel")}
-          </AppText>
-          <AppText variant="caption" color="mutedForeground">
-            {t("createExercise.unilateralHint")}
-          </AppText>
-        </View>
+      <View className="gap-1.5">
+        <AppText variant="label">{t("createExercise.lateralityLabel")}</AppText>
         <Controller
           control={form.control}
-          name="unilateral"
+          name="laterality"
           render={({ field }) => (
-            <Switch
-              value={field.value}
-              onValueChange={field.onChange}
-              trackColor={{ true: colors.primary, false: colors.muted }}
-            />
+            <View className="flex-row gap-2">
+              {EXERCISE_LATERALITY_OPTIONS.map((option) => {
+                const active = field.value === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    onPress={() => field.onChange(option.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    className="flex-1 items-center rounded-full py-2"
+                    style={{ backgroundColor: active ? colors.foreground : colors.muted }}
+                  >
+                    <AppText
+                      variant="label"
+                      style={{ fontFamily: fontFamily.bold, color: active ? colors.background : colors.foreground }}
+                    >
+                      {t(`createExercise.laterality.${option.value}`)}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
           )}
         />
+        <AppText variant="caption" color="mutedForeground">
+          {t(`createExercise.lateralityHint.${laterality}`)}
+        </AppText>
       </View>
 
       <Pressable onPress={() => setShowMoreDetails((value) => !value)} className="flex-row items-center gap-1.5 self-start">

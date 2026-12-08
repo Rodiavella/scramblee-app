@@ -16,6 +16,12 @@ export const EXERCISE_MEASUREMENT_TYPE_OPTIONS = [
   { value: "DURATION" },
 ] as const;
 
+export const EXERCISE_LATERALITY_OPTIONS = [
+  { value: "BILATERAL" },
+  { value: "UNILATERAL" },
+  { value: "OPTIONAL" },
+] as const;
+
 export function createExerciseFormSchema(t: (key: TranslationKey) => string) {
   return z.object({
     name: z.string().min(1, t("createExercise.schema.requireName")),
@@ -42,7 +48,7 @@ export function createExerciseFormSchema(t: (key: TranslationKey) => string) {
       .union([z.enum(MOVEMENT_PATTERN_VALUES), z.literal("")])
       .optional()
       .transform((value) => (value ? value : undefined)),
-    unilateral: z.boolean(),
+    laterality: z.enum(["BILATERAL", "UNILATERAL", "OPTIONAL"]),
   });
 }
 

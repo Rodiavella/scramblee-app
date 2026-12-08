@@ -13,6 +13,7 @@ import type { User } from "@/types/user";
 import {
   clearTokens,
   hydrateTokensFromStorage,
+  isSessionRejected,
   setTokens,
   setUnauthorizedHandler,
 } from "@/api/client";
@@ -64,7 +65,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryKey: ME_QUERY_KEY,
     queryFn: getCurrentUser,
     enabled: bootstrapped && hasStoredSession,
-    retry: false,
+    retry: (failureCount, error) => !isSessionRejected(error) && failureCount < 4,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
   });
 
   const login = useCallback(

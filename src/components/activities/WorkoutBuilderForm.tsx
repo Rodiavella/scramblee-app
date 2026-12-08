@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
 import { ArrowDown, ArrowUp, ChevronDown, Trash2, X } from "lucide-react-native";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, Switch, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -37,6 +37,7 @@ export type BuilderExercise = {
   tempId: string;
   exercise: Exercise;
   restSeconds: string;
+  unilateral: boolean;
   sets: BuilderSet[];
 };
 
@@ -81,6 +82,7 @@ export function workoutToBuilderExercises(workout: Workout): BuilderExercise[] {
       tempId: generateTempId(),
       exercise: workoutExercise.exercise,
       restSeconds: workoutExercise.restSeconds != null ? String(workoutExercise.restSeconds) : "",
+      unilateral: workoutExercise.unilateral,
       sets: [...workoutExercise.sets]
         .sort((a, b) => a.setNumber - b.setNumber)
         .map((set) => ({
@@ -103,6 +105,7 @@ function serializeForComparison(name: string, daysOfWeek: DayOfWeek[], exercises
     exercises: exercises.map((item) => ({
       exerciseId: item.exercise.id,
       restSeconds: item.restSeconds,
+      unilateral: item.unilateral,
       sets: item.sets.map((set) => ({
         repsMin: set.repsMin,
         repsMax: set.repsMax,
@@ -183,6 +186,7 @@ export function WorkoutBuilderForm({
           tempId: generateTempId(),
           exercise,
           restSeconds: "",
+          unilateral: exercise.laterality === "UNILATERAL",
           sets: defaultBuilderSets(exercise),
         })),
       ]);
@@ -266,6 +270,7 @@ export function WorkoutBuilderForm({
         exerciseId: item.exercise.id,
         order: index + 1,
         restSeconds: item.restSeconds ? Number(item.restSeconds) : undefined,
+        unilateral: item.unilateral,
         sets: item.sets.map((set) =>
           isDurationExercise(item)
             ? { setNumber: set.setNumber, targetDurationSec: set.durationSec ? Number(set.durationSec) : undefined, technique: set.technique }
@@ -338,10 +343,19 @@ export function WorkoutBuilderForm({
             <View className="flex-row items-start justify-between">
               <View className="gap-1">
                 <AppText variant="headingMd">{getExerciseName(builderExercise.exercise, locale)}</AppText>
-                <View className="self-start rounded-md bg-muted px-2 py-0.5">
-                  <AppText variant="caption" color="mutedForeground">
-                    {t(`muscleGroup.${builderExercise.exercise.primaryMuscleGroup}`)}
-                  </AppText>
+                <View className="flex-row gap-1.5">
+                  <View className="self-start rounded-md bg-muted px-2 py-0.5">
+                    <AppText variant="caption" color="mutedForeground">
+                      {t(`muscleGroup.${builderExercise.exercise.primaryMuscleGroup}`)}
+                    </AppText>
+                  </View>
+                  {builderExercise.exercise.laterality === "UNILATERAL" && (
+                    <View className="self-start rounded-md bg-muted px-2 py-0.5">
+                      <AppText variant="caption" color="mutedForeground">
+                        {t("workoutBuilder.unilateralTag")}
+                      </AppText>
+                    </View>
+                  )}
                 </View>
               </View>
               <View className="flex-row items-center gap-3">
@@ -366,6 +380,25 @@ export function WorkoutBuilderForm({
                 </Pressable>
               </View>
             </View>
+
+            {builderExercise.exercise.laterality === "OPTIONAL" && (
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1">
+                  <AppText variant="bodySm" style={{ fontFamily: fontFamily.semibold }}>
+                    {t("workoutBuilder.unilateralLabel")}
+                  </AppText>
+                  <AppText variant="caption" color="mutedForeground">
+                    {t("workoutBuilder.unilateralHint")}
+                  </AppText>
+                </View>
+                <Switch
+                  accessibilityLabel={t("workoutBuilder.unilateralLabel")}
+                  value={builderExercise.unilateral}
+                  onValueChange={(value) => updateExercise(builderExercise.tempId, { unilateral: value })}
+                  trackColor={{ true: colors.primary, false: colors.muted }}
+                />
+              </View>
+            )}
 
             <View className="gap-1">
               <AppText variant="caption" color="mutedForeground">

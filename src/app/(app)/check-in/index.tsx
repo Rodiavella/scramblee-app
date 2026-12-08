@@ -145,6 +145,8 @@ export default function CheckInScreen() {
       void queryClient.invalidateQueries({ queryKey: ["weekly-check-in"] });
       void queryClient.invalidateQueries({ queryKey: ["active-goal"] });
       void queryClient.invalidateQueries({ queryKey: ["weekly-balance"] });
+      void queryClient.invalidateQueries({ queryKey: ["check-ins"] });
+      void queryClient.invalidateQueries({ queryKey: ["user-goals"] });
       setDecision(vars.finalDecision);
       setConfirmResult(result);
       setScreen("final");

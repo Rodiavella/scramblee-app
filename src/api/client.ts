@@ -77,7 +77,7 @@ async function performRefresh(): Promise<SessionTokens> {
     | null;
 
   if (!response.ok || !body?.accessToken || !body?.refreshToken) {
-    throw new ApiError("Session refresh failed.", response.status || 401);
+    throw new ApiError("Session refresh failed.", response.status);
   }
 
   const tokens: SessionTokens = {
@@ -86,6 +86,10 @@ async function performRefresh(): Promise<SessionTokens> {
   };
   await setTokens(tokens);
   return tokens;
+}
+
+export function isSessionRejected(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }
 
 function attemptRefresh(): Promise<SessionTokens> {
@@ -116,8 +120,10 @@ async function request<T>(
     try {
       await attemptRefresh();
     } catch (refreshError) {
-      await clearTokens();
-      unauthorizedHandler?.("expired");
+      if (isSessionRejected(refreshError)) {
+        await clearTokens();
+        unauthorizedHandler?.("expired");
+      }
       throw refreshError;
     }
     return request<T>(path, options, true);

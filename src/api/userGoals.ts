@@ -28,3 +28,7 @@ export function getGoalByDate(from: string, to: string) {
     `/user-goals/by-date?${params.toString()}`,
   );
 }
+
+export function getUserGoals() {
+  return apiClient.get<UserGoal[]>("/user-goals");
+}

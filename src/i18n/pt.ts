@@ -108,6 +108,17 @@ const pt = {
         "Taxa Metabólica Basal: quanto o seu corpo gasta em repouso, só para se manter funcionando.",
       today: "Hoje",
     },
+    weightEvolution: {
+      title: "Evolução do peso",
+      currentLabel: "Peso atual",
+      nextCheckInLabel: "Peso esperado",
+      actualLegend: "seu peso nos check-ins",
+      plannedLegend: "trajetória planejada",
+      projectionLegend: "projeção pelo seu ritmo atual",
+      bodyFatLegend: "% de gordura (eixo à direita)",
+      bodyFatTooltip: "{{value}} de gordura",
+      firstCheckInHint: "Seu peso aparece aqui a cada check-in semanal.",
+    },
   },
   checkInDayModal: {
     title: "{{name}}, hoje é dia do seu check-in",
@@ -746,6 +757,13 @@ const pt = {
       save: "Salvar atividade",
     },
     session: {
+      unilateralTag: "Unilateral",
+      unilateralToggle: "Fazer unilateral",
+      unilateralLockedHint: "Para trocar, remova as séries já registradas deste exercício.",
+      rightSideShort: "D",
+      rightSide: "Lado direito",
+      leftSideShort: "E",
+      leftSide: "Lado esquerdo",
       loadError: "Não foi possível carregar o treino.",
       finishedTitle: "Treino finalizado!",
       backToActivities: "Voltar pra Atividades",
@@ -821,6 +839,9 @@ const pt = {
     },
   },
   workoutBuilder: {
+    unilateralTag: "Unilateral",
+    unilateralLabel: "Fazer unilateral",
+    unilateralHint: "Registra peso e repetições de cada lado separadamente.",
     newTitle: "Criar treino",
     editTitle: "Editar treino",
     createSubmitLabel: "Salvar treino",
@@ -903,9 +924,17 @@ const pt = {
     secondaryMusclesHint:
       "Esses músculos recebem metade do crédito no volume semanal.",
     multiSelectDone: "Pronto ({{count}})",
-    unilateralLabel: "Exercício unilateral",
-    unilateralHint:
-      "Feito um lado do corpo por vez (ex: afundo, remada unilateral).",
+    lateralityLabel: "Lados do corpo",
+    laterality: {
+      BILATERAL: "Bilateral",
+      UNILATERAL: "Unilateral",
+      OPTIONAL: "Os dois",
+    },
+    lateralityHint: {
+      BILATERAL: "Feito com os dois lados ao mesmo tempo.",
+      UNILATERAL: "Feito um lado do corpo por vez (ex: afundo, remada serrote).",
+      OPTIONAL: "Pode ser feito com os dois lados ou um de cada vez. Você escolhe no treino.",
+    },
     moreDetails: "Mais detalhes",
     movementPatternLabel: "Padrão de movimento (opcional)",
     onlyYouSeeNote: "Este exercício fica visível só para você.",

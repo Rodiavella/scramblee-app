@@ -1,4 +1,4 @@
-import type { SetTechnique } from "@/types/exercise";
+import type { SetSide, SetTechnique } from "@/types/exercise";
 import type { SetLog, WorkoutSession, WorkoutSessionDetail, WorkoutSessionSummary } from "@/types/workoutSession";
 import { apiClient } from "./client";
 
@@ -41,6 +41,7 @@ export type CreateSetLogPayload = {
   plannedSetId?: string;
   setNumber: number;
   dropIndex?: number;
+  side?: SetSide;
   reps?: number;
   weight?: number;
   durationSec?: number;

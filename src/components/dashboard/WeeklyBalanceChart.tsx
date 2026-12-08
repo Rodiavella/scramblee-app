@@ -258,7 +258,7 @@ export function WeeklyBalanceChart({
         </AppText>
       </View>
 
-      <View className="flex-row flex-wrap items-center gap-4">
+      <View className="gap-2">
         {plannedBalance != null && (
           <View className="flex-row items-center gap-1.5">
             <View
@@ -277,22 +277,13 @@ export function WeeklyBalanceChart({
             </AppText>
           </View>
         )}
-        <View className="gap-0.5">
-          <View className="flex-row items-center gap-1.5">
-            <View
-              className="size-2.5 rounded-xsm border border-dashed"
-              style={{ borderColor: colors.mutedForeground }}
-            />
-            <AppText variant="caption" color="mutedForeground">
-              {t("dashboard.goalTrend.inProgressLegend")}
-            </AppText>
-          </View>
-          <AppText
-            variant="caption"
-            color="mutedForeground"
-            style={{ paddingLeft: 16 }}
-          >
-            {t("dashboard.goalTrend.outOfAverage")}
+        <View className="flex-row items-center gap-2">
+          <View
+            className="size-2.5 rounded-xsm border border-dashed"
+            style={{ borderColor: colors.mutedForeground }}
+          />
+          <AppText variant="caption" color="mutedForeground">
+            {t("dashboard.goalTrend.inProgressLegend")}
           </AppText>
         </View>
       </View>

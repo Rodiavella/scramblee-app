@@ -138,3 +138,7 @@ export type WeeklyCheckInConfirmPayload = {
 export function confirmWeeklyCheckIn(payload: WeeklyCheckInConfirmPayload) {
   return apiClient.post<CheckIn>("/check-ins/weekly/confirm", payload);
 }
+
+export function getCheckIns() {
+  return apiClient.get<CheckIn[]>("/check-ins");
+}

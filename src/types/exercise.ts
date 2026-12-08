@@ -35,6 +35,10 @@ export type SetTechnique =
 
 export type ExerciseSource = "CATALOG" | "CUSTOM";
 
+export type ExerciseLaterality = "BILATERAL" | "UNILATERAL" | "OPTIONAL";
+
+export type SetSide = "BOTH" | "LEFT" | "RIGHT";
+
 export type MuscleSubRegion =
   | "CHEST_UPPER"
   | "CHEST_MID"
@@ -82,7 +86,7 @@ export type Exercise = {
   secondaryMuscleGroups: MuscleGroup[];
   movementPattern: MovementPattern | null;
   muscleSubRegion: MuscleSubRegion | null;
-  unilateral: boolean;
+  laterality: ExerciseLaterality;
   measurementType: ExerciseMeasurementType;
   source: ExerciseSource;
   createdByUserId: string | null;

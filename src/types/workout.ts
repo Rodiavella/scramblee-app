@@ -19,6 +19,7 @@ export type WorkoutExercise = {
   exercise: Exercise;
   order: number;
   restSeconds: number | null;
+  unilateral: boolean;
   sets: WorkoutExerciseSet[];
 };
 

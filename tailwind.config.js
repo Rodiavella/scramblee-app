@@ -29,6 +29,7 @@ module.exports = {
         border: "#434647",
         input: "#434647",
         ring: "#F28A3C",
+        "chart-4": "#A58CC7",
         track: "#373A3C",
         "energy-intake": "#F28A3C",
         "macro-protein": "#BFD454",

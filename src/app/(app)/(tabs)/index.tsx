@@ -15,6 +15,9 @@ import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
 import { RemainingCaloriesCard } from "@/components/dashboard/RemainingCaloriesCard";
 import { WeeklyWorkoutsCard } from "@/components/dashboard/WeeklyWorkoutsCard";
+import { WeightEvolutionCard } from "@/components/dashboard/WeightEvolutionCard";
+import { useCheckIns, useUserGoals } from "@/hooks/dashboard/useWeightHistory";
+import { buildWeightEvolution } from "@/lib/weight-evolution";
 import {
   dailyMetricQueryKey,
   useTodayDailyMetric,
@@ -43,8 +46,10 @@ import {
 import { colors } from "@/theme/colors";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
+import { useFloatingTabBarHeight } from "@/components/navigation/FloatingTabBar";
 
 export default function TodayScreen() {
+  const tabBarHeight = useFloatingTabBarHeight();
   const { user } = useAuth();
   const { t } = useLocale();
   const insets = useSafeAreaInsets();
@@ -66,6 +71,8 @@ export default function TodayScreen() {
   const latestCheckInQuery = useLatestCheckIn(enabled);
   const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
   const weeklyBalanceQuery = useWeeklyBalance(enabled);
+  const checkInsQuery = useCheckIns(enabled);
+  const userGoalsQuery = useUserGoals(enabled);
   const calorieRedistributionSuggestionQuery = useCalorieRedistributionSuggestion(
     dateOnly,
     enabled,
@@ -109,6 +116,16 @@ export default function TodayScreen() {
         MIN_CHECK_IN_INTERVAL_DAYS,
       )
     : null;
+  const weightEvolution =
+    checkInsQuery.data && userGoalsQuery.data
+      ? buildWeightEvolution(
+          checkInsQuery.data,
+          userGoalsQuery.data,
+          today,
+          daysUntilCheckIn,
+          latestWeeklyCheckInQuery.data?.paceKgPerWeek ?? null,
+        )
+      : null;
   const checkInBannerDismissedToday =
     user?.preference?.checkInBannerDismissedDate === dateOnly;
   const showCheckInModal = daysUntilCheckIn === 0 && !checkInBannerDismissedToday;
@@ -135,6 +152,8 @@ export default function TodayScreen() {
       latestCheckInQuery.refetch(),
       latestWeeklyCheckInQuery.refetch(),
       weeklyBalanceQuery.refetch(),
+      checkInsQuery.refetch(),
+      userGoalsQuery.refetch(),
       calorieRedistributionSuggestionQuery.refetch(),
       activeCalorieRedistributionQuery.refetch(),
     ]).finally(() => setRefreshing(false));
@@ -149,6 +168,8 @@ export default function TodayScreen() {
     latestCheckInQuery,
     latestWeeklyCheckInQuery,
     weeklyBalanceQuery,
+    checkInsQuery,
+    userGoalsQuery,
     calorieRedistributionSuggestionQuery,
     activeCalorieRedistributionQuery,
   ]);
@@ -166,7 +187,8 @@ export default function TodayScreen() {
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-4 px-4 pb-6"
+        contentContainerClassName="gap-4 px-4"
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -247,6 +269,7 @@ export default function TodayScreen() {
                 }
               />
             )}
+            {weightEvolution && <WeightEvolutionCard evolution={weightEvolution} />}
           </>
         )}
       </ScrollView>

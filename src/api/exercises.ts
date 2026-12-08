@@ -1,6 +1,7 @@
 import type {
   Exercise,
   ExerciseLastPerformance,
+  ExerciseLaterality,
   ExerciseMeasurementType,
   MovementPattern,
   MuscleGroup,
@@ -29,7 +30,7 @@ export type CreateExercisePayload = {
   secondaryMuscleGroups?: MuscleGroup[];
   movementPattern?: MovementPattern;
   muscleSubRegion?: MuscleSubRegion;
-  unilateral?: boolean;
+  laterality?: ExerciseLaterality;
   measurementType?: ExerciseMeasurementType;
 };
 

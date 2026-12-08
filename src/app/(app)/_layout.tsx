@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Stack, usePathname, router } from "expo-router";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { StepsProvider } from "@/steps/StepsProvider";
+import { colors } from "@/theme/colors";
 
 export default function AppLayout() {
   const { phase } = useOnboardingStatus();
@@ -17,7 +18,7 @@ export default function AppLayout() {
 
   return (
     <StepsProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
     </StepsProvider>
   );
 }

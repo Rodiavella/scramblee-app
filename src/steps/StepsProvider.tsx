@@ -6,7 +6,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { dailyMetricQueryKey } from "@/hooks/dashboard/useTodayDailyMetric";
 import { addDays, toDateOnlyString } from "@/lib/date-utils";
 import * as pedometer from "./pedometer";
-import { readBackfillLastRun, readPermissionGrantedAt, writeBackfillLastRun, writePermissionGrantedAt } from "./stepsStorage";
+import { readBackfillLastRun, writeBackfillLastRun } from "./stepsStorage";
 
 export type StepsStatus = "disabled" | "checking" | "unavailable" | "undetermined" | "denied" | "granted";
 
@@ -14,6 +14,7 @@ type StepsContextValue = {
   status: StepsStatus;
   todaySteps: number | null;
   requestPermission: () => void;
+  readPastDaySteps: (day: Date) => Promise<number | null>;
 };
 
 const StepsContext = createContext<StepsContextValue | null>(null);
@@ -21,6 +22,7 @@ const StepsContext = createContext<StepsContextValue | null>(null);
 const TODAY_SYNC_DEBOUNCE_MS = 5 * 60 * 1000;
 const ROLLOVER_CHECK_INTERVAL_MS = 60 * 1000;
 const BACKFILL_WINDOW_DAYS = 6;
+const DEVICE_HISTORY_DAYS = 7;
 
 function startOfDay(day: Date): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0);
@@ -92,39 +94,46 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
     void syncDay(dateStr, result.steps, true);
   }
 
+  async function syncPastDayFromDevice(day: Date, backendSteps: number | null): Promise<number> {
+    const dateStr = toDateOnlyString(day);
+    const deviceResult = await pedometer.getStepCountAsync(startOfDay(day), endOfDay(day));
+    if (backendSteps == null || deviceResult.steps > backendSteps) {
+      await setSteps(deviceResult.steps, dateStr);
+      void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateStr) });
+    }
+    return deviceResult.steps;
+  }
+
   async function runBackfillIfNeeded(id: string) {
     const today = new Date();
     const todayStr = toDateOnlyString(today);
     if ((await readBackfillLastRun(id)) === todayStr) return;
 
-    const grantedAt = await readPermissionGrantedAt(id);
-    const grantedAtDay = grantedAt ? toDateOnlyString(grantedAt) : todayStr;
-
+    let allSucceeded = true;
     for (let offset = 1; offset <= BACKFILL_WINDOW_DAYS; offset++) {
       const day = addDays(today, -offset);
-      const dateStr = toDateOnlyString(day);
-      if (dateStr < grantedAtDay) continue;
-
       try {
-        const [backendMetric, deviceResult] = await Promise.all([
-          getDailyMetricByDate(dateStr),
-          pedometer.getStepCountAsync(startOfDay(day), endOfDay(day)),
-        ]);
-        if (backendMetric.steps == null || deviceResult.steps > backendMetric.steps) {
-          await setSteps(deviceResult.steps, dateStr);
-          void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey(dateStr) });
-        }
+        const backendMetric = await getDailyMetricByDate(toDateOnlyString(day));
+        await syncPastDayFromDevice(day, backendMetric.steps);
       } catch {
+        allSucceeded = false;
       }
     }
 
-    await writeBackfillLastRun(id, todayStr);
+    if (allSucceeded) await writeBackfillLastRun(id, todayStr);
+  }
+
+  async function readPastDaySteps(day: Date): Promise<number | null> {
+    if (statusRef.current !== "granted") return null;
+    const today = startOfDay(new Date());
+    const target = startOfDay(day);
+    if (target >= today || target < addDays(today, -DEVICE_HISTORY_DAYS)) return null;
+    const backendMetric = await getDailyMetricByDate(toDateOnlyString(day));
+    const deviceSteps = await syncPastDayFromDevice(day, backendMetric.steps);
+    return Math.max(deviceSteps, backendMetric.steps ?? 0);
   }
 
   async function startTracking(id: string) {
-    if (!(await readPermissionGrantedAt(id))) {
-      await writePermissionGrantedAt(id, new Date());
-    }
     await rebaseline(new Date());
     startWatching();
     void runBackfillIfNeeded(id);
@@ -208,6 +217,7 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
       status: trackingEnabled ? status : "disabled",
       todaySteps: trackingEnabled ? todaySteps : null,
       requestPermission,
+      readPastDaySteps,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [status, todaySteps, trackingEnabled],

@@ -44,12 +44,14 @@ import type { Activity } from "@/types/activity";
 import type { MuscleGroup } from "@/types/exercise";
 import type { Workout } from "@/types/workout";
 import type { WorkoutSessionSummary } from "@/types/workoutSession";
+import { useFloatingTabBarHeight } from "@/components/navigation/FloatingTabBar";
 
 type DayItem =
   | { kind: "activity"; data: Activity }
   | { kind: "session"; data: WorkoutSessionSummary };
 
 export default function ActivitiesHubScreen() {
+  const tabBarHeight = useFloatingTabBarHeight();
   const { user } = useAuth();
   const { locale, t } = useLocale();
   const insets = useSafeAreaInsets();
@@ -99,9 +101,16 @@ export default function ActivitiesHubScreen() {
     queryFn: () => getDailyMetricByDate(dateOnly),
   });
   const steps = useSteps();
-  const daySteps = isToday ? steps.todaySteps ?? 0 : dailyMetricQuery.data?.steps ?? 0;
   const stepsGoal = user?.preference?.dailyStepsGoal ?? 0;
   const stepsTrackingEnabled = stepsGoal > 0;
+  const deviceStepsQuery = useQuery({
+    queryKey: ["device-steps", dateOnly],
+    queryFn: () => steps.readPastDaySteps(day),
+    enabled: !isToday && stepsTrackingEnabled && steps.status === "granted",
+  });
+  const daySteps = isToday
+    ? steps.todaySteps ?? 0
+    : Math.max(deviceStepsQuery.data ?? 0, dailyMetricQuery.data?.steps ?? 0);
 
   const deleteWorkoutMutation = useMutation({
     mutationFn: deleteWorkout,
@@ -153,7 +162,8 @@ export default function ActivitiesHubScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-6">
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4"
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}>
         <View style={{ height: insets.top + 8 }} />
         <AppText variant="headingXl">{t("activities.hub.title")}</AppText>
 

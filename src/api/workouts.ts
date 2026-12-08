@@ -28,6 +28,7 @@ export type CreateWorkoutExercisePayload = {
   exerciseId: string;
   order: number;
   restSeconds?: number;
+  unilateral?: boolean;
   sets: CreateWorkoutSetPayload[];
 };
 

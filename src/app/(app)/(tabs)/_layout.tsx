@@ -1,34 +1,18 @@
 import { Tabs } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChartColumn, Dumbbell, Settings, Utensils } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
-import { View } from "react-native";
+import type { ColorValue } from "react-native";
+import { FloatingTabBar } from "@/components/navigation/FloatingTabBar";
 import { useLocale } from "@/i18n";
 import { colors } from "@/theme/colors";
 
-const ICON_SIZE = 20;
 const ACTIVE_STROKE_WIDTH = 2;
 const INACTIVE_STROKE_WIDTH = 1.5;
-const ACTIVE_BAR = { width: 32, height: 2 };
 
 function tabIcon(Icon: LucideIcon) {
-  function TabIcon({ focused }: { focused: boolean }) {
+  function TabIcon({ focused, color, size }: { focused: boolean; color: ColorValue; size: number }) {
     return (
-      <View className="items-center gap-2">
-        <View
-          style={{
-            width: ACTIVE_BAR.width,
-            height: ACTIVE_BAR.height,
-            borderRadius: ACTIVE_BAR.height / 2,
-            backgroundColor: focused ? colors.primary : "transparent",
-          }}
-        />
-        <Icon
-          size={ICON_SIZE}
-          color={focused ? colors.primary : colors.mutedForeground}
-          strokeWidth={focused ? ACTIVE_STROKE_WIDTH : INACTIVE_STROKE_WIDTH}
-        />
-      </View>
+      <Icon size={size} color={color} strokeWidth={focused ? ACTIVE_STROKE_WIDTH : INACTIVE_STROKE_WIDTH} />
     );
   }
   return TabIcon;
@@ -36,21 +20,15 @@ function tabIcon(Icon: LucideIcon) {
 
 export default function TabsLayout() {
   const { t } = useLocale();
-  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarStyle: {
-          height: 56 + insets.bottom,
-          paddingBottom: insets.bottom,
-          paddingTop: 10,
-          backgroundColor: colors.background,
-          borderTopWidth: 1,
-          borderTopColor: colors.card,
-        },
+        animation: "fade",
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen

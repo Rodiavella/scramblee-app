@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Clock, Ellipsis, Trophy } from "lucide-react-native";
-import { Modal, Pressable, ScrollView, TextInput, Vibration, View } from "react-native";
+import { Modal, Pressable, ScrollView, Switch, TextInput, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -29,11 +29,15 @@ import { generateTempId } from "@/lib/temp-id";
 import { SET_TECHNIQUE_OPTIONS } from "@/lib/workout-constants";
 import { colors } from "@/theme/colors";
 import { fontFamily, textStyles } from "@/theme/typography";
-import type { Exercise, ExerciseLastPerformance, SetTechnique } from "@/types/exercise";
+import type { Exercise, ExerciseLastPerformance, SetSide, SetTechnique } from "@/types/exercise";
 import type { SetLog, WorkoutSessionDetail } from "@/types/workoutSession";
 import type { Workout } from "@/types/workout";
 
-type DropRow = { key: string; dropIndex: number; weight: string; reps: string; setLogId: string | null };
+type DropRow = { key: string; dropIndex: number; main: SideEntry; left: SideEntry };
+
+type SideEntry = { weight: string; reps: string; durationSec: string; setLogId: string | null; dirty: boolean };
+
+type EntryKey = "main" | "left";
 
 type SessionSetRow = {
   key: string;
@@ -43,22 +47,76 @@ type SessionSetRow = {
   targetRepsMax: number | null;
   targetDurationSec: number | null;
   technique: SetTechnique;
-  weight: string;
-  reps: string;
-  durationSec: string;
   reachedFailure: boolean;
-  setLogId: string | null;
   isNewBest: boolean;
+  main: SideEntry;
+  left: SideEntry;
   dropRows: DropRow[];
 };
 
-type SessionExerciseGroup = { key: string; exercise: Exercise; restSeconds: number | null; sets: SessionSetRow[] };
+type SessionExerciseGroup = {
+  key: string;
+  exercise: Exercise;
+  restSeconds: number | null;
+  unilateral: boolean;
+  sets: SessionSetRow[];
+};
 
 const DEFAULT_REST_SECONDS = 90;
 const REST_ADJUST_STEP_SECONDS = 15;
 
 function toInputValue(value: number): string {
   return String(Math.round(value * 100) / 100).replace(".", DECIMAL_SEPARATOR);
+}
+
+function emptyEntry(): SideEntry {
+  return { weight: "", reps: "", durationSec: "", setLogId: null, dirty: false };
+}
+
+function entryFromLog(log: SetLog | undefined): SideEntry {
+  if (!log) return emptyEntry();
+  return {
+    weight: log.weight != null ? toInputValue(log.weight) : "",
+    reps: log.reps != null ? String(log.reps) : "",
+    durationSec: log.durationSec != null ? String(log.durationSec) : "",
+    setLogId: log.id,
+    dirty: false,
+  };
+}
+
+function isEntryConfirmed(entry: SideEntry): boolean {
+  return entry.setLogId != null && !entry.dirty;
+}
+
+function isEntryFilled(entry: SideEntry, isDuration: boolean): boolean {
+  return isDuration ? entry.durationSec !== "" : entry.weight !== "" && entry.reps !== "";
+}
+
+function entryVolume(entry: SideEntry): number {
+  return (parseDecimalInput(entry.weight) || 0) * (Number(entry.reps) || 0);
+}
+
+function rowEntries(row: { main: SideEntry; left: SideEntry }, unilateral: boolean): SideEntry[] {
+  return unilateral ? [row.main, row.left] : [row.main];
+}
+
+function isRowConfirmed(row: { main: SideEntry; left: SideEntry }, unilateral: boolean): boolean {
+  return rowEntries(row, unilateral).every(isEntryConfirmed);
+}
+
+function hasAnyLog(group: SessionExerciseGroup): boolean {
+  return group.sets.some((row) =>
+    [row, ...row.dropRows].some((entries) => entries.main.setLogId != null || entries.left.setLogId != null),
+  );
+}
+
+function sidesFor(unilateral: boolean): { side: SetSide; entryKey: EntryKey }[] {
+  return unilateral
+    ? [
+        { side: "RIGHT", entryKey: "main" },
+        { side: "LEFT", entryKey: "left" },
+      ]
+    : [{ side: "BOTH", entryKey: "main" }];
 }
 
 function newAdHocSet(setNumber: number): SessionSetRow {
@@ -70,56 +128,61 @@ function newAdHocSet(setNumber: number): SessionSetRow {
     targetRepsMax: null,
     targetDurationSec: null,
     technique: "STANDARD",
-    weight: "",
-    reps: "",
-    durationSec: "",
     reachedFailure: false,
-    setLogId: null,
     isNewBest: false,
+    main: emptyEntry(),
+    left: emptyEntry(),
     dropRows: [],
   };
 }
 
-function buildDropRows(exerciseId: string, setNumber: number, logs: SetLog[]): DropRow[] {
-  return logs
-    .filter((log) => log.exerciseId === exerciseId && log.setNumber === setNumber && log.dropIndex > 0)
-    .sort((a, b) => a.dropIndex - b.dropIndex)
-    .map((log) => ({
-      key: log.id,
-      dropIndex: log.dropIndex,
-      weight: log.weight != null ? toInputValue(log.weight) : "",
-      reps: log.reps != null ? String(log.reps) : "",
-      setLogId: log.id,
-    }));
+function buildDropRows(exerciseId: string, setNumber: number, logs: SetLog[], unilateral: boolean): DropRow[] {
+  const dropLogs = logs.filter((log) => log.exerciseId === exerciseId && log.setNumber === setNumber && log.dropIndex > 0);
+  const dropIndexes = [...new Set(dropLogs.map((log) => log.dropIndex))].sort((a, b) => a - b);
+  return dropIndexes.map((dropIndex) => {
+    const logsOfDrop = dropLogs.filter((log) => log.dropIndex === dropIndex);
+    return {
+      key: generateTempId(),
+      dropIndex,
+      main: entryFromLog(logsOfDrop.find((log) => log.side === (unilateral ? "RIGHT" : "BOTH"))),
+      left: entryFromLog(unilateral ? logsOfDrop.find((log) => log.side === "LEFT") : undefined),
+    };
+  });
 }
 
 function buildGroupsFromTemplate(workoutExercises: Workout["exercises"], existingLogs: SetLog[]): SessionExerciseGroup[] {
-  return workoutExercises.map((we) => ({
-    key: we.id,
-    exercise: we.exercise,
-    restSeconds: we.restSeconds,
-    sets: [...we.sets]
-      .sort((a, b) => a.setNumber - b.setNumber)
-      .map((plannedSet) => {
-        const existing = existingLogs.find((log) => log.plannedSetId === plannedSet.id && log.dropIndex === 0);
-        return {
-          key: plannedSet.id,
-          plannedSetId: plannedSet.id,
-          setNumber: plannedSet.setNumber,
-          targetRepsMin: plannedSet.targetRepsMin,
-          targetRepsMax: plannedSet.targetRepsMax,
-          targetDurationSec: plannedSet.targetDurationSec,
-          technique: plannedSet.technique,
-          weight: existing?.weight != null ? toInputValue(existing.weight) : "",
-          reps: existing?.reps != null ? String(existing.reps) : "",
-          durationSec: existing?.durationSec != null ? String(existing.durationSec) : "",
-          reachedFailure: existing?.reachedFailure ?? false,
-          setLogId: existing?.id ?? null,
-          isNewBest: false,
-          dropRows: buildDropRows(we.exercise.id, plannedSet.setNumber, existingLogs),
-        };
-      }),
-  }));
+  return workoutExercises.map((we) => {
+    const allExerciseLogs = existingLogs.filter((log) => log.exerciseId === we.exercise.id);
+    const exerciseLogs = allExerciseLogs.filter((log) => log.dropIndex === 0);
+    const unilateral = allExerciseLogs.length > 0 ? allExerciseLogs.some((log) => log.side !== "BOTH") : we.unilateral;
+    return {
+      key: we.id,
+      exercise: we.exercise,
+      restSeconds: we.restSeconds,
+      unilateral,
+      sets: [...we.sets]
+        .sort((a, b) => a.setNumber - b.setNumber)
+        .map((plannedSet) => {
+          const logsOfSet = exerciseLogs.filter((log) => log.plannedSetId === plannedSet.id);
+          const main = logsOfSet.find((log) => log.side === (unilateral ? "RIGHT" : "BOTH"));
+          const left = logsOfSet.find((log) => log.side === "LEFT");
+          return {
+            key: plannedSet.id,
+            plannedSetId: plannedSet.id,
+            setNumber: plannedSet.setNumber,
+            targetRepsMin: plannedSet.targetRepsMin,
+            targetRepsMax: plannedSet.targetRepsMax,
+            targetDurationSec: plannedSet.targetDurationSec,
+            technique: plannedSet.technique,
+            reachedFailure: main?.reachedFailure ?? false,
+            isNewBest: false,
+            main: entryFromLog(main),
+            left: entryFromLog(unilateral ? left : undefined),
+            dropRows: buildDropRows(we.exercise.id, plannedSet.setNumber, existingLogs, unilateral),
+          };
+        }),
+    };
+  });
 }
 
 function formatElapsed(totalSeconds: number): string {
@@ -276,12 +339,22 @@ function SessionExperience({
         if (!lastPerformance || lastPerformance.measurementType !== "REPS_WEIGHT") return group;
         let groupChanged = false;
         const nextSets = group.sets.map((row) => {
-          if (row.technique === "WARMUP" || row.weight !== "" || row.setLogId != null || prefilledWeightKeys.current.has(row.key)) {
+          if (
+            row.technique === "WARMUP" ||
+            row.main.weight !== "" ||
+            row.main.setLogId != null ||
+            prefilledWeightKeys.current.has(row.key)
+          ) {
             return row;
           }
           prefilledWeightKeys.current.add(row.key);
           groupChanged = true;
-          return { ...row, weight: toInputValue(lastPerformance.weight) };
+          const weight = toInputValue(lastPerformance.weight);
+          return {
+            ...row,
+            main: { ...row.main, weight },
+            left: row.left.weight === "" && row.left.setLogId == null ? { ...row.left, weight } : row.left,
+          };
         });
         if (!groupChanged) return group;
         changed = true;
@@ -306,50 +379,46 @@ function SessionExperience({
       const group = groups.find((item) => item.key === groupKey)!;
       const row = group.sets.find((item) => item.key === setKey)!;
       const measurementType = group.exercise.measurementType;
-      const base = { exerciseId: group.exercise.id, plannedSetId: row.plannedSetId ?? undefined, setNumber: row.setNumber, technique: row.technique };
-      const payload =
-        measurementType === "DURATION"
-          ? { ...base, durationSec: Number(row.durationSec) }
-          : { ...base, reps: Number(row.reps), weight: parseDecimalInput(row.weight), reachedFailure: row.reachedFailure };
-      const setLog = row.setLogId ? await updateSetLog(sessionId, row.setLogId, payload) : await createSetLog(sessionId, payload);
-      return { groupKey, setKey, setLog, exerciseId: group.exercise.id, measurementType, exerciseName: getExerciseName(group.exercise, locale) };
+      const savedLogs: SetLog[] = [];
+      for (const { side, entryKey } of sidesFor(group.unilateral)) {
+        const entry = row[entryKey];
+        const base = {
+          exerciseId: group.exercise.id,
+          plannedSetId: row.plannedSetId ?? undefined,
+          setNumber: row.setNumber,
+          technique: row.technique,
+          side,
+        };
+        const payload =
+          measurementType === "DURATION"
+            ? { ...base, durationSec: Number(entry.durationSec) }
+            : { ...base, reps: Number(entry.reps), weight: parseDecimalInput(entry.weight), reachedFailure: row.reachedFailure };
+        const setLog = entry.setLogId
+          ? await updateSetLog(sessionId, entry.setLogId, payload)
+          : await createSetLog(sessionId, payload);
+        updateEntry(groupKey, setKey, entryKey, { setLogId: setLog.id, dirty: false }, false);
+        savedLogs.push(setLog);
+      }
+      return { groupKey, setKey, savedLogs, exerciseId: group.exercise.id, measurementType, exerciseName: getExerciseName(group.exercise, locale) };
     },
-    onSuccess: ({ groupKey, setKey, setLog, exerciseId, measurementType, exerciseName }) => {
+    onSuccess: ({ groupKey, setKey, savedLogs, exerciseId, measurementType, exerciseName }) => {
       const lastPerformance = lastPerformanceByExerciseId.get(exerciseId);
-      let justHitRecord = false;
-      setGroups((list) =>
-        list.map((group) =>
-          group.key !== groupKey
-            ? group
-            : {
-                ...group,
-                sets: group.sets.map((row) => {
-                  if (row.key !== setKey) return row;
-                  let isNewBest = false;
-                  if (row.technique !== "WARMUP") {
-                    if (measurementType === "DURATION") {
-                      isNewBest =
-                        lastPerformance?.measurementType === "DURATION" &&
-                        setLog.durationSec != null &&
-                        setLog.durationSec > lastPerformance.maxDurationSec;
-                    } else {
-                      isNewBest =
-                        lastPerformance?.measurementType === "REPS_WEIGHT" &&
-                        setLog.weight != null &&
-                        setLog.weight > lastPerformance.maxWeight;
-                    }
-                  }
-                  if (isNewBest) justHitRecord = true;
-                  return { ...row, setLogId: setLog.id, isNewBest };
-                }),
-              },
-        ),
-      );
-      if (justHitRecord) {
+      const bestDuration = Math.max(...savedLogs.map((log) => log.durationSec ?? 0));
+      const bestWeight = Math.max(...savedLogs.map((log) => log.weight ?? 0));
+      const row = groups.find((group) => group.key === groupKey)?.sets.find((item) => item.key === setKey);
+      let isNewBest = false;
+      if (row && row.technique !== "WARMUP") {
+        isNewBest =
+          measurementType === "DURATION"
+            ? lastPerformance?.measurementType === "DURATION" && bestDuration > lastPerformance.maxDurationSec
+            : lastPerformance?.measurementType === "REPS_WEIGHT" && bestWeight > lastPerformance.maxWeight;
+      }
+      updateRow(groupKey, setKey, { isNewBest });
+      if (isNewBest) {
         setRecordToast(
           measurementType === "DURATION"
-            ? t("activities.session.newRecordDuration", { value: String(setLog.durationSec ?? 0) })
-            : t("activities.session.newRecordWeight", { value: String(setLog.weight ?? 0), exercise: exerciseName }),
+            ? t("activities.session.newRecordDuration", { value: String(bestDuration) })
+            : t("activities.session.newRecordWeight", { value: String(bestWeight), exercise: exerciseName }),
         );
       }
       invalidateDownstream();
@@ -365,33 +434,23 @@ function SessionExperience({
       const group = groups.find((item) => item.key === groupKey)!;
       const row = group.sets.find((item) => item.key === setKey)!;
       const drop = row.dropRows.find((item) => item.key === dropKey)!;
-      const payload = {
-        exerciseId: group.exercise.id,
-        setNumber: row.setNumber,
-        dropIndex: drop.dropIndex,
-        reps: Number(drop.reps),
-        weight: parseDecimalInput(drop.weight),
-      };
-      const setLog = drop.setLogId ? await updateSetLog(sessionId, drop.setLogId, payload) : await createSetLog(sessionId, payload);
-      return { groupKey, setKey, dropKey, setLog };
+      for (const { side, entryKey } of sidesFor(group.unilateral)) {
+        const entry = drop[entryKey];
+        const payload = {
+          exerciseId: group.exercise.id,
+          setNumber: row.setNumber,
+          dropIndex: drop.dropIndex,
+          side,
+          reps: Number(entry.reps),
+          weight: parseDecimalInput(entry.weight),
+        };
+        const setLog = entry.setLogId
+          ? await updateSetLog(sessionId, entry.setLogId, payload)
+          : await createSetLog(sessionId, payload);
+        updateDropEntry(groupKey, setKey, dropKey, entryKey, { setLogId: setLog.id, dirty: false });
+      }
     },
-    onSuccess: ({ groupKey, setKey, dropKey, setLog }) => {
-      setGroups((list) =>
-        list.map((group) =>
-          group.key !== groupKey
-            ? group
-            : {
-                ...group,
-                sets: group.sets.map((row) =>
-                  row.key !== setKey
-                    ? row
-                    : { ...row, dropRows: row.dropRows.map((drop) => (drop.key === dropKey ? { ...drop, setLogId: setLog.id } : drop)) },
-                ),
-              },
-        ),
-      );
-      invalidateDownstream();
-    },
+    onSuccess: () => invalidateDownstream(),
   });
 
   const finishMutation = useMutation({
@@ -417,9 +476,11 @@ function SessionExperience({
     mutationFn: async ({ groupKey, setKey }: { groupKey: string; setKey: string }) => {
       const group = groups.find((item) => item.key === groupKey)!;
       const row = group.sets.find((item) => item.key === setKey)!;
-      if (row.setLogId) await deleteSetLog(sessionId, row.setLogId);
+      if (row.main.setLogId) await deleteSetLog(sessionId, row.main.setLogId);
+      if (row.left.setLogId) await deleteSetLog(sessionId, row.left.setLogId);
       for (const drop of row.dropRows) {
-        if (drop.setLogId) await deleteSetLog(sessionId, drop.setLogId);
+        if (drop.main.setLogId) await deleteSetLog(sessionId, drop.main.setLogId);
+        if (drop.left.setLogId) await deleteSetLog(sessionId, drop.left.setLogId);
       }
       return { groupKey, setKey };
     },
@@ -440,7 +501,7 @@ function SessionExperience({
     );
   }
 
-  function updateDropRow(groupKey: string, setKey: string, dropKey: string, patch: Partial<DropRow>) {
+  function updateEntry(groupKey: string, setKey: string, entryKey: EntryKey, patch: Partial<SideEntry>, resetBest = true) {
     setGroups((list) =>
       list.map((group) =>
         group.key !== groupKey
@@ -450,7 +511,33 @@ function SessionExperience({
               sets: group.sets.map((row) =>
                 row.key !== setKey
                   ? row
-                  : { ...row, dropRows: row.dropRows.map((drop) => (drop.key === dropKey ? { ...drop, ...patch } : drop)) },
+                  : { ...row, [entryKey]: { ...row[entryKey], ...patch }, isNewBest: resetBest ? false : row.isNewBest },
+              ),
+            },
+      ),
+    );
+  }
+
+  function setGroupUnilateral(groupKey: string, unilateral: boolean) {
+    setGroups((list) => list.map((group) => (group.key === groupKey ? { ...group, unilateral } : group)));
+  }
+
+  function updateDropEntry(groupKey: string, setKey: string, dropKey: string, entryKey: EntryKey, patch: Partial<SideEntry>) {
+    setGroups((list) =>
+      list.map((group) =>
+        group.key !== groupKey
+          ? group
+          : {
+              ...group,
+              sets: group.sets.map((row) =>
+                row.key !== setKey
+                  ? row
+                  : {
+                      ...row,
+                      dropRows: row.dropRows.map((drop) =>
+                        drop.key === dropKey ? { ...drop, [entryKey]: { ...drop[entryKey], ...patch } } : drop,
+                      ),
+                    },
               ),
             },
       ),
@@ -467,7 +554,7 @@ function SessionExperience({
               sets: group.sets.map((row) =>
                 row.key !== setKey
                   ? row
-                  : { ...row, dropRows: [...row.dropRows, { key: generateTempId(), dropIndex: row.dropRows.length + 1, weight: "", reps: "", setLogId: null }] },
+                  : { ...row, dropRows: [...row.dropRows, { key: generateTempId(), dropIndex: row.dropRows.length + 1, main: emptyEntry(), left: emptyEntry() }] },
               ),
             },
       ),
@@ -477,7 +564,13 @@ function SessionExperience({
   function addAdHocExercises(selected: Exercise[]) {
     setGroups((list) => [
       ...list,
-      ...selected.map((exercise) => ({ key: generateTempId(), exercise, restSeconds: null, sets: [newAdHocSet(1)] })),
+      ...selected.map((exercise) => ({
+        key: generateTempId(),
+        exercise,
+        restSeconds: null,
+        unilateral: exercise.laterality === "UNILATERAL",
+        sets: [newAdHocSet(1)],
+      })),
     ]);
   }
 
@@ -486,9 +579,14 @@ function SessionExperience({
       list.map((group) => {
         if (group.key !== groupKey) return group;
         const previousSet = group.sets[group.sets.length - 1];
-        const carriedOver =
-          group.exercise.measurementType === "DURATION" ? { durationSec: previousSet?.durationSec ?? "" } : { weight: previousSet?.weight ?? "" };
-        return { ...group, sets: [...group.sets, { ...newAdHocSet(group.sets.length + 1), ...carriedOver }] };
+        const isDuration = group.exercise.measurementType === "DURATION";
+        const carry = (entry: SideEntry | undefined): SideEntry =>
+          isDuration ? { ...emptyEntry(), durationSec: entry?.durationSec ?? "" } : { ...emptyEntry(), weight: entry?.weight ?? "" };
+        const nextSet = newAdHocSet(group.sets.length + 1);
+        return {
+          ...group,
+          sets: [...group.sets, { ...nextSet, main: carry(previousSet?.main), left: carry(previousSet?.left) }],
+        };
       }),
     );
   }
@@ -499,7 +597,7 @@ function SessionExperience({
         .map((group) => ({
           key: group.key,
           name: getExerciseName(group.exercise, locale),
-          missing: group.sets.filter((row) => row.setLogId == null).length,
+          missing: group.sets.filter((row) => !isRowConfirmed(row, group.unilateral)).length,
         }))
         .filter((item) => item.missing > 0),
     [groups, locale],
@@ -516,7 +614,7 @@ function SessionExperience({
   }
 
   const loggedSets = useMemo(
-    () => groups.reduce((sum, group) => sum + group.sets.filter((row) => row.setLogId != null).length, 0),
+    () => groups.reduce((sum, group) => sum + group.sets.filter((row) => isRowConfirmed(row, group.unilateral)).length, 0),
     [groups],
   );
   const volumeKg = useMemo(
@@ -525,14 +623,17 @@ function SessionExperience({
         (sum, group) =>
           sum +
           group.sets.reduce((setSum, row) => {
-            if (row.setLogId == null) return setSum;
-            const weight = parseDecimalInput(row.weight) || 0;
-            const reps = Number(row.reps) || 0;
+            if (!isRowConfirmed(row, group.unilateral)) return setSum;
+            const sidesVolume = rowEntries(row, group.unilateral).reduce((entrySum, entry) => entrySum + entryVolume(entry), 0);
             const dropVolume = row.dropRows.reduce(
-              (dropSum, drop) => (drop.setLogId ? dropSum + (parseDecimalInput(drop.weight) || 0) * (Number(drop.reps) || 0) : dropSum),
+              (dropSum, drop) =>
+                dropSum +
+                rowEntries(drop, group.unilateral)
+                  .filter(isEntryConfirmed)
+                  .reduce((entrySum, entry) => entrySum + entryVolume(entry), 0),
               0,
             );
-            return setSum + weight * reps + dropVolume;
+            return setSum + sidesVolume + dropVolume;
           }, 0),
         0,
       ),
@@ -589,6 +690,13 @@ function SessionExperience({
                       {t(`muscleGroup.${group.exercise.primaryMuscleGroup}`)}
                     </AppText>
                   </View>
+                  {group.unilateral && (
+                    <View className="rounded-md bg-muted px-2 py-0.5">
+                      <AppText variant="caption" color="mutedForeground">
+                        {t("activities.session.unilateralTag")}
+                      </AppText>
+                    </View>
+                  )}
                   {group.restSeconds != null && (
                     <View className="flex-row items-center gap-1">
                       <Clock size={14} color={colors.mutedForeground} />
@@ -598,6 +706,27 @@ function SessionExperience({
                     </View>
                   )}
                 </View>
+                {group.exercise.laterality === "OPTIONAL" && (
+                  <View className="flex-row items-center justify-between gap-3 py-1">
+                    <View className="flex-1">
+                      <AppText variant="bodySm" style={{ fontFamily: fontFamily.semibold }}>
+                        {t("activities.session.unilateralToggle")}
+                      </AppText>
+                      {hasAnyLog(group) && (
+                        <AppText variant="caption" color="mutedForeground">
+                          {t("activities.session.unilateralLockedHint")}
+                        </AppText>
+                      )}
+                    </View>
+                    <Switch
+                      accessibilityLabel={t("activities.session.unilateralToggle")}
+                      value={group.unilateral}
+                      disabled={hasAnyLog(group)}
+                      onValueChange={(value) => setGroupUnilateral(group.key, value)}
+                      trackColor={{ true: colors.primary, false: colors.muted }}
+                    />
+                  </View>
+                )}
                 {!lastPerformance ? (
                   <AppText variant="caption" color="mutedForeground">
                     {t("activities.session.firstTime")}
@@ -629,7 +758,14 @@ function SessionExperience({
                     saveSetMutation.variables?.groupKey === group.key &&
                     saveSetMutation.variables?.setKey === row.key;
                   const isDuration = group.exercise.measurementType === "DURATION";
-                  const canConfirm = isDuration ? !!row.durationSec : !!row.weight && !!row.reps;
+                  const canConfirm = rowEntries(row, group.unilateral).every((entry) => isEntryFilled(entry, isDuration));
+                  const confirmed = isRowConfirmed(row, group.unilateral);
+                  const entryProps = {
+                    isDuration,
+                    targetDurationSec: row.targetDurationSec,
+                    targetRepsMin: row.targetRepsMin,
+                    targetRepsMax: row.targetRepsMax,
+                  };
                   return (
                     <View key={row.key} className="gap-1.5">
                       <View className="flex-row items-center gap-2">
@@ -641,127 +777,92 @@ function SessionExperience({
                             {setLabel(row)}
                           </AppText>
                         </Pressable>
-                        {isDuration ? (
-                          <View className="rounded-md border border-input px-2 py-1">
-                            <TextInput
-                              keyboardType="number-pad"
-                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                              placeholder={row.targetDurationSec != null ? String(row.targetDurationSec) : t("activities.session.durationPlaceholder")}
-                              placeholderTextColor={colors.mutedForeground}
-                              value={row.durationSec}
-                              onChangeText={(text) => {
-                                const next = sanitizeIntegerInput(text);
-                                if (next !== null) updateRow(group.key, row.key, { durationSec: next, setLogId: null, isNewBest: false });
-                              }}
-                              style={[textStyles.bodyMd, { color: colors.foreground, width: 96 }]}
+                        {group.unilateral ? (
+                          <View className="flex-1 gap-1.5">
+                            <SetEntryInputs
+                              {...entryProps}
+                              entry={row.main}
+                              sideLabel={t("activities.session.rightSideShort")}
+                              sideAria={t("activities.session.rightSide")}
+                              onChange={(patch) => updateEntry(group.key, row.key, "main", { ...patch, dirty: true })}
+                            />
+                            <SetEntryInputs
+                              {...entryProps}
+                              entry={row.left}
+                              sideLabel={t("activities.session.leftSideShort")}
+                              sideAria={t("activities.session.leftSide")}
+                              onChange={(patch) => updateEntry(group.key, row.key, "left", { ...patch, dirty: true })}
                             />
                           </View>
                         ) : (
-                          <>
-                            <View className="rounded-md border border-input px-2 py-1">
-                              <TextInput
-                                keyboardType="decimal-pad"
-                                inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                                placeholder={t("activities.session.weightPlaceholder")}
-                                placeholderTextColor={colors.mutedForeground}
-                                value={row.weight}
-                                onChangeText={(text) => {
-                                  const next = sanitizeDecimalInput(text);
-                                  if (next !== null) updateRow(group.key, row.key, { weight: next, setLogId: null, isNewBest: false });
-                                }}
-                                style={[textStyles.bodyMd, { color: colors.foreground, width: 76 }]}
-                              />
-                            </View>
-                            <View className="rounded-md border border-input px-2 py-1">
-                              <TextInput
-                                keyboardType="number-pad"
-                                inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                                placeholder={
-                                  row.targetRepsMin != null || row.targetRepsMax != null
-                                    ? `${row.targetRepsMin ?? "?"}-${row.targetRepsMax ?? "?"}`
-                                    : t("activities.session.repsPlaceholder")
-                                }
-                                placeholderTextColor={colors.mutedForeground}
-                                value={row.reps}
-                                onChangeText={(text) => {
-                                  const next = sanitizeIntegerInput(text);
-                                  if (next !== null) updateRow(group.key, row.key, { reps: next, setLogId: null, isNewBest: false });
-                                }}
-                                style={[textStyles.bodyMd, { color: colors.foreground, width: 60 }]}
-                              />
-                            </View>
-                          </>
-                        )}
-                        {!isDuration && row.weight !== "" && row.reps !== "" && (
-                          <AppText variant="caption" color="mutedForeground">
-                            {t("activities.session.setVolume", {
-                              value: String(Math.round((parseDecimalInput(row.weight) || 0) * (Number(row.reps) || 0))),
-                            })}
-                          </AppText>
+                          <SetEntryInputs
+                            {...entryProps}
+                            entry={row.main}
+                            onChange={(patch) => updateEntry(group.key, row.key, "main", { ...patch, dirty: true })}
+                          />
                         )}
                         <Pressable
                           accessibilityLabel={t("activities.session.confirmAria")}
                           disabled={!canConfirm || isPendingThis}
                           onPress={() => saveSetMutation.mutate({ groupKey: group.key, setKey: row.key })}
-                          className="ml-auto size-8 shrink-0 items-center justify-center rounded-full"
+                          className="size-8 shrink-0 items-center justify-center rounded-full"
                           style={
-                            row.setLogId
+                            confirmed
                               ? { backgroundColor: colors.workouts }
                               : { borderWidth: 1, borderColor: colors.foreground, opacity: canConfirm ? 1 : 0.3 }
                           }
                         >
-                          <Check size={16} color={row.setLogId ? colors.background : colors.foreground} />
+                          <Check size={16} color={confirmed ? colors.background : colors.foreground} />
                         </Pressable>
                       </View>
 
                       {row.technique === "DROP_SET" &&
                         row.dropRows.map((drop) => {
                           const dropPending = saveDropMutation.isPending && saveDropMutation.variables?.dropKey === drop.key;
+                          const dropCanConfirm = rowEntries(drop, group.unilateral).every((entry) => isEntryFilled(entry, false));
+                          const dropConfirmed = isRowConfirmed(drop, group.unilateral);
+                          const dropEntryProps = { isDuration: false, targetDurationSec: null, targetRepsMin: null, targetRepsMax: null };
                           return (
                             <View key={drop.key} className="flex-row items-center gap-2" style={{ paddingLeft: 36 }}>
                               <AppText variant="caption" color="mutedForeground">
                                 {t("activities.session.dropLabel", { number: String(drop.dropIndex) })}
                               </AppText>
-                              <View className="rounded-md border border-input px-2 py-1">
-                                <TextInput
-                                  keyboardType="decimal-pad"
-                                  inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                                  placeholder={t("activities.session.weightPlaceholder")}
-                                  placeholderTextColor={colors.mutedForeground}
-                                  value={drop.weight}
-                                  onChangeText={(text) => {
-                                    const next = sanitizeDecimalInput(text);
-                                    if (next !== null) updateDropRow(group.key, row.key, drop.key, { weight: next, setLogId: null });
-                                  }}
-                                  style={[textStyles.bodyMd, { color: colors.foreground, width: 76 }]}
+                              {group.unilateral ? (
+                                <View className="flex-1 gap-1.5">
+                                  <SetEntryInputs
+                                    {...dropEntryProps}
+                                    entry={drop.main}
+                                    sideLabel={t("activities.session.rightSideShort")}
+                                    sideAria={t("activities.session.rightSide")}
+                                    onChange={(patch) => updateDropEntry(group.key, row.key, drop.key, "main", { ...patch, dirty: true })}
+                                  />
+                                  <SetEntryInputs
+                                    {...dropEntryProps}
+                                    entry={drop.left}
+                                    sideLabel={t("activities.session.leftSideShort")}
+                                    sideAria={t("activities.session.leftSide")}
+                                    onChange={(patch) => updateDropEntry(group.key, row.key, drop.key, "left", { ...patch, dirty: true })}
+                                  />
+                                </View>
+                              ) : (
+                                <SetEntryInputs
+                                  {...dropEntryProps}
+                                  entry={drop.main}
+                                  onChange={(patch) => updateDropEntry(group.key, row.key, drop.key, "main", { ...patch, dirty: true })}
                                 />
-                              </View>
-                              <View className="rounded-md border border-input px-2 py-1">
-                                <TextInput
-                                  keyboardType="number-pad"
-                                  inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                                  placeholder={t("activities.session.repsPlaceholder")}
-                                  placeholderTextColor={colors.mutedForeground}
-                                  value={drop.reps}
-                                  onChangeText={(text) => {
-                                    const next = sanitizeIntegerInput(text);
-                                    if (next !== null) updateDropRow(group.key, row.key, drop.key, { reps: next, setLogId: null });
-                                  }}
-                                  style={[textStyles.bodyMd, { color: colors.foreground, width: 60 }]}
-                                />
-                              </View>
+                              )}
                               <Pressable
                                 accessibilityLabel={t("activities.session.confirmAria")}
-                                disabled={!drop.weight || !drop.reps || dropPending}
+                                disabled={!dropCanConfirm || dropPending}
                                 onPress={() => saveDropMutation.mutate({ groupKey: group.key, setKey: row.key, dropKey: drop.key })}
-                                className="ml-auto size-7 shrink-0 items-center justify-center rounded-full"
+                                className="size-7 shrink-0 items-center justify-center rounded-full"
                                 style={
-                                  drop.setLogId
+                                  dropConfirmed
                                     ? { backgroundColor: colors.workouts }
-                                    : { borderWidth: 1, borderColor: colors.foreground, opacity: drop.weight && drop.reps ? 1 : 0.3 }
+                                    : { borderWidth: 1, borderColor: colors.foreground, opacity: dropCanConfirm ? 1 : 0.3 }
                                 }
                               >
-                                <Check size={14} color={drop.setLogId ? colors.background : colors.foreground} />
+                                <Check size={14} color={dropConfirmed ? colors.background : colors.foreground} />
                               </Pressable>
                             </View>
                           );
@@ -972,6 +1073,98 @@ function SessionExperience({
         />
         <Button label={t("activities.session.continueWorkout")} variant="ghost" onPress={() => setCancelSheetOpen(false)} />
       </BottomSheet>
+    </View>
+  );
+}
+
+function SetEntryInputs({
+  entry,
+  isDuration,
+  targetDurationSec,
+  targetRepsMin,
+  targetRepsMax,
+  sideLabel,
+  sideAria,
+  onChange,
+}: {
+  entry: SideEntry;
+  isDuration: boolean;
+  targetDurationSec: number | null;
+  targetRepsMin: number | null;
+  targetRepsMax: number | null;
+  sideLabel?: string;
+  sideAria?: string;
+  onChange: (patch: Partial<SideEntry>) => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <View className="flex-1 flex-row items-center gap-2">
+      {sideLabel && (
+        <View accessibilityLabel={sideAria} className="w-4 items-center">
+          <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.semibold }}>
+            {sideLabel}
+          </AppText>
+        </View>
+      )}
+      {isDuration ? (
+        <View className="rounded-md border border-input px-2 py-1">
+          <TextInput
+            keyboardType="number-pad"
+            inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+            accessibilityLabel={sideAria}
+            placeholder={targetDurationSec != null ? String(targetDurationSec) : t("activities.session.durationPlaceholder")}
+            placeholderTextColor={colors.mutedForeground}
+            value={entry.durationSec}
+            onChangeText={(text) => {
+              const next = sanitizeIntegerInput(text);
+              if (next !== null) onChange({ durationSec: next });
+            }}
+            style={[textStyles.bodyMd, { color: colors.foreground, width: 96 }]}
+          />
+        </View>
+      ) : (
+        <>
+          <View className="rounded-md border border-input px-2 py-1">
+            <TextInput
+              keyboardType="decimal-pad"
+              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+              accessibilityLabel={sideAria}
+              placeholder={t("activities.session.weightPlaceholder")}
+              placeholderTextColor={colors.mutedForeground}
+              value={entry.weight}
+              onChangeText={(text) => {
+                const next = sanitizeDecimalInput(text);
+                if (next !== null) onChange({ weight: next });
+              }}
+              style={[textStyles.bodyMd, { color: colors.foreground, width: 76 }]}
+            />
+          </View>
+          <View className="rounded-md border border-input px-2 py-1">
+            <TextInput
+              keyboardType="number-pad"
+              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+              accessibilityLabel={sideAria}
+              placeholder={
+                targetRepsMin != null || targetRepsMax != null
+                  ? `${targetRepsMin ?? "?"}-${targetRepsMax ?? "?"}`
+                  : t("activities.session.repsPlaceholder")
+              }
+              placeholderTextColor={colors.mutedForeground}
+              value={entry.reps}
+              onChangeText={(text) => {
+                const next = sanitizeIntegerInput(text);
+                if (next !== null) onChange({ reps: next });
+              }}
+              style={[textStyles.bodyMd, { color: colors.foreground, width: 60 }]}
+            />
+          </View>
+          {entry.weight !== "" && entry.reps !== "" && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("activities.session.setVolume", { value: String(Math.round(entryVolume(entry))) })}
+            </AppText>
+          )}
+        </>
+      )}
     </View>
   );
 }

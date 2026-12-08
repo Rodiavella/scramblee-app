@@ -53,6 +53,7 @@ import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { FoodLog } from "@/types/foodLog";
+import { useFloatingTabBarHeight } from "@/components/navigation/FloatingTabBar";
 
 const VISIBLE_HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
 const COLLAPSED_HOURS = Array.from({ length: 6 }, (_, i) => i);
@@ -64,6 +65,7 @@ const MACROS: { key: Macro; indicatorClassName: string }[] = [
 ];
 
 export default function DiaryScreen() {
+  const tabBarHeight = useFloatingTabBarHeight();
   const { user } = useAuth();
   const { t, locale } = useLocale();
   const insets = useSafeAreaInsets();
@@ -459,7 +461,8 @@ export default function DiaryScreen() {
         </Card>
       </View>
 
-      <ScrollView className="flex-1" contentContainerClassName="px-4 pb-6">
+      <ScrollView className="flex-1" contentContainerClassName="px-4"
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}>
         <Pressable
           onPress={() => setShowCollapsed((value) => !value || hasCollapsedLogs)}
           className="flex-row items-center gap-2 border-t border-border py-2"
@@ -561,6 +564,7 @@ export default function DiaryScreen() {
           onDuplicate={() => handleDuplicateLog(menuLog)}
           onRemove={() => handleDeleteLog(menuLog)}
           onDismiss={() => setMenuLog(null)}
+          bottomOffset={tabBarHeight + 8}
         />
       )}
 
@@ -574,6 +578,7 @@ export default function DiaryScreen() {
           }}
           onDismiss={() => setToast(null)}
           bottomInset={insets.bottom}
+          bottomOffset={tabBarHeight + 8}
         />
       )}
     </View>

@@ -17,6 +17,7 @@ export const colors = {
   border: "#434647",
   input: "#434647",
   ring: "#F28A3C",
+  chart4: "#A58CC7",
   track: "#373A3C",
   energyIntake: "#F28A3C",
   macroProtein: "#BFD454",

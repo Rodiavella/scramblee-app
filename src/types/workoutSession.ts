@@ -1,4 +1,4 @@
-import type { Exercise, SetTechnique } from "./exercise";
+import type { Exercise, SetSide, SetTechnique } from "./exercise";
 
 export type SetLog = {
   id: string;
@@ -8,6 +8,7 @@ export type SetLog = {
   plannedSetId: string | null;
   setNumber: number;
   dropIndex: number;
+  side: SetSide;
   reps: number | null;
   weight: number | null;
   durationSec: number | null;
