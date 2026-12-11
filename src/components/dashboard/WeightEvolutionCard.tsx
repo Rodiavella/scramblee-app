@@ -338,6 +338,14 @@ export function WeightEvolutionCard({ evolution }: WeightEvolutionCardProps) {
             {t("dashboard.weightEvolution.actualLegend")}
           </AppText>
         </View>
+        {hasBodyFat && (
+          <View className="flex-row items-center gap-1.5">
+            <View className="size-2 rounded-full" style={{ backgroundColor: colors.chart4 }} />
+            <AppText variant="caption" color="mutedForeground">
+              {t("dashboard.weightEvolution.bodyFatLegend")}
+            </AppText>
+          </View>
+        )}
         <View className="flex-row items-center gap-1.5">
           <View
             style={{
@@ -352,14 +360,6 @@ export function WeightEvolutionCard({ evolution }: WeightEvolutionCardProps) {
             {t("dashboard.weightEvolution.plannedLegend")}
           </AppText>
         </View>
-        {hasBodyFat && (
-          <View className="flex-row items-center gap-1.5">
-            <View className="size-2 rounded-full" style={{ backgroundColor: colors.chart4 }} />
-            <AppText variant="caption" color="mutedForeground">
-              {t("dashboard.weightEvolution.bodyFatLegend")}
-            </AppText>
-          </View>
-        )}
         {projection.length > 1 && (
           <View className="flex-row items-center gap-1.5">
             <View

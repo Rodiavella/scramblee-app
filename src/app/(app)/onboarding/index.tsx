@@ -6,7 +6,6 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { IntensitySlider } from "@/components/ui/IntensitySlider";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { Disclosure } from "@/components/onboarding/Disclosure";
@@ -33,29 +32,9 @@ import { BODY_FAT_METHOD_OPTIONS } from "@/lib/body-fat-method";
 import { addDays, daysUntilWeekdayFrom } from "@/lib/date-utils";
 import { parseDecimalInput } from "@/lib/decimal-input";
 import { formatNumber } from "@/lib/format-number";
-import {
-  calculateCalorieGoal,
-  calculateMacroGoals,
-  classifyGainPace,
-  classifyLossPace,
-  clamp,
-  dailyDeltaFromWeeklyKg,
-  PACE_RANGE_IMPERIAL,
-  PACE_RANGE_METRIC,
-  RECOMP_RANGE_METRIC,
-  roundToOneDecimal,
-  weeklyChangeKg,
-} from "@/lib/goal-calculator";
-import { durationWeeksFromMonths, minHealthyWeightKg, targetBodyFatEquivalentWeightKg } from "@/lib/goal-target";
+import { roundToOneDecimal, weeklyChangeKg } from "@/lib/goal-calculator";
 import { calculateWaterGoalMl, formatFlOzValue, formatLitersValue, WHO_WATER_ML_PER_KG_MIN } from "@/lib/hydration";
-import { formatFullDayDate, formatMonthYear } from "@/lib/locale";
-import {
-  CARB_MIN_G,
-  FAT_PER_KG_RANGE,
-  GOAL_OPTIONS,
-  MACRO_SUGGESTIONS,
-  PROTEIN_PER_KG_RANGE,
-} from "@/lib/schemas/goal";
+import { formatFullDayDate } from "@/lib/locale";
 import {
   SEVEN_SITE_SKINFOLD_FIELDS,
   SKINFOLD_MAX,
@@ -64,17 +43,16 @@ import {
   skinfoldFieldsForFormula,
   type SkinfoldField,
 } from "@/lib/skinfold";
-import { feetInchesToCm, gPerKgToGPerLb, kgToLb } from "@/lib/units";
+import { feetInchesToCm, kgToLb } from "@/lib/units";
 import { DAY_OF_WEEK_OPTIONS } from "@/lib/workout-constants";
 import { useSteps } from "@/steps/StepsProvider";
+import { GoalMacrosContent, GoalObjectiveContent, GoalPaceContent, goalPaceSubtitleKey } from "@/components/goal-plan/GoalPlanSteps";
+import { targetFieldsFor, useGoalPlan } from "@/hooks/useGoalPlan";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { BodyFatMethod, SkinfoldFormula } from "@/types/checkIn";
-import type { Goal, GoalTargetType } from "@/types/goal";
 import type { ActivityLevel, MeasurementSystem, Sex, User, Weekday } from "@/types/user";
 
-const MIN_FLOOR_FEMALE_KCAL = 1200;
-const MIN_FLOOR_MALE_KCAL = 1500;
 const DEFAULT_WATER_ML_PER_KG = WHO_WATER_ML_PER_KG_MIN;
 const ML_PER_FL_OZ = 29.5735295625;
 const STEPS_GOAL_RANGE = { min: 2000, max: 20000, step: 500, initial: 8000 };
@@ -84,7 +62,6 @@ const WATER_FL_OZ_RANGE = {
   min: Math.round(((WATER_LITERS_RANGE.min * 1000) / ML_PER_FL_OZ) / WATER_FL_OZ_STEP) * WATER_FL_OZ_STEP,
   max: Math.round(((WATER_LITERS_RANGE.max * 1000) / ML_PER_FL_OZ) / WATER_FL_OZ_STEP) * WATER_FL_OZ_STEP,
 };
-const DURATION_MONTH_OPTIONS = [1, 2, 3, 4, 6, 9, 12];
 
 const SCREEN_ORDER = [
   "units",
@@ -220,17 +197,6 @@ export default function OnboardingScreen() {
 
   const [dailyRoutine, setDailyRoutine] = useState<DailyRoutine | null>(null);
   const [exerciseDays, setExerciseDays] = useState(0);
-  const [goal, setGoal] = useState<Goal | null>(null);
-
-  const [rateKg, setRateKg] = useState<number | null>(null);
-  const [recompRateKg, setRecompRateKg] = useState(0);
-  const [targetType, setTargetType] = useState<GoalTargetType>("NONE");
-  const [targetWeightInput, setTargetWeightInput] = useState("");
-  const [targetBodyFatInput, setTargetBodyFatInput] = useState("");
-  const [targetDurationMonths, setTargetDurationMonths] = useState(3);
-
-  const [proteinPerKg, setProteinPerKg] = useState<number | null>(null);
-  const [fatPerKg, setFatPerKg] = useState<number | null>(null);
 
   const [stepsGoal, setStepsGoal] = useState(STEPS_GOAL_RANGE.initial);
   const [waterMlPerKg, setWaterMlPerKg] = useState(DEFAULT_WATER_ML_PER_KG);
@@ -280,8 +246,6 @@ export default function OnboardingScreen() {
     setBodyFatHydrated(true);
   }
 
-  if (goal && proteinPerKg === null) setProteinPerKg(MACRO_SUGGESTIONS[goal].protein);
-  if (goal && fatPerKg === null) setFatPerKg(MACRO_SUGGESTIONS[goal].fat);
 
   useEffect(() => {
     const handle = setTimeout(() => {
@@ -355,14 +319,40 @@ export default function OnboardingScreen() {
     setWaterMlPerKg(Math.round((nextMl / weightKg) * 100) / 100);
   }
 
-  function perKgText(amountPerKg: number): string {
-    const unit = isImperial ? "lb" : "kg";
-    const amount = isImperial ? gPerKgToGPerLb(amountPerKg) : amountPerKg;
-    return `${amount.toFixed(1).replace(".", ",")} ${t("onboarding.macros.perKgUnit", { unit })}`;
-  }
-
   const tdee = user?.tdee ?? 0;
   const bmr = user?.basalMetabolicRate ?? 0;
+
+  const plan = useGoalPlan({
+    weightKg,
+    heightCm,
+    tdee,
+    bmr,
+    sex,
+    isImperial,
+    getCurrentBodyFatPercent: () => resolvedBodyFatPercent(),
+  });
+  const {
+    goal,
+    setGoal,
+    setRateKg,
+    setRecompRateKg,
+    targetType,
+    setTargetType,
+    targetWeightInput,
+    setTargetWeightInput,
+    targetBodyFatInput,
+    setTargetBodyFatInput,
+    targetDurationMonths,
+    setTargetDurationMonths,
+    setProteinPerKg,
+    setFatPerKg,
+    effectiveRateKg,
+    recompRateKgClamped,
+    calorieGoal,
+    proteinGoal,
+    carbGoal,
+    fatGoal,
+  } = plan;
 
   if (!goalHydrated && activeGoalQuery.data) {
     const activeGoal = activeGoalQuery.data;
@@ -420,169 +410,7 @@ export default function OnboardingScreen() {
   });
   const skinfoldPreview = skinfoldPreviewQuery.data?.bodyFatPercent ?? null;
 
-  function paceFloorKcal(): number {
-    return Math.max(bmr, sex === "FEMALE" ? MIN_FLOOR_FEMALE_KCAL : MIN_FLOOR_MALE_KCAL);
-  }
 
-  function paceEffectiveMaxKg(g: "LOSE" | "GAIN"): number {
-    const range = PACE_RANGE_METRIC[g];
-    if (g !== "LOSE") return range.max;
-    return clamp(weeklyChangeKg(tdee - paceFloorKcal()), range.min, range.max);
-  }
-
-  function effectiveRateKg(g: "LOSE" | "GAIN"): number {
-    const range = PACE_RANGE_METRIC[g];
-    const raw = rateKg ?? range.initial;
-    return clamp(raw, range.min, paceEffectiveMaxKg(g));
-  }
-
-  function recompEffectiveMinKg(): number {
-    return Math.max(RECOMP_RANGE_METRIC.min, -weeklyChangeKg(Math.max(0, tdee - paceFloorKcal())));
-  }
-
-  const recompRateKgClamped = clamp(recompRateKg, recompEffectiveMinKg(), RECOMP_RANGE_METRIC.max);
-
-  function computeDeltaMagnitude(): number {
-    if (!goal || goal === "MAINTAIN") return 0;
-    if (goal === "RECOMP") return -dailyDeltaFromWeeklyKg(recompRateKgClamped);
-    return dailyDeltaFromWeeklyKg(effectiveRateKg(goal));
-  }
-
-  const deltaMagnitude = computeDeltaMagnitude();
-  const calorieGoal = goal ? calculateCalorieGoal(goal, tdee, deltaMagnitude) : tdee;
-  const currentProtein = proteinPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].protein;
-  const currentFat = fatPerKg ?? MACRO_SUGGESTIONS[goal ?? "MAINTAIN"].fat;
-  const { proteinGoal, carbGoal, fatGoal } = calculateMacroGoals(calorieGoal, weightKg, currentProtein, currentFat);
-
-  function isMacroSuggestionApplied(): boolean {
-    const suggestion = MACRO_SUGGESTIONS[goal ?? "MAINTAIN"];
-    return Math.abs(currentProtein - suggestion.protein) < 0.05 && Math.abs(currentFat - suggestion.fat) < 0.05;
-  }
-
-  function applyMacroSuggestion() {
-    const suggestion = MACRO_SUGGESTIONS[goal ?? "MAINTAIN"];
-    setProteinPerKg(suggestion.protein);
-    setFatPerKg(suggestion.fat);
-  }
-
-  function paceTargetOptions(): { value: GoalTargetType; label: string }[] {
-    const options: { value: GoalTargetType; label: string }[] = [];
-    if (goal === "LOSE" || goal === "GAIN") {
-      options.push({ value: "WEIGHT", label: t("onboarding.pace.targetWeightOption") });
-    }
-    if ((goal === "LOSE" || goal === "RECOMP") && resolvedBodyFatPercent() != null) {
-      options.push({ value: "BODY_FAT", label: t("onboarding.pace.targetBodyFatOption") });
-    }
-    options.push({ value: "DURATION", label: t("onboarding.pace.targetDurationOption") });
-    options.push({ value: "NONE", label: t("onboarding.pace.targetNoneOption") });
-    return options;
-  }
-
-  function targetWeightError(): string | undefined {
-    if (targetWeightInput === "") return undefined;
-    const targetKg = parseDecimalInput(targetWeightInput);
-    if (!Number.isFinite(targetKg)) return undefined;
-    const unit = isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit");
-    const currentDisplay = isImperial ? kgToLb(weightKg) : weightKg;
-    const currentStr = currentDisplay.toFixed(1).replace(".", ",");
-    if (goal === "LOSE") {
-      if (targetKg >= weightKg) return t("onboarding.pace.targetWeightBelowCurrent", { value: currentStr, unit });
-      const minHealthy = minHealthyWeightKg(heightCm);
-      if (targetKg < minHealthy) {
-        const minDisplay = isImperial ? kgToLb(minHealthy) : minHealthy;
-        return t("onboarding.pace.targetWeightBelowHealthy", {
-          value: minDisplay.toFixed(1).replace(".", ","),
-          unit,
-        });
-      }
-    }
-    if (goal === "GAIN" && targetKg <= weightKg) {
-      return t("onboarding.pace.targetWeightAboveCurrent", { value: currentStr, unit });
-    }
-    return undefined;
-  }
-
-  function targetBodyFatError(): string | undefined {
-    if (targetBodyFatInput === "") return undefined;
-    const targetPct = parseDecimalInput(targetBodyFatInput);
-    if (!Number.isFinite(targetPct)) return undefined;
-    if (targetPct < 3 || targetPct > 60) return t("onboarding.bodyFat.fieldError");
-    const currentPct = resolvedBodyFatPercent();
-    if (currentPct != null && targetPct >= currentPct) {
-      return t("onboarding.pace.targetBodyFatAboveCurrent", { value: currentPct.toFixed(1).replace(".", ",") });
-    }
-    return undefined;
-  }
-
-  function targetProjectionNode(): React.ReactNode {
-    if (targetType === "WEIGHT" || targetType === "BODY_FAT") {
-      const kgPerWeek = goal === "RECOMP" ? Math.abs(recompRateKgClamped) : effectiveRateKg(goal as "LOSE" | "GAIN");
-      if (!(kgPerWeek > 0)) return null;
-      let deltaKg: number | null = null;
-      if (targetType === "WEIGHT") {
-        const targetKg = parseDecimalInput(targetWeightInput);
-        if (Number.isFinite(targetKg) && !targetWeightError()) deltaKg = Math.abs(weightKg - targetKg);
-      } else {
-        const targetPct = parseDecimalInput(targetBodyFatInput);
-        const currentPct = resolvedBodyFatPercent();
-        if (Number.isFinite(targetPct) && currentPct != null && !targetBodyFatError()) {
-          const equivalentKg = targetBodyFatEquivalentWeightKg(weightKg, currentPct, targetPct);
-          deltaKg = Math.abs(weightKg - equivalentKg);
-        }
-      }
-      if (deltaKg == null) return null;
-      const weeks = Math.max(1, Math.round(deltaKg / kgPerWeek));
-      const weeksText =
-        weeks === 1
-          ? t("onboarding.pace.projectionWeekSingular")
-          : t("onboarding.pace.projectionWeekPlural", { weeks });
-      const arrival = addDays(new Date(), weeks * 7);
-      return (
-        <View className="gap-1">
-          <AppText variant="bodySm" color="mutedForeground">
-            {t("onboarding.pace.projectionWillArriveLabel")} {weeksText} (
-            {t("onboarding.pace.projectionAround", { monthYear: formatMonthYear(arrival, locale) })})
-          </AppText>
-          {targetType === "BODY_FAT" && (
-            <AppText variant="caption" color="mutedForeground">
-              {t("onboarding.pace.projectionBodyFatNote")}
-            </AppText>
-          )}
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.pace.projectionRealPaceNote")}
-          </AppText>
-        </View>
-      );
-    }
-    if (targetType === "DURATION") {
-      const kgPerWeek =
-        goal === "RECOMP" ? recompRateKgClamped : goal === "GAIN" ? effectiveRateKg("GAIN") : -effectiveRateKg("LOSE");
-      const weeks = durationWeeksFromMonths(targetDurationMonths);
-      const projectedKg = weightKg + kgPerWeek * weeks;
-      const display = isImperial ? kgToLb(projectedKg) : projectedKg;
-      const unit = isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit");
-      const duration =
-        targetDurationMonths === 1
-          ? t("onboarding.pace.durationMonthSingular")
-          : t("onboarding.pace.durationMonthPlural", { months: targetDurationMonths });
-      return (
-        <View className="gap-1">
-          <AppText variant="bodySm" color="mutedForeground">
-            {t("onboarding.pace.projectionByEndOfLabel", { duration })}: {display.toFixed(1).replace(".", ",")} {unit}
-          </AppText>
-          {goal === "RECOMP" && targetType === "DURATION" && resolvedBodyFatPercent() != null && (
-            <AppText variant="caption" color="mutedForeground">
-              {t("onboarding.pace.recompBodyFatNote")}
-            </AppText>
-          )}
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.pace.projectionRealPaceNote")}
-          </AppText>
-        </View>
-      );
-    }
-    return null;
-  }
 
   function summaryDailyGoalCaption(): string | null {
     if (!goal || goal === "MAINTAIN") {
@@ -1203,31 +1031,7 @@ export default function OnboardingScreen() {
         nextLabel={isEditing ? t("common.save") : undefined}
         nextDisabled={!goal}
       >
-        <OptionGroup
-          value={goal}
-          onChange={setGoal}
-          options={GOAL_OPTIONS.map<OptionItem<Goal>>((option) => ({
-            value: option.value,
-            title: t(`onboarding.objective.goalNames.${option.value}`),
-            description: t(`onboarding.objective.goalDescriptions.${option.value}`),
-            note: option.value === "RECOMP" && showRecompNote ? t("onboarding.objective.recompNote") : undefined,
-          }))}
-        />
-        <Disclosure label={t("onboarding.objective.notSureButton")}>
-          {GOAL_OPTIONS.map((option) => (
-            <View key={option.value} className="gap-0.5">
-              <AppText variant="bodySm" style={{ fontFamily: fontFamily.bold }}>
-                {t(`onboarding.objective.goalNames.${option.value}`)}
-              </AppText>
-              <AppText variant="bodySm" color="mutedForeground">
-                {t(`onboarding.objective.help.${option.value}`)}
-              </AppText>
-            </View>
-          ))}
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.objective.helpFooter")}
-          </AppText>
-        </Disclosure>
+        <GoalObjectiveContent plan={plan} showRecompNote={showRecompNote} />
       </OnboardingStep>
     );
   }
@@ -1237,231 +1041,21 @@ export default function OnboardingScreen() {
       setStepIndex(SCREEN_ORDER.indexOf("objective"));
       return null;
     }
-    const isRecomp = goal === "RECOMP";
-    const targetSection = (
-      <View className="gap-3">
-        <SelectField
-          label={t("onboarding.pace.targetLabel")}
-          value={targetType}
-          placeholder={t("common.selectPlaceholder")}
-          options={paceTargetOptions()}
-          onSelect={setTargetType}
-          fallbackValue="NONE"
-        />
-        {targetType === "WEIGHT" && (
-          <NumericInput
-            label={t("onboarding.pace.targetWeightLabel")}
-            value={targetWeightInput}
-            onChange={setTargetWeightInput}
-            unit={isImperial ? t("onboarding.body.weightUnitImperial") : t("onboarding.body.weightUnit")}
-            decimals={2}
-            maxIntegerDigits={3}
-            error={targetWeightError()}
-          />
-        )}
-        {targetType === "BODY_FAT" && (
-          <NumericInput
-            label={t("onboarding.pace.targetBodyFatLabel")}
-            value={targetBodyFatInput}
-            onChange={setTargetBodyFatInput}
-            unit={t("onboarding.bodyFat.fieldUnit")}
-            decimals={2}
-            maxIntegerDigits={2}
-            error={targetBodyFatError()}
-          />
-        )}
-        {targetType === "DURATION" && (
-          <SelectField
-            label={t("onboarding.pace.targetDurationLabel")}
-            value={String(targetDurationMonths)}
-            placeholder={t("common.selectPlaceholder")}
-            options={DURATION_MONTH_OPTIONS.map((months) => ({
-              value: String(months),
-              label: months === 1 ? t("onboarding.pace.durationMonthSingular") : t("onboarding.pace.durationMonthPlural", { months }),
-            }))}
-            onSelect={(value) => setTargetDurationMonths(Number(value))}
-            fallbackValue="3"
-          />
-        )}
-        {targetProjectionNode()}
-      </View>
-    );
-
-    const unitLabel = isImperial ? t("onboarding.pace.unitLabelImperial") : t("onboarding.pace.unitLabelMetric");
-    const rateDigits = isImperial ? 1 : 2;
-
-    if (isRecomp) {
-      const min = recompEffectiveMinKg();
-      const max = RECOMP_RANGE_METRIC.max;
-      const displayMin = isImperial ? kgToLb(min) : min;
-      const displayMax = isImperial ? kgToLb(max) : max;
-      const displayValue = isImperial ? kgToLb(recompRateKgClamped) : recompRateKgClamped;
-      const dailyDeltaKcal = Math.round(dailyDeltaFromWeeklyKg(Math.abs(recompRateKgClamped)));
-      const tone: "deficit" | "maintenance" | "surplus" =
-        recompRateKgClamped > 0 ? "surplus" : recompRateKgClamped < 0 ? "deficit" : "maintenance";
-      const lineKey: TranslationKey =
-        tone === "surplus" ? "onboarding.pace.surplusLine" : tone === "deficit" ? "onboarding.pace.deficitLine" : "onboarding.pace.maintenanceLine";
-      const headlineAbs = Math.abs(displayValue).toFixed(rateDigits).replace(".", ",");
-      const headlineText = displayValue > 0 ? `+${headlineAbs}` : displayValue < 0 ? `−${headlineAbs}` : headlineAbs;
-
-      return (
-        <OnboardingStep
-          step={stepIndex}
-          title={t("onboarding.pace.title")}
-          subtitle={t("onboarding.pace.subtitleRecomp")}
-          {...editingFooter}
-          onBack={isEditing ? handleCancelEdit : goBack}
-          onNext={goNext}
-        >
-          <View className="items-center gap-3">
-            <View className="flex-row items-baseline gap-1">
-              <AppText variant="numberDisplay">{headlineText}</AppText>
-              <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                {unitLabel}
-              </AppText>
-            </View>
-            <IntensitySlider
-              value={displayValue}
-              onChange={(next) => setRecompRateKg(isImperial ? next * 0.45359237 : next)}
-              min={displayMin}
-              max={displayMax}
-              step={isImperial ? 0.1 : 0.05}
-            />
-            <View className="w-full flex-row justify-between">
-              <AppText variant="caption" color="mutedForeground">
-                {t("onboarding.pace.legendDeficit")}
-              </AppText>
-              <AppText variant="caption" color="mutedForeground">
-                {t("onboarding.pace.legendMaintenance")}
-              </AppText>
-              <AppText variant="caption" color="mutedForeground">
-                {t("onboarding.pace.legendSurplus")}
-              </AppText>
-            </View>
-          </View>
-
-          <View className="gap-2 rounded-md bg-card p-4">
-            <View className="flex-row items-center justify-between gap-3">
-              <AppText variant="bodyMd" style={{ fontFamily: fontFamily.semibold }}>
-                {t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}
-              </AppText>
-              <View className="rounded-full bg-muted px-2 py-1">
-                <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
-                  {t(`onboarding.pace.recompTags.${tone}`)}
-                </AppText>
-              </View>
-            </View>
-            <AppText variant="bodySm" color="mutedForeground">
-              {t(`onboarding.pace.recompDescriptions.${tone}`)}
-            </AppText>
-            <View className="h-px bg-border" />
-            <View className="flex-row items-center justify-between">
-              <AppText variant="bodySm" color="mutedForeground">
-                {t("onboarding.pace.dailyGoalLabel")}
-              </AppText>
-              <AppText variant="numberMd">
-                {formatNumber(calorieGoal)}{" "}
-                <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                  kcal
-                </AppText>
-              </AppText>
-            </View>
-          </View>
-
-          {targetSection}
-        </OnboardingStep>
-      );
-    }
-
-    const g = goal as "LOSE" | "GAIN";
-    const paceRangeMetric = PACE_RANGE_METRIC[g];
-    const effectiveMaxKg = paceEffectiveMaxKg(g);
-    const rateKgClamped = effectiveRateKg(g);
-    const displayRange = isImperial ? PACE_RANGE_IMPERIAL[g] : paceRangeMetric;
-    const displayValue = isImperial ? kgToLb(rateKgClamped) : rateKgClamped;
-    const displayMax = isImperial ? kgToLb(effectiveMaxKg) : effectiveMaxKg;
-    const dailyDeltaKcal = Math.round(dailyDeltaFromWeeklyKg(rateKgClamped));
-    const percentPerWeek = (rateKgClamped / weightKg) * 100;
-    const paceTone = g === "LOSE" ? classifyLossPace(percentPerWeek) : classifyGainPace(percentPerWeek);
-    const lineKey: TranslationKey = g === "GAIN" ? "onboarding.pace.surplusLine" : "onboarding.pace.deficitLine";
-    const paceDescription =
-      g === "LOSE" ? t(`onboarding.pace.loseDescriptions.${paceTone}`) : t(`onboarding.pace.gainDescriptions.${paceTone === "veryAggressive" ? "aggressive" : paceTone}`);
-    const headlineText = displayValue.toFixed(rateDigits).replace(".", ",");
-
     return (
       <OnboardingStep
         step={stepIndex}
         title={t("onboarding.pace.title")}
-        subtitle={t(g === "LOSE" ? "onboarding.pace.subtitleLose" : "onboarding.pace.subtitleGain")}
+        subtitle={t(goalPaceSubtitleKey(goal))}
         {...editingFooter}
         onBack={isEditing ? handleCancelEdit : goBack}
         onNext={goNext}
       >
-        <View className="items-center gap-3">
-          <View className="flex-row items-baseline gap-1">
-            <AppText variant="numberDisplay">{headlineText}</AppText>
-            <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-              {unitLabel}
-            </AppText>
-          </View>
-          <IntensitySlider
-            value={displayValue}
-            onChange={(next) => setRateKg(isImperial ? next * 0.45359237 : next)}
-            min={displayRange.min}
-            max={displayMax}
-            step={displayRange.step}
-          />
-        </View>
-
-        <View className="gap-2 rounded-md bg-card p-4">
-          <View className="flex-row items-center justify-between gap-3">
-            <AppText variant="bodyMd" style={{ fontFamily: fontFamily.semibold }}>
-              {t(lineKey, { kcal: formatNumber(dailyDeltaKcal) })}
-            </AppText>
-            <View className="rounded-full bg-muted px-2 py-1">
-              <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
-                {t(`onboarding.pace.tags.${paceTone}`)}
-              </AppText>
-            </View>
-          </View>
-          <AppText variant="bodySm" color="mutedForeground">
-            {paceDescription}
-          </AppText>
-          <View className="h-px bg-border" />
-          <View className="flex-row items-center justify-between">
-            <AppText variant="bodySm" color="mutedForeground">
-              {t("onboarding.pace.dailyGoalLabel")}
-            </AppText>
-            <AppText variant="numberMd">
-              {formatNumber(calorieGoal)}{" "}
-              <AppText variant="label" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
-                kcal
-              </AppText>
-            </AppText>
-          </View>
-        </View>
-
-        {targetSection}
+        <GoalPaceContent plan={plan} />
       </OnboardingStep>
     );
   }
 
   if (screen === "macros") {
-    const fatKcal = weightKg * currentFat * 9;
-    const proteinMaxKcal = Math.max(0, calorieGoal - CARB_MIN_G * 4 - fatKcal);
-    const proteinMax = clamp(proteinMaxKcal / 4 / weightKg, PROTEIN_PER_KG_RANGE.min, PROTEIN_PER_KG_RANGE.max);
-
-    const proteinKcal = weightKg * currentProtein * 4;
-    const fatMaxKcal = Math.max(0, calorieGoal - CARB_MIN_G * 4 - proteinKcal);
-    const fatMax = clamp(fatMaxKcal / 9 / weightKg, FAT_PER_KG_RANGE.min, FAT_PER_KG_RANGE.max);
-
-    const atCarbFloor = carbGoal <= CARB_MIN_G;
-    const totalKcalForPct = Math.max(1, proteinGoal * 4 + fatGoal * 9 + carbGoal * 4);
-    const proteinPct = Math.round(((proteinGoal * 4) / totalKcalForPct) * 100);
-    const fatPct = Math.round(((fatGoal * 9) / totalKcalForPct) * 100);
-    const carbPct = Math.max(0, 100 - proteinPct - fatPct);
-    const suggestionApplied = isMacroSuggestionApplied();
-
     return (
       <OnboardingStep
         step={stepIndex}
@@ -1478,102 +1072,7 @@ export default function OnboardingScreen() {
           </AppText>
         )}
 
-        <View className="gap-2 rounded-md bg-card p-4">
-          <AppText variant="label" color="mutedForeground">
-            {t("onboarding.macros.dailyGoalLabel")}
-          </AppText>
-          <AppText variant="numberLg">{formatNumber(calorieGoal)}</AppText>
-          <View className="h-2 flex-row overflow-hidden rounded-full">
-            <View style={{ flex: Math.max(proteinPct, 0.01), backgroundColor: colors.macroProtein }} />
-            <View style={{ flex: Math.max(carbPct, 0.01), backgroundColor: colors.macroCarbs }} />
-            <View style={{ flex: Math.max(fatPct, 0.01), backgroundColor: colors.macroFat }} />
-          </View>
-          <AppText variant="caption" color="mutedForeground">
-            {t("onboarding.macros.percentSummary", { protein: proteinPct, carbs: carbPct, fat: fatPct })}
-          </AppText>
-        </View>
-
-        <View className="flex-row items-center gap-2">
-          {suggestionApplied ? (
-            <>
-              <AppText variant="bodySm" color="mutedForeground">
-                {t("onboarding.macros.suggestionApplied")}
-              </AppText>
-              <Disclosure label={t("onboarding.macros.howWeSuggest")}>
-                <AppText variant="bodySm" color="mutedForeground">
-                  {t("onboarding.macros.suggestionInfo")}
-                </AppText>
-              </Disclosure>
-            </>
-          ) : (
-            <>
-              <AppText variant="bodySm" color="mutedForeground">
-                {t("onboarding.macros.customValues")}
-              </AppText>
-              <Pressable onPress={applyMacroSuggestion}>
-                <AppText variant="bodySm" color="primary">
-                  {t("onboarding.macros.backToSuggestion")}
-                </AppText>
-              </Pressable>
-            </>
-          )}
-        </View>
-
-        <View className="gap-1">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <MacroDot macro="protein" />
-              <AppText variant="label">{t("onboarding.macros.proteinLabel")}</AppText>
-            </View>
-            <AppText variant="bodySm" color="mutedForeground">
-              {perKgText(currentProtein)}
-            </AppText>
-          </View>
-          <IntensitySlider
-            value={currentProtein}
-            onChange={setProteinPerKg}
-            min={PROTEIN_PER_KG_RANGE.min}
-            max={proteinMax}
-            step={PROTEIN_PER_KG_RANGE.step}
-          />
-          <AppText variant="caption" color="mutedForeground" style={{ textAlign: "right" }}>
-            {t("onboarding.macros.gramsAndKcal", { grams: proteinGoal, kcal: proteinGoal * 4 })}
-          </AppText>
-        </View>
-
-        <View className="gap-1">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <MacroDot macro="fat" />
-              <AppText variant="label">{t("onboarding.macros.fatLabel")}</AppText>
-            </View>
-            <AppText variant="bodySm" color="mutedForeground">
-              {perKgText(currentFat)}
-            </AppText>
-          </View>
-          <IntensitySlider value={currentFat} onChange={setFatPerKg} min={FAT_PER_KG_RANGE.min} max={fatMax} step={FAT_PER_KG_RANGE.step} />
-          <AppText variant="caption" color="mutedForeground" style={{ textAlign: "right" }}>
-            {t("onboarding.macros.gramsAndKcal", { grams: fatGoal, kcal: fatGoal * 9 })}
-          </AppText>
-        </View>
-
-        <View className="gap-1">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <MacroDot macro="carbs" />
-              <AppText variant="label">{t("onboarding.macros.carbLabel")}</AppText>
-            </View>
-            <AppText variant="bodyMd">{carbGoal} g</AppText>
-          </View>
-          <AppText variant="caption" color="mutedForeground" style={{ textAlign: "right" }}>
-            {t("onboarding.macros.carbRemainder", { kcal: carbGoal * 4 })}
-          </AppText>
-          {atCarbFloor && (
-            <AppText variant="caption" color="mutedForeground">
-              {t("onboarding.macros.carbFloorNote")}
-            </AppText>
-          )}
-        </View>
+        <GoalMacrosContent plan={plan} />
       </OnboardingStep>
     );
   }
@@ -1840,30 +1339,4 @@ export default function OnboardingScreen() {
   );
 }
 
-function targetFieldsFor(
-  type: GoalTargetType,
-  targetWeightInput: string,
-  targetBodyFatInput: string,
-  targetDurationMonths: number,
-  isImperial: boolean,
-): {
-  targetType?: GoalTargetType;
-  targetWeightKg?: number;
-  targetBodyFatPercent?: number;
-  targetDurationMonths?: number;
-} {
-  if (type === "WEIGHT" && targetWeightInput !== "") {
-    const value = parseDecimalInput(targetWeightInput);
-    if (Number.isFinite(value)) {
-      return { targetType: "WEIGHT", targetWeightKg: isImperial ? value * 0.45359237 : value };
-    }
-  }
-  if (type === "BODY_FAT" && targetBodyFatInput !== "") {
-    const value = parseDecimalInput(targetBodyFatInput);
-    if (Number.isFinite(value)) return { targetType: "BODY_FAT", targetBodyFatPercent: value };
-  }
-  if (type === "DURATION") {
-    return { targetType: "DURATION", targetDurationMonths };
-  }
-  return { targetType: "NONE" };
-}
+

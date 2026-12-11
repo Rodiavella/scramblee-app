@@ -85,6 +85,7 @@ export type WeeklyCheckInComputed = {
   getWeekKcal: number;
   getPreviousKcal: number;
   getUpdatedKcal: number;
+  bmrKcal?: number;
   calorieGoalRecalculated: number | null;
   plannedWeeklyRateKg: number | null;
   expectedWeeklyRateKgIfMaintain: number | null;

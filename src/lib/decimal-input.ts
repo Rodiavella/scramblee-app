@@ -20,3 +20,7 @@ export function parseDecimalInput(raw: string): number {
 export function sanitizeIntegerInput(raw: string): string | null {
   return /^\d*$/.test(raw) ? raw : null;
 }
+
+export function formatDecimalInput(value: number): string {
+  return String(value).replace(".", DECIMAL_SEPARATOR);
+}

@@ -119,10 +119,10 @@ const en: Dictionary = {
       title: "Weight progress",
       currentLabel: "Current weight",
       nextCheckInLabel: "Expected at next check-in",
-      actualLegend: "your check-in weight",
-      plannedLegend: "planned path",
+      actualLegend: "your weight",
+      plannedLegend: "expected weight",
       projectionLegend: "projection at your current pace",
-      bodyFatLegend: "body fat % (right axis)",
+      bodyFatLegend: "your body fat %",
       bodyFatTooltip: "{{value}} body fat",
       firstCheckInHint: "Your weight shows up here after each weekly check-in."
     },
@@ -1097,6 +1097,10 @@ const en: Dictionary = {
       skip: "Skip this time",
       trunkLabel: "Trunk",
       limbLabel: "Limbs",
+    },
+    measurementFeedback: {
+      title: "Measurement feedback",
+      subtitle: "What your measurements say about your goal.",
     },
     summary: {
       title: "Your week",

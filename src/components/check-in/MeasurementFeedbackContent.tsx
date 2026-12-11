@@ -15,43 +15,47 @@ const TONE_ICON = {
   caution: Lightbulb,
 } as const;
 
-export function MeasurementFeedbackCard({ feedback }: { feedback: MeasurementFeedback }) {
+export function MeasurementFeedbackContent({ feedback }: { feedback: MeasurementFeedback }) {
   const { t, locale } = useLocale();
   const translate = (key: string) => t(key as TranslationKey);
 
   return (
-    <View className="gap-3 rounded-md bg-card p-3">
-      <View className="gap-0.5">
-        <AppText variant="headingMd">{t("measurementFeedback.title")}</AppText>
-        {feedback.comparedWithDate && feedback.daysBetween != null && (
-          <AppText variant="caption" color="mutedForeground">
-            {t("measurementFeedback.comparedWith", {
-              date: formatFullDayDate(parseDateOnly(feedback.comparedWithDate), locale),
-              days: feedback.daysBetween,
-            })}
-          </AppText>
-        )}
-        {feedback.compositionComparedWithDate && feedback.composition && (
-          <AppText variant="caption" color="mutedForeground">
-            {t("measurementFeedback.compositionComparedWith", {
-              date: formatFullDayDate(parseDateOnly(feedback.compositionComparedWithDate), locale),
-              days: feedback.composition.daysBetween,
-            })}
-          </AppText>
-        )}
+    <View className="gap-4">
+      <View className="gap-3 rounded-md bg-card p-3">
+        <View className="gap-0.5">
+          {feedback.comparedWithDate && feedback.daysBetween != null && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("measurementFeedback.comparedWith", {
+                date: formatFullDayDate(parseDateOnly(feedback.comparedWithDate), locale),
+                days: feedback.daysBetween,
+              })}
+            </AppText>
+          )}
+          {feedback.compositionComparedWithDate && feedback.composition && (
+            <AppText variant="caption" color="mutedForeground">
+              {t("measurementFeedback.compositionComparedWith", {
+                date: formatFullDayDate(parseDateOnly(feedback.compositionComparedWithDate), locale),
+                days: feedback.composition.daysBetween,
+              })}
+            </AppText>
+          )}
+        </View>
+        <View className="flex-row flex-wrap gap-2">
+          {measurementFeedbackChips(feedback, translate).map((chip) => (
+            <View key={chip.key} className="rounded-full bg-muted px-3 py-1">
+              <AppText variant="caption">{chip.label}</AppText>
+            </View>
+          ))}
+        </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-2">
-        {measurementFeedbackChips(feedback, translate).map((chip) => (
-          <View key={chip.key} className="rounded-full bg-muted px-3 py-1">
-            <AppText variant="caption">{chip.label}</AppText>
-          </View>
-        ))}
-      </View>
-
-      {feedback.items.map((item, index) => (
-        <FeedbackRow key={`${item.code}-${index}`} item={item} translate={translate} />
-      ))}
+      {feedback.items.length > 0 && (
+        <View className="gap-4 rounded-md bg-card p-3">
+          {feedback.items.map((item, index) => (
+            <FeedbackRow key={`${item.code}-${index}`} item={item} translate={translate} />
+          ))}
+        </View>
+      )}
 
       <AppText variant="caption" color="mutedForeground">
         {t("measurementFeedback.note")}
@@ -66,7 +70,7 @@ function FeedbackRow({ item, translate }: { item: MeasurementFeedbackItem; trans
   return (
     <View className="flex-row gap-2">
       <Icon size={18} color={item.tone === "caution" ? colors.primary : colors.foreground} />
-      <AppText variant="bodySm" className="flex-1">
+      <AppText variant="bodyMd" className="flex-1">
         {t(`measurementFeedback.items.${item.code}` as TranslationKey, measurementFeedbackVars(item.params, translate))}
       </AppText>
     </View>

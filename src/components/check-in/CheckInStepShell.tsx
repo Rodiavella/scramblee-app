@@ -1,13 +1,35 @@
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { ChevronLeft, X } from "lucide-react-native";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
-import { ProgressBar } from "@/components/ui/ProgressBar";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { colors } from "@/theme/colors";
+
+const PROGRESS_DURATION_MS = 500;
+const lastProgressByFlow = new Map<string, number>();
+
+function StepProgress({ progressKey, progress }: { progressKey: string; progress: number }) {
+  const width = useSharedValue(lastProgressByFlow.get(progressKey) ?? 0);
+
+  useEffect(() => {
+    lastProgressByFlow.set(progressKey, progress);
+    width.set(withTiming(progress, { duration: PROGRESS_DURATION_MS, easing: Easing.out(Easing.cubic) }));
+  }, [progressKey, progress, width]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({ width: `${width.get() * 100}%` }));
+
+  return (
+    <View className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <Animated.View className="h-full rounded-full bg-primary" style={indicatorStyle} />
+    </View>
+  );
+}
 
 type CheckInStepShellProps = {
   headerLabel: string;
+  progressKey: string;
   stepIndex: number;
   totalSteps: number;
   leading: "close" | "back";
@@ -20,6 +42,7 @@ type CheckInStepShellProps = {
 
 export function CheckInStepShell({
   headerLabel,
+  progressKey,
   stepIndex,
   totalSteps,
   leading,
@@ -53,7 +76,7 @@ export function CheckInStepShell({
             <AppText variant="label">{headerLabel}</AppText>
             <View className="size-8" />
           </View>
-          <ProgressBar value={stepIndex + 1} goal={totalSteps} indicatorClassName="bg-primary" />
+          <StepProgress progressKey={progressKey} progress={totalSteps > 0 ? (stepIndex + 1) / totalSteps : 0} />
         </View>
 
         <View className="gap-2">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react-native";
@@ -9,9 +9,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { TextField } from "@/components/ui/TextField";
-import { OptionGroup, type OptionItem } from "@/components/onboarding/OptionCard";
 import { CheckInStepShell } from "@/components/check-in/CheckInStepShell";
-import { MeasurementFeedbackCard } from "@/components/check-in/MeasurementFeedbackCard";
+import { MeasurementFeedbackContent } from "@/components/check-in/MeasurementFeedbackContent";
 import { StepScreenSkeleton } from "@/components/skeletons/StepScreenSkeleton";
 import { ApiError } from "@/api/client";
 import {
@@ -26,11 +25,13 @@ import { useLocale } from "@/i18n";
 import type { TranslationKey } from "@/i18n/translate";
 import { SelectField } from "@/components/onboarding/SelectField";
 import { BODY_FAT_METHOD_OPTIONS } from "@/lib/body-fat-method";
-import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput, sanitizeIntegerInput } from "@/lib/decimal-input";
+import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput, formatDecimalInput } from "@/lib/decimal-input";
 import { parseDateOnly } from "@/lib/date-utils";
 import { formatNumber } from "@/lib/format-number";
 import { formatFullDayDate, formatShortDayMonth } from "@/lib/locale";
-import { GOAL_OPTIONS } from "@/lib/schemas/goal";
+import { roundToOneDecimal } from "@/lib/goal-calculator";
+import { GoalMacrosContent, GoalObjectiveContent, GoalPaceContent, goalPaceSubtitleKey } from "@/components/goal-plan/GoalPlanSteps";
+import { useGoalPlan } from "@/hooks/useGoalPlan";
 import {
   TAPE_FIELD_HINT_KEY,
   TAPE_FIELD_LABEL_KEY,
@@ -41,9 +42,19 @@ import {
 import { adjustMacrosForNewCalorieGoal, formatSignedKg } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import type { BodyFatMethod, CheckIn } from "@/types/checkIn";
-import type { Goal } from "@/types/goal";
 
-type Screen = "weight" | "incompleteDays" | "measurements" | "summary" | "expenditure" | "decision" | "reviewPlan" | "final";
+type Screen =
+  | "weight"
+  | "incompleteDays"
+  | "measurements"
+  | "summary"
+  | "measurementFeedback"
+  | "expenditure"
+  | "decision"
+  | "planObjective"
+  | "planPace"
+  | "planMacros"
+  | "final";
 type Decision = "MAINTAIN" | "ADJUST" | "CHANGE_PLAN";
 
 function inRange(value: number, min: number, max: number): boolean {
@@ -61,6 +72,7 @@ export default function CheckInScreen() {
   const queryClient = useQueryClient();
   const today = new Date();
 
+  const progressKey = useId();
   const [screen, setScreen] = useState<Screen>("weight");
   const [weightInput, setWeightInput] = useState("");
   const [confirmedWeight, setConfirmedWeight] = useState<number | null>(null);
@@ -75,8 +87,6 @@ export default function CheckInScreen() {
   const [confirmedTape, setConfirmedTape] = useState<OnboardingMeasurementsPayload | null>(null);
   const [showHowTo, setShowHowTo] = useState(false);
   const [decision, setDecision] = useState<Decision | null>(null);
-  const [reviewGoal, setReviewGoal] = useState<Goal | null>(null);
-  const [reviewCalorieGoalInput, setReviewCalorieGoalInput] = useState("");
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [confirmResult, setConfirmResult] = useState<CheckIn | null>(null);
 
@@ -109,6 +119,18 @@ export default function CheckInScreen() {
 
   const data = previewQuery.data ?? contextQuery.data;
 
+  const planWeightKg = confirmedWeight ?? user?.weight ?? 0;
+  const lastBodyFat = data?.lastMeasurements?.bodyFatPercent;
+  const plan = useGoalPlan({
+    weightKg: planWeightKg,
+    heightCm: user?.height ?? 0,
+    tdee: Math.round(data?.computed?.getUpdatedKcal ?? user?.tdee ?? 0),
+    bmr: Math.round(data?.computed?.bmrKcal ?? user?.basalMetabolicRate ?? 0),
+    sex: user?.sex ?? null,
+    isImperial: user?.preference?.measurementSystem === "IMPERIAL",
+    getCurrentBodyFatPercent: () => confirmedBodyFatPercent ?? (typeof lastBodyFat === "number" ? lastBodyFat : null),
+  });
+
   if (contextQuery.data) {
     const candidateKey = contextQuery.data.candidateDays.map((day) => day.date).join(",");
     if (candidateKey !== preCheckedKey) {
@@ -121,8 +143,13 @@ export default function CheckInScreen() {
   function buildTapePayload(): OnboardingMeasurementsPayload {
     const tapePayload: OnboardingMeasurementsPayload = {};
     for (const field of [...TAPE_TRUNK_FIELDS, ...TAPE_LIMB_FIELDS]) {
-      const raw = tapeValues[field];
-      if (raw) tapePayload[field] = parseDecimalInput(raw);
+      const edited = tapeValues[field];
+      if (edited !== undefined) {
+        if (edited) tapePayload[field] = parseDecimalInput(edited);
+        continue;
+      }
+      const previous = data?.lastMeasurements?.[field];
+      if (typeof previous === "number") tapePayload[field] = previous;
     }
     return tapePayload;
   }
@@ -150,13 +177,12 @@ export default function CheckInScreen() {
   const confirmMutation = useMutation({
     mutationFn: async (vars: { finalDecision: Decision; newGoal?: CreateUserGoalPayload }) => {
       if (confirmedWeight == null) throw new Error("weight required");
-      const tapePayload = buildTapePayload();
       return confirmWeeklyCheckIn({
         weight: confirmedWeight,
         bodyFatPercent: confirmedBodyFatPercent ?? undefined,
         bodyFatMethod: confirmedBodyFatMethod ?? undefined,
         incompleteDates: incompleteDatesArray.length ? incompleteDatesArray : undefined,
-        measurements: Object.keys(tapePayload).length ? tapePayload : undefined,
+        measurements: confirmedTape ?? undefined,
         decision: vars.finalDecision,
         newGoal: vars.newGoal,
       });
@@ -209,10 +235,18 @@ export default function CheckInScreen() {
     ...(contextQuery.data && contextQuery.data.candidateDays.length > 0 ? (["incompleteDays"] as Screen[]) : []),
     ...(data?.measurementsDue ? (["measurements"] as Screen[]) : []),
     "summary",
+    ...(data?.computed?.measurementFeedback ? (["measurementFeedback"] as Screen[]) : []),
     "expenditure",
     "decision",
+    ...(decision === "CHANGE_PLAN"
+      ? ([
+          "planObjective",
+          ...(plan.goal === "MAINTAIN" ? [] : ["planPace"]),
+          "planMacros",
+        ] as Screen[])
+      : []),
   ];
-  const stepIndex = Math.max(0, stepsOrder.indexOf(screen === "reviewPlan" ? "decision" : screen));
+  const stepIndex = Math.max(0, stepsOrder.indexOf(screen));
   const totalSteps = stepsOrder.length;
 
   function goBackFrom(current: Screen) {
@@ -246,7 +280,8 @@ export default function CheckInScreen() {
       <>
         <CheckInStepShell
           headerLabel={headerLabel}
-          stepIndex={stepIndex}
+          progressKey={progressKey}
+        stepIndex={stepIndex}
           totalSteps={totalSteps}
           leading="close"
           onLeadingAction={() => setCancelDialogOpen(true)}
@@ -340,6 +375,7 @@ export default function CheckInScreen() {
     return (
       <CheckInStepShell
         headerLabel={headerLabel}
+        progressKey={progressKey}
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         leading="back"
@@ -407,6 +443,7 @@ export default function CheckInScreen() {
     return (
       <CheckInStepShell
         headerLabel={headerLabel}
+        progressKey={progressKey}
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         leading="back"
@@ -465,7 +502,7 @@ export default function CheckInScreen() {
                 </View>
                 <TextField
                   keyboardType="decimal-pad"
-                  value={tapeValues[field] ?? (data.lastMeasurements?.[field] != null ? String(data.lastMeasurements[field]) : "")}
+                  value={tapeValues[field] ?? (data.lastMeasurements?.[field] != null ? formatDecimalInput(data.lastMeasurements[field]) : "")}
                   onChangeText={(text) => {
                     const next = sanitizeDecimalInput(text, DECIMAL_SEPARATOR, 1);
                     if (next !== null) setTapeValues((current) => ({ ...current, [field]: next }));
@@ -479,6 +516,14 @@ export default function CheckInScreen() {
     );
   }
 
+  if (
+    (!data.computed &&
+      (screen === "summary" || screen === "measurementFeedback" || screen === "expenditure" || screen === "decision")) ||
+    (screen === "measurementFeedback" && !data.computed?.measurementFeedback)
+  ) {
+    return <StepScreenSkeleton />;
+  }
+
   if (screen === "summary" && data.computed) {
     const computed = data.computed;
     const isFirst = computed.isFirstCheckIn;
@@ -489,13 +534,19 @@ export default function CheckInScreen() {
     return (
       <CheckInStepShell
         headerLabel={headerLabel}
+        progressKey={progressKey}
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         leading="back"
         onLeadingAction={() => goBackFrom("summary")}
         title={t("weeklyCheckIn.summary.title")}
         subtitle={`${formatFullDayDate(parseDateOnly(data.periodStart), locale)} – ${formatFullDayDate(parseDateOnly(data.periodEnd), locale)}`}
-        footer={<Button label={t("common.continue")} onPress={() => setScreen("expenditure")} />}
+        footer={
+          <Button
+            label={t("common.continue")}
+            onPress={() => setScreen(computed.measurementFeedback ? "measurementFeedback" : "expenditure")}
+          />
+        }
       >
         <View className="gap-3 rounded-md bg-card p-3">
           <AppText variant="caption" color="mutedForeground">
@@ -555,7 +606,24 @@ export default function CheckInScreen() {
           )}
         </View>
 
-        {computed.measurementFeedback && <MeasurementFeedbackCard feedback={computed.measurementFeedback} />}
+      </CheckInStepShell>
+    );
+  }
+
+  if (screen === "measurementFeedback" && data.computed?.measurementFeedback) {
+    return (
+      <CheckInStepShell
+        headerLabel={headerLabel}
+        progressKey={progressKey}
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        leading="back"
+        onLeadingAction={() => goBackFrom("measurementFeedback")}
+        title={t("weeklyCheckIn.measurementFeedback.title")}
+        subtitle={t("weeklyCheckIn.measurementFeedback.subtitle")}
+        footer={<Button label={t("common.continue")} onPress={() => setScreen("expenditure")} />}
+      >
+        <MeasurementFeedbackContent feedback={data.computed.measurementFeedback} />
       </CheckInStepShell>
     );
   }
@@ -566,6 +634,7 @@ export default function CheckInScreen() {
     return (
       <CheckInStepShell
         headerLabel={headerLabel}
+        progressKey={progressKey}
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         leading="back"
@@ -649,9 +718,12 @@ export default function CheckInScreen() {
 
     function handlePrimary() {
       if (selected === "CHANGE_PLAN") {
-        setReviewGoal(activeGoal.goal);
-        setReviewCalorieGoalInput(String(activeGoal.calorieGoal));
-        setScreen("reviewPlan");
+        if (!plan.goal && planWeightKg > 0) {
+          plan.setGoal(activeGoal.goal);
+          plan.setProteinPerKg(roundToOneDecimal(activeGoal.proteinGoal / planWeightKg));
+          plan.setFatPerKg(roundToOneDecimal(activeGoal.fatGoal / planWeightKg));
+        }
+        setScreen("planObjective");
         return;
       }
       if (selected === "ADJUST") {
@@ -673,6 +745,7 @@ export default function CheckInScreen() {
     return (
       <CheckInStepShell
         headerLabel={headerLabel}
+        progressKey={progressKey}
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         leading="back"
@@ -739,22 +812,60 @@ export default function CheckInScreen() {
     );
   }
 
-  if (screen === "reviewPlan" && data.activeGoal) {
-    const activeGoal = data.activeGoal;
-    const parsedCalorieGoal = parseDecimalInput(reviewCalorieGoalInput);
-    const preview = adjustMacrosForNewCalorieGoal(
-      { calorieGoal: activeGoal.calorieGoal, proteinGoal: activeGoal.proteinGoal, carbGoal: activeGoal.carbGoal, fatGoal: activeGoal.fatGoal },
-      parsedCalorieGoal || activeGoal.calorieGoal,
-    );
+  if (screen === "planObjective") {
+    const showRecompNote = plan.resolvedBodyFatPercent() == null;
     return (
       <CheckInStepShell
         headerLabel={headerLabel}
+        progressKey={progressKey}
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         leading="back"
         onLeadingAction={() => setScreen("decision")}
-        title={t("weeklyCheckIn.decision.changePlanTitle")}
-        subtitle={t("weeklyCheckIn.decision.changePlanDescription")}
+        title={t("onboarding.objective.title", { name: user?.firstName ?? "" })}
+        footer={
+          <Button
+            label={t("common.continue")}
+            disabled={!plan.goal}
+            onPress={() => setScreen(plan.goal === "MAINTAIN" ? "planMacros" : "planPace")}
+          />
+        }
+      >
+        <GoalObjectiveContent plan={plan} showRecompNote={showRecompNote} />
+      </CheckInStepShell>
+    );
+  }
+
+  if (screen === "planPace" && plan.goal && plan.goal !== "MAINTAIN") {
+    return (
+      <CheckInStepShell
+        headerLabel={headerLabel}
+        progressKey={progressKey}
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        leading="back"
+        onLeadingAction={() => setScreen("planObjective")}
+        title={t("onboarding.pace.title")}
+        subtitle={t(goalPaceSubtitleKey(plan.goal))}
+        footer={<Button label={t("common.continue")} onPress={() => setScreen("planMacros")} />}
+      >
+        <GoalPaceContent plan={plan} />
+      </CheckInStepShell>
+    );
+  }
+
+  if (screen === "planMacros" && plan.goal) {
+    const planGoal = plan.goal;
+    return (
+      <CheckInStepShell
+        headerLabel={headerLabel}
+        progressKey={progressKey}
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        leading="back"
+        onLeadingAction={() => setScreen(planGoal === "MAINTAIN" ? "planObjective" : "planPace")}
+        title={t("onboarding.macros.title")}
+        subtitle={t("onboarding.macros.subtitle")}
         footer={
           <>
             {confirmMutation.isError && (
@@ -764,57 +875,26 @@ export default function CheckInScreen() {
             )}
             <Button
               label={t("weeklyCheckIn.decision.confirm")}
-              disabled={!reviewGoal || !parsedCalorieGoal || confirmMutation.isPending}
+              disabled={confirmMutation.isPending}
               loading={confirmMutation.isPending}
-              onPress={() => {
-                if (!reviewGoal || !parsedCalorieGoal) return;
+              onPress={() =>
                 confirmMutation.mutate({
                   finalDecision: "CHANGE_PLAN",
-                  newGoal: { goal: reviewGoal, calorieGoal: preview.calorieGoal, proteinGoal: preview.proteinGoal, carbGoal: preview.carbGoal, fatGoal: preview.fatGoal },
-                });
-              }}
+                  newGoal: {
+                    goal: planGoal,
+                    calorieGoal: plan.calorieGoal,
+                    proteinGoal: plan.proteinGoal,
+                    carbGoal: plan.carbGoal,
+                    fatGoal: plan.fatGoal,
+                    ...plan.targetFields(),
+                  },
+                })
+              }
             />
           </>
         }
       >
-        <OptionGroup
-          value={reviewGoal}
-          onChange={setReviewGoal}
-          options={GOAL_OPTIONS.map<OptionItem<Goal>>((option) => ({
-            value: option.value,
-            title: t(`dashboard.goal.types.${option.value}`),
-            description: t(`onboarding.objective.goalDescriptions.${option.value}`),
-          }))}
-        />
-        <TextField
-          label={t("weeklyCheckIn.decision.dailyGoalLabel")}
-          keyboardType="number-pad"
-          value={reviewCalorieGoalInput}
-          onChangeText={(text) => {
-            const next = sanitizeIntegerInput(text);
-            if (next !== null) setReviewCalorieGoalInput(next);
-          }}
-        />
-        <View className="flex-row items-center gap-4 rounded-md bg-card p-3">
-          <View className="flex-row items-center gap-1.5">
-            <MacroDot macro="protein" />
-            <AppText variant="caption" color="mutedForeground">
-              {formatNumber(preview.proteinGoal)} g
-            </AppText>
-          </View>
-          <View className="flex-row items-center gap-1.5">
-            <MacroDot macro="carbs" />
-            <AppText variant="caption" color="mutedForeground">
-              {formatNumber(preview.carbGoal)} g
-            </AppText>
-          </View>
-          <View className="flex-row items-center gap-1.5">
-            <MacroDot macro="fat" />
-            <AppText variant="caption" color="mutedForeground">
-              {formatNumber(preview.fatGoal)} g
-            </AppText>
-          </View>
-        </View>
+        <GoalMacrosContent plan={plan} />
       </CheckInStepShell>
     );
   }
