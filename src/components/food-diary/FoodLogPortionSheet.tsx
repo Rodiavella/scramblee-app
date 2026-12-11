@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { DropdownSelect } from "@/components/ui/DropdownSelect";
 import { MacroDot } from "@/components/ui/MacroDot";
 import { ApiError } from "@/api/client";
 import {
@@ -252,40 +253,33 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
         <AppText variant="caption" color="mutedForeground" style={{ fontFamily: fontFamily.bold }}>
           {t("foodLog.quantityLabel")}
         </AppText>
-        <TextField
-          keyboardType="decimal-pad"
-          value={quantityInput}
-          onChangeText={(text) => {
-            const next = sanitizeDecimalInput(text);
-            if (next !== null) setQuantityInput(next);
-          }}
-          error={validationError ?? undefined}
-          style={{ textAlign: "center" }}
-        />
-
-        <View className="flex-row flex-wrap gap-2">
-          {unitOptions.map((option) => {
-            const active = option.key === unitKey;
-            return (
-              <Pressable
-                key={option.key}
-                onPress={() => handleUnitChange(option.key)}
-                className="rounded-full px-3 py-1.5"
-                style={{ backgroundColor: active ? colors.foreground : colors.muted }}
-              >
-                <AppText
-                  variant="label"
-                  style={{
-                    fontFamily: fontFamily.bold,
-                    color: active ? colors.background : colors.foreground,
-                  }}
-                >
-                  {option.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
+        <View className="flex-row items-start gap-2">
+          <View className="flex-1">
+            <DropdownSelect
+              value={selectedUnit.key}
+              options={unitOptions.map((option) => ({ value: option.key, label: option.label }))}
+              onSelect={handleUnitChange}
+              accessibilityLabel={t("foodLog.quantityLabel")}
+            />
+          </View>
+          <View className="w-28">
+            <TextField
+              keyboardType="decimal-pad"
+              value={quantityInput}
+              onChangeText={(text) => {
+                const next = sanitizeDecimalInput(text);
+                if (next !== null) setQuantityInput(next);
+              }}
+              invalid={validationError != null}
+              style={{ textAlign: "right" }}
+            />
+          </View>
         </View>
+        {validationError && (
+          <AppText variant="caption" color="destructive">
+            {validationError}
+          </AppText>
+        )}
 
         {isPortionUnit && (
           <AppText variant="caption" color="mutedForeground">
