@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
 import { AppText } from "@/components/ui/AppText";
 import { OptionListSheet } from "@/components/ui/OptionListSheet";
 import { colors } from "@/theme/colors";
 
 type SelectFieldProps<T extends string> = {
-  label: string;
+  label?: string;
   value: T | null;
   placeholder: string;
   options: { value: T; label: string }[];
@@ -29,11 +29,16 @@ export function SelectField<T extends string>({
 
   return (
     <View className="gap-1.5">
-      <AppText variant="label" color="mutedForeground">
-        {label}
-      </AppText>
+      {label && (
+        <AppText variant="label" color="mutedForeground">
+          {label}
+        </AppText>
+      )}
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
         className={[
           "flex-row items-center justify-between rounded-md border px-3 py-2.5",
           error ? "border-destructive" : "border-input",
