@@ -9,6 +9,7 @@ import { AppText } from "@/components/ui/AppText";
 import { AddWaterDialog } from "@/components/dashboard/AddWaterDialog";
 import { CalorieRedistributionCard } from "@/components/dashboard/CalorieRedistributionCard";
 import { CheckInDayModal } from "@/components/dashboard/CheckInDayModal";
+import { CheckInDueCard } from "@/components/dashboard/CheckInDueCard";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
 import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
@@ -27,7 +28,7 @@ import {
   useActiveCalorieRedistribution,
   useCalorieRedistributionSuggestion,
 } from "@/hooks/dashboard/useCalorieRedistribution";
-import { useLatestCheckIn } from "@/hooks/dashboard/useLatestCheckIn";
+import { useDaysUntilCheckIn } from "@/hooks/dashboard/useDaysUntilCheckIn";
 import { useLatestWeeklyCheckIn } from "@/hooks/dashboard/useLatestWeeklyCheckIn";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
@@ -36,13 +37,7 @@ import { useWorkoutSessions } from "@/hooks/dashboard/useWorkoutSessions";
 import { useWorkouts } from "@/hooks/dashboard/useWorkouts";
 import { useLocale } from "@/i18n";
 import { calculateWaterGoalMl } from "@/lib/hydration";
-import {
-  daysUntilNextCheckIn,
-  dayRange,
-  MIN_CHECK_IN_INTERVAL_DAYS,
-  naiveDateTimeDay,
-  toDateOnlyString,
-} from "@/lib/date-utils";
+import { dayRange, toDateOnlyString } from "@/lib/date-utils";
 import { colors } from "@/theme/colors";
 import { nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
@@ -68,7 +63,7 @@ export default function TodayScreen() {
   const workoutSessionsQuery = useWorkoutSessions(enabled);
   const activitiesQuery = useActivities(enabled);
   const workoutsQuery = useWorkouts(enabled);
-  const latestCheckInQuery = useLatestCheckIn(enabled);
+  const { daysUntilCheckIn, latestCheckInQuery } = useDaysUntilCheckIn();
   const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
   const weeklyBalanceQuery = useWeeklyBalance(enabled);
   const checkInsQuery = useCheckIns(enabled);
@@ -107,15 +102,6 @@ export default function TodayScreen() {
 
   const effectiveTdee =
     latestWeeklyCheckInQuery.data?.getUpdatedKcal ?? dayGoal?.tdeeAtStart ?? null;
-  const daysUntilCheckIn = user?.preference?.checkInWeekday
-    ? daysUntilNextCheckIn(
-        latestCheckInQuery.data && !latestCheckInQuery.data.onboarding
-          ? naiveDateTimeDay(latestCheckInQuery.data.date)
-          : null,
-        user.preference.checkInWeekday,
-        MIN_CHECK_IN_INTERVAL_DAYS,
-      )
-    : null;
   const weightEvolution =
     checkInsQuery.data && userGoalsQuery.data
       ? buildWeightEvolution(
@@ -201,6 +187,7 @@ export default function TodayScreen() {
           <DashboardSkeleton />
         ) : (
           <>
+            {daysUntilCheckIn === 0 && dayGoal?.goal != null && <CheckInDueCard />}
             <RemainingCaloriesCard
               consumed={dayTotals.calories}
               goal={effectiveCalorieGoal}

@@ -25,6 +25,7 @@ const pt = {
     today: "Hoje",
     diary: "Diário",
     exercises: "Exercícios",
+    checkInAvailable: "check-in disponível",
     settings: "Configurações",
   },
   day: {
@@ -80,9 +81,13 @@ const pt = {
         GAIN: "Ganhar massa",
       },
     },
+    checkInDueCard: {
+      title: "Seu check-in é hoje",
+    },
     goalTrend: {
       title: "Seu objetivo",
       makeCheckInAction: "Fazer check-in",
+      checkInToday: "check-in hoje",
       checkInTomorrow: "check-in amanhã",
       checkInInDays: "check-in em {{count}} dias",
       trendLabel: "Seu ritmo atual",

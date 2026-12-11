@@ -1,9 +1,7 @@
 import { CircleAlert } from "lucide-react-native";
-import { router } from "expo-router";
 import { View } from "react-native";
 import { Card } from "@/components/ui/Card";
 import { AppText } from "@/components/ui/AppText";
-import { Button } from "@/components/ui/Button";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useLocale } from "@/i18n";
@@ -44,29 +42,21 @@ export function RemainingCaloriesCard({
               </AppText>
             </View>
 
-            {daysUntilCheckIn === 0 ? (
-              <Button
-                label={t("dashboard.goalTrend.makeCheckInAction")}
-                variant="primary"
-                size="sm"
-                className="shrink-0"
-                onPress={() => router.push("/check-in")}
-              />
-            ) : (
-              daysUntilCheckIn != null && (
-                <View className="flex-row shrink-0 items-center gap-1 rounded-full bg-muted px-3 py-1.5">
-                  {daysUntilCheckIn === 1 && (
-                    <CircleAlert size={14} color={colors.foreground} />
-                  )}
-                  <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
-                    {daysUntilCheckIn === 1
+            {daysUntilCheckIn != null && (
+              <View className="flex-row shrink-0 items-center gap-1 rounded-full bg-muted px-3 py-1.5">
+                {daysUntilCheckIn <= 1 && (
+                  <CircleAlert size={14} color={colors.foreground} />
+                )}
+                <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
+                  {daysUntilCheckIn === 0
+                    ? t("dashboard.goalTrend.checkInToday")
+                    : daysUntilCheckIn === 1
                       ? t("dashboard.goalTrend.checkInTomorrow")
                       : t("dashboard.goalTrend.checkInInDays", {
                           count: String(daysUntilCheckIn),
                         })}
-                  </AppText>
-                </View>
-              )
+                </AppText>
+              </View>
             )}
           </View>
 

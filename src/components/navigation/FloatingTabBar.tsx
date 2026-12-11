@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useDaysUntilCheckIn } from "@/hooks/dashboard/useDaysUntilCheckIn";
+import { useLocale } from "@/i18n";
 import { colors } from "@/theme/colors";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -12,6 +14,8 @@ const BAR_PADDING = 6;
 const SIDE_MARGIN = 16;
 const BOTTOM_GAP = 8;
 const ICON_SIZE = 20;
+const BADGE_SIZE = 8;
+const CHECK_IN_ROUTE = "index";
 const SPRING = { damping: 20, stiffness: 220, mass: 0.8 } as const;
 
 function bottomPadding(safeAreaBottom: number) {
@@ -24,6 +28,9 @@ export function useFloatingTabBarHeight() {
 }
 
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const { t } = useLocale();
+  const { daysUntilCheckIn } = useDaysUntilCheckIn();
+  const checkInDue = daysUntilCheckIn === 0;
   const [innerWidth, setInnerWidth] = useState(0);
   const itemWidth = state.routes.length > 0 ? innerWidth / state.routes.length : 0;
   const translateX = useSharedValue(0);
@@ -74,6 +81,11 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
         {state.routes.map((route, index) => {
           const focused = index === state.index;
           const { options } = descriptors[route.key];
+          const showBadge = checkInDue && route.name === CHECK_IN_ROUTE;
+          const accessibilityLabel =
+            showBadge && options.tabBarAccessibilityLabel
+              ? `${options.tabBarAccessibilityLabel}, ${t("tabs.checkInAvailable")}`
+              : options.tabBarAccessibilityLabel;
 
           function onPress() {
             const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
@@ -92,16 +104,32 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
               key={route.key}
               role="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={options.tabBarAccessibilityLabel}
+              accessibilityLabel={accessibilityLabel}
               onPress={onPress}
               onLongPress={onLongPress}
               className="flex-1 items-center justify-center"
             >
-              {options.tabBarIcon?.({
-                focused,
-                color: focused ? colors.foreground : colors.mutedForeground,
-                size: ICON_SIZE,
-              })}
+              <View>
+                {options.tabBarIcon?.({
+                  focused,
+                  color: focused ? colors.foreground : colors.mutedForeground,
+                  size: ICON_SIZE,
+                })}
+                {showBadge ? (
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      top: -2,
+                      right: -3,
+                      width: BADGE_SIZE,
+                      height: BADGE_SIZE,
+                      borderRadius: BADGE_SIZE / 2,
+                      backgroundColor: colors.primary,
+                    }}
+                  />
+                ) : null}
+              </View>
             </Pressable>
           );
         })}

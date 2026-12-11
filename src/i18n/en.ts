@@ -27,6 +27,7 @@ const en: Dictionary = {
     today: "Today",
     diary: "Diary",
     exercises: "Exercises",
+    checkInAvailable: "check-in available",
     settings: "Settings",
   },
   day: {
@@ -82,9 +83,13 @@ const en: Dictionary = {
         GAIN: "Gain muscle",
       },
     },
+    checkInDueCard: {
+      title: "Your check-in is today",
+    },
     goalTrend: {
       title: "Your goal",
       makeCheckInAction: "Check in",
+      checkInToday: "check-in today",
       checkInTomorrow: "check-in tomorrow",
       checkInInDays: "check-in in {{count}} days",
       trendLabel: "Trend pace",
