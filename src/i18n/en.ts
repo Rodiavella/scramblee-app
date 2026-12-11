@@ -1300,11 +1300,11 @@ const en: Dictionary = {
       description: "Along with weight, on every weekly check-in.",
     },
     EVERY_15_DAYS: {
-      label: "Every 15 days",
+      label: "Every 2 check-ins",
       description: "Only some of the weekly check-ins.",
     },
     MONTHLY: {
-      label: "Once a month",
+      label: "Every 4 check-ins",
       description: "More spaced out, just to track the trend.",
     },
     NEVER: {

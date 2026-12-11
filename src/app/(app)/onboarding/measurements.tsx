@@ -47,8 +47,8 @@ const FREQUENCY_OPTIONS: { value: Frequency }[] = [
 
 const FREQUENCY_THRESHOLD_DAYS: Record<Frequency, number> = {
   EVERY_CHECKIN: MIN_CHECK_IN_INTERVAL_DAYS,
-  EVERY_15_DAYS: 15,
-  MONTHLY: 30,
+  EVERY_15_DAYS: MIN_CHECK_IN_INTERVAL_DAYS * 2,
+  MONTHLY: MIN_CHECK_IN_INTERVAL_DAYS * 4,
 };
 
 export default function MeasurementsFlowScreen() {

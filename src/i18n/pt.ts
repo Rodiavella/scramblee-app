@@ -1319,11 +1319,11 @@ const pt = {
       description: "Junto com o peso, todo check-in semanal.",
     },
     EVERY_15_DAYS: {
-      label: "A cada 15 dias",
+      label: "A cada 2 check-ins",
       description: "Só uma parte dos check-ins semanais.",
     },
     MONTHLY: {
-      label: "Uma vez por mês",
+      label: "A cada 4 check-ins",
       description: "Mais espaçado, só pra acompanhar a tendência.",
     },
     NEVER: {
