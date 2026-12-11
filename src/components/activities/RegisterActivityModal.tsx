@@ -6,6 +6,7 @@ import {
   ChevronDown,
   MountainSnow,
   PersonStanding,
+  Flower2,
   Sparkles,
   Waves,
   Footprints,
@@ -36,6 +37,7 @@ const ACTIVITY_TYPE_ICON: Record<ActivityType, typeof ActivityIcon> = {
   STAIRS: ActivityIcon,
   CLIMBING: MountainSnow,
   PILATES: PersonStanding,
+  YOGA: Flower2,
   OTHER: Sparkles,
 };
 
@@ -46,6 +48,7 @@ const BASE_MET: Record<ActivityType, number> = {
   STAIRS: 8,
   CLIMBING: 7,
   PILATES: 4,
+  YOGA: 3,
   OTHER: 5,
 };
 

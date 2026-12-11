@@ -988,6 +988,7 @@ const en: Dictionary = {
     STAIRS: "Stairs",
     CLIMBING: "Climbing",
     PILATES: "Pilates",
+    YOGA: "Yoga",
     OTHER: "Other",
   },
   dayOfWeek: {

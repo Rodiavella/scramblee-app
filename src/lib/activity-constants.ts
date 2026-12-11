@@ -7,6 +7,7 @@ export const ACTIVITY_TYPE_OPTIONS: { value: ActivityType }[] = [
   { value: "STAIRS" },
   { value: "CLIMBING" },
   { value: "PILATES" },
+  { value: "YOGA" },
   { value: "OTHER" },
 ];
 
@@ -19,5 +20,6 @@ export const ACTIVITY_MEASUREMENT_BY_TYPE: Record<ActivityType, ActivityMeasurem
   STAIRS: "floors",
   CLIMBING: "none",
   PILATES: "none",
+  YOGA: "none",
   OTHER: "distance",
 };

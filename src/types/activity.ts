@@ -5,6 +5,7 @@ export type ActivityType =
   | "STAIRS"
   | "CLIMBING"
   | "PILATES"
+  | "YOGA"
   | "OTHER";
 
 export type Activity = {

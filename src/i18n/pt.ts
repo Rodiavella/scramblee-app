@@ -1006,6 +1006,7 @@ const pt = {
     STAIRS: "Escada",
     CLIMBING: "Escalada",
     PILATES: "Pilates",
+    YOGA: "Ioga",
     OTHER: "Outra",
   },
   dayOfWeek: {
