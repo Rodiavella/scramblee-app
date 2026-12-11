@@ -11,6 +11,7 @@ import { MacroDot } from "@/components/ui/MacroDot";
 import { TextField } from "@/components/ui/TextField";
 import { OptionGroup, type OptionItem } from "@/components/onboarding/OptionCard";
 import { CheckInStepShell } from "@/components/check-in/CheckInStepShell";
+import { MeasurementFeedbackCard } from "@/components/check-in/MeasurementFeedbackCard";
 import { StepScreenSkeleton } from "@/components/skeletons/StepScreenSkeleton";
 import { ApiError } from "@/api/client";
 import {
@@ -71,6 +72,7 @@ export default function CheckInScreen() {
   const [incompleteDates, setIncompleteDates] = useState<Set<string>>(new Set());
   const [preCheckedKey, setPreCheckedKey] = useState<string | null>(null);
   const [tapeValues, setTapeValues] = useState<Partial<Record<TapeField, string>>>({});
+  const [confirmedTape, setConfirmedTape] = useState<OnboardingMeasurementsPayload | null>(null);
   const [showHowTo, setShowHowTo] = useState(false);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [reviewGoal, setReviewGoal] = useState<Goal | null>(null);
@@ -90,13 +92,17 @@ export default function CheckInScreen() {
       "weekly-check-in-preview",
       confirmedWeight,
       confirmedBodyFatPercent,
+      confirmedBodyFatMethod,
       incompleteDatesArray.join(","),
+      JSON.stringify(confirmedTape),
     ],
     queryFn: () =>
       previewWeeklyCheckIn({
         weight: confirmedWeight ?? undefined,
         bodyFatPercent: confirmedBodyFatPercent ?? undefined,
+        bodyFatMethod: confirmedBodyFatMethod ?? undefined,
         incompleteDates: incompleteDatesArray.length ? incompleteDatesArray : undefined,
+        measurements: confirmedTape ?? undefined,
       }),
     enabled: confirmedWeight != null,
   });
@@ -112,6 +118,26 @@ export default function CheckInScreen() {
     }
   }
 
+  function buildTapePayload(): OnboardingMeasurementsPayload {
+    const tapePayload: OnboardingMeasurementsPayload = {};
+    for (const field of [...TAPE_TRUNK_FIELDS, ...TAPE_LIMB_FIELDS]) {
+      const raw = tapeValues[field];
+      if (raw) tapePayload[field] = parseDecimalInput(raw);
+    }
+    return tapePayload;
+  }
+
+  function saveMeasurements() {
+    const tapePayload = buildTapePayload();
+    setConfirmedTape(Object.keys(tapePayload).length ? tapePayload : null);
+    setScreen("summary");
+  }
+
+  function skipMeasurements() {
+    setConfirmedTape(null);
+    setScreen("summary");
+  }
+
   function toggleIncomplete(date: string) {
     setIncompleteDates((current) => {
       const next = new Set(current);
@@ -124,11 +150,7 @@ export default function CheckInScreen() {
   const confirmMutation = useMutation({
     mutationFn: async (vars: { finalDecision: Decision; newGoal?: CreateUserGoalPayload }) => {
       if (confirmedWeight == null) throw new Error("weight required");
-      const tapePayload: OnboardingMeasurementsPayload = {};
-      for (const field of [...TAPE_TRUNK_FIELDS, ...TAPE_LIMB_FIELDS]) {
-        const raw = tapeValues[field];
-        if (raw) tapePayload[field] = parseDecimalInput(raw);
-      }
+      const tapePayload = buildTapePayload();
       return confirmWeeklyCheckIn({
         weight: confirmedWeight,
         bodyFatPercent: confirmedBodyFatPercent ?? undefined,
@@ -399,8 +421,8 @@ export default function CheckInScreen() {
         }
         footer={
           <View className="flex-row gap-3">
-            <Button label={t("weeklyCheckIn.measurements.skip")} variant="ghost" onPress={() => setScreen("summary")} />
-            <Button label={t("common.save")} className="flex-1" onPress={() => setScreen("summary")} />
+            <Button label={t("weeklyCheckIn.measurements.skip")} variant="ghost" onPress={skipMeasurements} />
+            <Button label={t("common.save")} className="flex-1" onPress={saveMeasurements} />
           </View>
         }
       >
@@ -532,6 +554,8 @@ export default function CheckInScreen() {
             />
           )}
         </View>
+
+        {computed.measurementFeedback && <MeasurementFeedbackCard feedback={computed.measurementFeedback} />}
       </CheckInStepShell>
     );
   }

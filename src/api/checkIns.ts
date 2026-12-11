@@ -93,6 +93,40 @@ export type WeeklyCheckInComputed = {
   workoutsPlanned: number;
   avgStepsPerDay: number | null;
   avgWaterMlPerDay: number | null;
+  measurementFeedback: MeasurementFeedback | null;
+};
+
+export type MeasurementRegion =
+  | "arms"
+  | "forearms"
+  | "chest"
+  | "shoulders"
+  | "waist"
+  | "hip"
+  | "thighs"
+  | "calves";
+
+export type MeasurementFeedbackItem = {
+  code: string;
+  tone: "positive" | "neutral" | "caution";
+  params: Record<string, number | string | string[]>;
+};
+
+export type BodyCompositionChange = {
+  daysBetween: number;
+  fatPercentDelta: number;
+  fatMassDeltaKg: number;
+  leanMassDeltaKg: number;
+  significant: boolean;
+};
+
+export type MeasurementFeedback = {
+  daysBetween: number | null;
+  comparedWithDate: string | null;
+  compositionComparedWithDate: string | null;
+  changes: { region: MeasurementRegion; deltaCm: number }[];
+  composition: BodyCompositionChange | null;
+  items: MeasurementFeedbackItem[];
 };
 
 export type WeeklyCheckInPreview = {
@@ -118,7 +152,9 @@ export type WeeklyCheckInPreview = {
 export type WeeklyCheckInPreviewPayload = {
   weight?: number;
   bodyFatPercent?: number;
+  bodyFatMethod?: BodyFatMethod;
   incompleteDates?: string[];
+  measurements?: OnboardingMeasurementsPayload;
 };
 
 export function previewWeeklyCheckIn(payload: WeeklyCheckInPreviewPayload) {
