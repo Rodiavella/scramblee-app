@@ -11,6 +11,7 @@ import { CalorieRedistributionCard } from "@/components/dashboard/CalorieRedistr
 import { CheckInDayModal } from "@/components/dashboard/CheckInDayModal";
 import { CheckInDueCard } from "@/components/dashboard/CheckInDueCard";
 import { DayMetricsCard } from "@/components/dashboard/DayMetricsCard";
+import { SetStepsDialog } from "@/components/dashboard/SetStepsDialog";
 import { DashboardSkeleton } from "@/components/skeletons/DashboardSkeleton";
 import { GoalTrendCard } from "@/components/dashboard/GoalTrendCard";
 import { MacrosRingCard } from "@/components/dashboard/MacrosRingCard";
@@ -50,6 +51,7 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [waterDialogOpen, setWaterDialogOpen] = useState(false);
+  const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const today = new Date();
@@ -231,6 +233,7 @@ export default function TodayScreen() {
               waterGoalMl={waterGoalMl}
               stepsGoal={user?.preference?.dailyStepsGoal ?? null}
               onAddWater={() => setWaterDialogOpen(true)}
+              onEditSteps={() => setStepsDialogOpen(true)}
             />
             <WeeklyWorkoutsCard
               sessions={workoutSessionsQuery.data ?? []}
@@ -269,6 +272,15 @@ export default function TodayScreen() {
         date={dateOnly}
         onAdded={invalidateDailyMetric}
       />
+
+      {stepsDialogOpen && (
+        <SetStepsDialog
+          onOpenChange={setStepsDialogOpen}
+          date={dateOnly}
+          currentSteps={dailyMetricQuery.data?.steps ?? null}
+          onSaved={invalidateDailyMetric}
+        />
+      )}
     </View>
   );
 }

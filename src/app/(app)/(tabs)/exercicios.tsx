@@ -22,6 +22,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { RegisterActivityModal } from "@/components/activities/RegisterActivityModal";
 import { ListRowsSkeleton } from "@/components/skeletons/ListRowsSkeleton";
+import { SetStepsDialog } from "@/components/dashboard/SetStepsDialog";
 import { StepsPermissionNotice } from "@/components/dashboard/StepsPermissionNotice";
 import { ApiError } from "@/api/client";
 import { deleteActivity, getActivities } from "@/api/activities";
@@ -59,6 +60,7 @@ export default function ActivitiesHubScreen() {
 
   const [day, setDay] = useState(() => new Date());
   const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
+  const [stepsDialogOpen, setStepsDialogOpen] = useState(false);
   const [concurrencySheetOpen, setConcurrencySheetOpen] = useState(false);
   const [pendingWorkoutId, setPendingWorkoutId] = useState<string | undefined>();
   const [startError, setStartError] = useState<string | null>(null);
@@ -103,12 +105,13 @@ export default function ActivitiesHubScreen() {
   const steps = useSteps();
   const stepsGoal = user?.preference?.dailyStepsGoal ?? 0;
   const stepsTrackingEnabled = stepsGoal > 0;
+  const manualSteps = steps.status === "manual";
   const deviceStepsQuery = useQuery({
     queryKey: ["device-steps", dateOnly],
     queryFn: () => steps.readPastDaySteps(day),
     enabled: !isToday && stepsTrackingEnabled && steps.status === "granted",
   });
-  const daySteps = isToday
+  const daySteps = isToday && !manualSteps
     ? steps.todaySteps ?? 0
     : Math.max(deviceStepsQuery.data ?? 0, dailyMetricQuery.data?.steps ?? 0);
 
@@ -220,10 +223,24 @@ export default function ActivitiesHubScreen() {
 
         {stepsTrackingEnabled && (
           <Card className="gap-2">
-            <AppText variant="caption" color="mutedForeground">
-              {t("activities.hub.stepsLabel")}
-            </AppText>
-            {isToday && steps.status !== "granted" && steps.status !== "disabled" ? (
+            <View className="flex-row items-center justify-between gap-2">
+              <AppText variant="caption" color="mutedForeground">
+                {t("activities.hub.stepsLabel")}
+              </AppText>
+              {manualSteps && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setStepsDialogOpen(true)}
+                  className="flex-row items-center gap-1.5"
+                >
+                  <Pencil size={16} color={colors.foreground} />
+                  <AppText variant="bodySm" style={{ fontFamily: fontFamily.bold }}>
+                    {t("activities.hub.stepsRegister")}
+                  </AppText>
+                </Pressable>
+              )}
+            </View>
+            {isToday && steps.status !== "granted" && steps.status !== "disabled" && steps.status !== "manual" ? (
               <StepsPermissionNotice status={steps.status} onRequestPermission={steps.requestPermission} />
             ) : (
               <>
@@ -395,6 +412,15 @@ export default function ActivitiesHubScreen() {
           )}
         </Card>
       </ScrollView>
+
+      {stepsDialogOpen && (
+        <SetStepsDialog
+          onOpenChange={setStepsDialogOpen}
+          date={dateOnly}
+          currentSteps={dailyMetricQuery.data?.steps ?? null}
+          onSaved={() => void queryClient.invalidateQueries({ queryKey: dailyMetricQueryKey })}
+        />
+      )}
 
       <RegisterActivityModal
         open={registerSheetOpen}

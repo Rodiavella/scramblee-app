@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useDaysUntilCheckIn } from "@/hooks/dashboard/useDaysUntilCheckIn";
@@ -71,9 +71,16 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
         {hasMeasured ? (
           <Animated.View
             pointerEvents="none"
-            className="absolute rounded-full bg-card"
             style={[
-              { top: BAR_PADDING, bottom: BAR_PADDING, left: BAR_PADDING, width: itemWidth },
+              {
+                position: "absolute",
+                top: BAR_PADDING,
+                bottom: BAR_PADDING,
+                left: BAR_PADDING,
+                width: itemWidth,
+                borderRadius: BAR_HEIGHT / 2,
+                backgroundColor: colors.card,
+              },
               indicatorStyle,
             ]}
           />
@@ -90,7 +97,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
           function onPress() {
             const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
             if (!focused && !event.defaultPrevented) {
-              void Haptics.selectionAsync();
+              if (Platform.OS !== "web") void Haptics.selectionAsync();
               navigateToTab(route.key);
             }
           }

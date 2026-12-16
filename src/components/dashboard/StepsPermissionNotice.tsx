@@ -5,7 +5,7 @@ import { useLocale } from "@/i18n";
 import type { StepsStatus } from "@/steps/StepsProvider";
 
 type StepsPermissionNoticeProps = {
-  status: Exclude<StepsStatus, "granted" | "disabled">;
+  status: Exclude<StepsStatus, "granted" | "disabled" | "manual">;
   onRequestPermission: () => void;
 };
 

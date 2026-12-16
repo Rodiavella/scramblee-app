@@ -13,9 +13,10 @@ type DayMetricsCardProps = {
   waterGoalMl: number | null;
   stepsGoal: number | null;
   onAddWater: () => void;
+  onEditSteps: () => void;
 };
 
-export function DayMetricsCard({ metric, waterGoalMl, stepsGoal, onAddWater }: DayMetricsCardProps) {
+export function DayMetricsCard({ metric, waterGoalMl, stepsGoal, onAddWater, onEditSteps }: DayMetricsCardProps) {
   const { t } = useLocale();
   const steps = useSteps();
 
@@ -33,7 +34,19 @@ export function DayMetricsCard({ metric, waterGoalMl, stepsGoal, onAddWater }: D
         formatValue={formatLitersValue}
         progressKey="dashboard.metric.water"
       />
-      {steps.status === "granted" ? (
+      {steps.status === "manual" ? (
+        <MetricMiniCard
+          title={t("dashboard.metrics.stepsLabel")}
+          value={metric?.steps ?? 0}
+          goal={stepsGoal}
+          unit=""
+          indicatorColor="steps"
+          actionLabel={metric?.steps != null ? t("common.edit") : t("common.add")}
+          onAction={onEditSteps}
+          isEditing={metric?.steps != null}
+          progressKey="dashboard.metric.steps"
+        />
+      ) : steps.status === "granted" ? (
         <MetricMiniCard
           title={t("dashboard.metrics.stepsLabel")}
           value={steps.todaySteps ?? 0}

@@ -9,8 +9,8 @@ export type LoginPayload = {
 
 export type MobileAuthResponse = {
   user: User;
-  accessToken: string;
-  refreshToken: string;
+  accessToken?: string;
+  refreshToken?: string;
 };
 
 export function loginUser(payload: LoginPayload) {
@@ -52,7 +52,6 @@ export function registerUser(payload: RegisterPayload) {
 }
 
 export function logoutUser() {
-  return apiClient.post<{ ok: boolean }>("/auth/logout", {
-    refreshToken: getRefreshToken(),
-  });
+  const refreshToken = getRefreshToken();
+  return apiClient.post<{ ok: boolean }>("/auth/logout", refreshToken ? { refreshToken } : {});
 }

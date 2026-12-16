@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { getDailyMetricByDate, setSteps } from "@/api/dailyMetrics";
 import { useAuth } from "@/auth/AuthContext";
@@ -8,7 +8,16 @@ import { addDays, toDateOnlyString } from "@/lib/date-utils";
 import * as pedometer from "./pedometer";
 import { readBackfillLastRun, writeBackfillLastRun } from "./stepsStorage";
 
-export type StepsStatus = "disabled" | "checking" | "unavailable" | "undetermined" | "denied" | "granted";
+export type StepsStatus =
+  | "disabled"
+  | "manual"
+  | "checking"
+  | "unavailable"
+  | "undetermined"
+  | "denied"
+  | "granted";
+
+const MANUAL_STEPS_ONLY = Platform.OS === "web";
 
 type StepsContextValue = {
   status: StepsStatus;
@@ -155,6 +164,8 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    if (MANUAL_STEPS_ONLY) return;
+
     void (async () => {
       setStatus("checking");
       const available = await pedometer.isAvailableAsync();
@@ -214,7 +225,7 @@ export function StepsProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<StepsContextValue>(
     () => ({
-      status: trackingEnabled ? status : "disabled",
+      status: !trackingEnabled ? "disabled" : MANUAL_STEPS_ONLY ? "manual" : status,
       todaySteps: trackingEnabled ? todaySteps : null,
       requestPermission,
       readPastDaySteps,

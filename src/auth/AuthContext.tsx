@@ -11,11 +11,11 @@ import { logoutUser, type MobileAuthResponse } from "@/api/auth";
 import { getCurrentUser } from "@/api/users";
 import type { User } from "@/types/user";
 import {
-  clearTokens,
-  hydrateTokensFromStorage,
+  clearSession,
+  hydrateSession,
   isSessionRejected,
-  setTokens,
   setUnauthorizedHandler,
+  startSession,
 } from "@/api/client";
 
 type AuthStatus = "bootstrapping" | "authenticated" | "unauthenticated";
@@ -40,9 +40,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void hydrateTokensFromStorage().then((tokens) => {
+    void hydrateSession().then((hasSession) => {
       if (!active) return;
-      setHasStoredSession(tokens != null);
+      setHasStoredSession(hasSession);
       setBootstrapped(true);
     });
     return () => {
@@ -72,10 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(
     async (response: MobileAuthResponse) => {
       setSessionExpired(false);
-      await setTokens({
-        accessToken: response.accessToken,
-        refreshToken: response.refreshToken,
-      });
+      await startSession(response);
       setHasStoredSession(true);
       queryClient.setQueryData(ME_QUERY_KEY, response.user);
     },
@@ -87,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await logoutUser();
     } catch {
     } finally {
-      await clearTokens();
+      await clearSession();
       setHasStoredSession(false);
       queryClient.removeQueries({ queryKey: ME_QUERY_KEY });
     }
