@@ -263,6 +263,7 @@ function SessionExperience({
   const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
   const [finishSheetOpen, setFinishSheetOpen] = useState(false);
   const [techniqueTarget, setTechniqueTarget] = useState<{ groupKey: string; setKey: string } | null>(null);
+  const [exerciseMenuTarget, setExerciseMenuTarget] = useState<string | null>(null);
   const [recordToast, setRecordToast] = useState<string | null>(null);
   const [restTimer, setRestTimer] = useState<{
     groupKey: string;
@@ -367,6 +368,17 @@ function SessionExperience({
   function invalidateDownstream() {
     void queryClient.invalidateQueries({ queryKey: ["daily-expenditure"] });
     void queryClient.invalidateQueries({ queryKey: ["workout-volume-report"] });
+  }
+
+  async function deleteGroupLogs(group: SessionExerciseGroup) {
+    for (const row of group.sets) {
+      if (row.main.setLogId) await deleteSetLog(sessionId, row.main.setLogId);
+      if (row.left.setLogId) await deleteSetLog(sessionId, row.left.setLogId);
+      for (const drop of row.dropRows) {
+        if (drop.main.setLogId) await deleteSetLog(sessionId, drop.main.setLogId);
+        if (drop.left.setLogId) await deleteSetLog(sessionId, drop.left.setLogId);
+      }
+    }
   }
 
   function clearActiveSessionState() {
@@ -492,6 +504,52 @@ function SessionExperience({
       setTechniqueTarget(null);
     },
   });
+
+  const removeExerciseMutation = useMutation({
+    mutationFn: async (groupKey: string) => {
+      const group = groups.find((item) => item.key === groupKey)!;
+      await deleteGroupLogs(group);
+      return groupKey;
+    },
+    onSuccess: (groupKey) => {
+      setGroups((list) => list.filter((group) => group.key !== groupKey));
+      invalidateDownstream();
+      setExerciseMenuTarget(null);
+    },
+  });
+
+  const changeExerciseMutation = useMutation({
+    mutationFn: async ({ groupKey, exercise }: { groupKey: string; exercise: Exercise }) => {
+      const group = groups.find((item) => item.key === groupKey)!;
+      await deleteGroupLogs(group);
+      return { groupKey, exercise };
+    },
+    onSuccess: ({ groupKey, exercise }) => {
+      setGroups((list) =>
+        list.map((group) =>
+          group.key !== groupKey
+            ? group
+            : {
+                ...group,
+                exercise,
+                restSeconds: null,
+                unilateral: exercise.laterality === "UNILATERAL",
+                sets: [newAdHocSet(1)],
+              },
+        ),
+      );
+      invalidateDownstream();
+      setExerciseMenuTarget(null);
+    },
+  });
+
+  function handleChangeExercise(groupKey: string) {
+    const excludeIds = groups.filter((group) => group.key !== groupKey).map((group) => group.exercise.id);
+    setExerciseMenuTarget(null);
+    openExercisePicker(excludeIds, (selected) => {
+      if (selected[0]) changeExerciseMutation.mutate({ groupKey, exercise: selected[0] });
+    });
+  }
 
   function updateRow(groupKey: string, setKey: string, patch: Partial<SessionSetRow>) {
     setGroups((list) =>
@@ -642,6 +700,7 @@ function SessionExperience({
 
   const techniqueGroup = techniqueTarget ? groups.find((group) => group.key === techniqueTarget.groupKey) : null;
   const techniqueRow = techniqueGroup ? techniqueGroup.sets.find((row) => row.key === techniqueTarget!.setKey) : null;
+  const exerciseMenuGroup = exerciseMenuTarget ? groups.find((group) => group.key === exerciseMenuTarget) : null;
 
   if (finished) {
     return (
@@ -682,6 +741,17 @@ function SessionExperience({
           const lastPerformance = lastPerformanceByExerciseId.get(group.exercise.id);
           return (
             <View key={group.key} className="gap-3 rounded-md bg-card p-3">
+              {!workout && (
+                <View className="flex-row justify-end">
+                  <Pressable
+                    accessibilityLabel={t("activities.session.exerciseMenuAria")}
+                    onPress={() => setExerciseMenuTarget(group.key)}
+                    className="size-7 items-center justify-center rounded-full"
+                  >
+                    <Ellipsis size={18} color={colors.mutedForeground} />
+                  </Pressable>
+                </View>
+              )}
               <View className="gap-1">
                 <AppText variant="headingMd">{getExerciseName(group.exercise, locale)}</AppText>
                 <View className="flex-row flex-wrap items-center gap-2">
@@ -1034,6 +1104,27 @@ function SessionExperience({
             disabled={removeSetMutation.isPending}
             onPress={() => removeSetMutation.mutate({ groupKey: techniqueGroup.key, setKey: techniqueRow.key })}
           />
+        </BottomSheet>
+      )}
+
+      {exerciseMenuGroup && (
+        <BottomSheet open onOpenChange={(next) => !next && setExerciseMenuTarget(null)}>
+          <AppText variant="headingMd">{getExerciseName(exerciseMenuGroup.exercise, locale)}</AppText>
+          <Pressable onPress={() => handleChangeExercise(exerciseMenuGroup.key)}>
+            <AppText variant="bodyMd" style={{ fontFamily: fontFamily.semibold }}>
+              {t("activities.session.changeExerciseLink")}
+            </AppText>
+          </Pressable>
+          <Pressable
+            disabled={removeExerciseMutation.isPending}
+            onPress={() => removeExerciseMutation.mutate(exerciseMenuGroup.key)}
+          >
+            <AppText variant="bodyMd" color="destructive" style={{ fontFamily: fontFamily.semibold }}>
+              {removeExerciseMutation.isPending
+                ? t("activities.session.removingExercise")
+                : t("activities.session.removeExerciseLink")}
+            </AppText>
+          </Pressable>
         </BottomSheet>
       )}
 
