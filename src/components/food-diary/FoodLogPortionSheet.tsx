@@ -255,14 +255,6 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
         </AppText>
         <View className="flex-row items-start gap-2">
           <View className="flex-1">
-            <DropdownSelect
-              value={selectedUnit.key}
-              options={unitOptions.map((option) => ({ value: option.key, label: option.label }))}
-              onSelect={handleUnitChange}
-              accessibilityLabel={t("foodLog.quantityLabel")}
-            />
-          </View>
-          <View className="w-28">
             <TextField
               keyboardType="decimal-pad"
               value={quantityInput}
@@ -271,7 +263,14 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
                 if (next !== null) setQuantityInput(next);
               }}
               invalid={validationError != null}
-              style={{ textAlign: "right" }}
+            />
+          </View>
+          <View className="w-28">
+            <DropdownSelect
+              value={selectedUnit.key}
+              options={unitOptions.map((option) => ({ value: option.key, label: option.label }))}
+              onSelect={handleUnitChange}
+              accessibilityLabel={t("foodLog.quantityLabel")}
             />
           </View>
         </View>
