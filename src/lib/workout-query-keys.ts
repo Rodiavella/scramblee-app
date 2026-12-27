@@ -11,7 +11,7 @@ export function invalidateWorkoutQueries(queryClient: QueryClient, workoutId?: s
 
 export function invalidateWorkoutSessionQueries(queryClient: QueryClient, sessionId?: string) {
   void queryClient.invalidateQueries({ queryKey: ["workout-sessions"] });
-  void queryClient.invalidateQueries({ queryKey: ["daily-expenditure"] });
+  void queryClient.invalidateQueries({ queryKey: ["weekly-balance"] });
   void queryClient.invalidateQueries({ queryKey: ["workout-volume-report"] });
   if (sessionId) {
     void queryClient.invalidateQueries({ queryKey: ["workout-session", sessionId] });

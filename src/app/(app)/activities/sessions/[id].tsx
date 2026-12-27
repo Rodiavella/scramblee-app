@@ -366,7 +366,7 @@ function SessionExperience({
   }, [lastPerformanceByExerciseId]);
 
   function invalidateDownstream() {
-    void queryClient.invalidateQueries({ queryKey: ["daily-expenditure"] });
+    void queryClient.invalidateQueries({ queryKey: ["weekly-balance"] });
     void queryClient.invalidateQueries({ queryKey: ["workout-volume-report"] });
   }
 

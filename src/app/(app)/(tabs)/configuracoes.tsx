@@ -84,7 +84,7 @@ export default function SettingsScreen() {
     mutationFn: updatePreference,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["me"] });
-      void queryClient.invalidateQueries({ queryKey: ["daily-expenditure"] });
+      void queryClient.invalidateQueries({ queryKey: ["weekly-balance"] });
     },
   });
 
