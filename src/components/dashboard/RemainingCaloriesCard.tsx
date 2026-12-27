@@ -30,8 +30,7 @@ export function RemainingCaloriesCard({
   basal,
 }: RemainingCaloriesCardProps) {
   const { t } = useLocale();
-  const remaining = goal != null ? Math.max(goal - consumed, 0) : null;
-  const aboveGoal = goal != null ? Math.max(consumed - goal, 0) : 0;
+  const remaining = goal != null ? goal - consumed : null;
 
   return (
     <Card className="gap-4">
@@ -138,13 +137,6 @@ export function RemainingCaloriesCard({
                 kcal
               </AppText>
             </View>
-            {aboveGoal > 0 && (
-              <AppText variant="caption" color="mutedForeground">
-                {t("dashboard.remainingCalories.aboveGoal", {
-                  value: formatNumber(aboveGoal),
-                })}
-              </AppText>
-            )}
           </View>
           {goal != null && (
             <ProgressBar

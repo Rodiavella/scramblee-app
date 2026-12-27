@@ -44,7 +44,6 @@ const en: Dictionary = {
       title: "Calories Remaining",
       goalLabel: "Calorie goal",
       consumedLabel: "Calories consumed",
-      aboveGoal: "{{value}} kcal above goal",
       redistributionNote: "Goal adjusted by redistribution: {{value}} kcal/day",
       redistributionUndo: "Undo adjustment",
       redistributionUndoConfirmTitle: "Undo adjustment?",

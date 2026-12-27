@@ -42,7 +42,6 @@ const pt = {
       title: "Calorias Restantes",
       goalLabel: "Meta de Calorias",
       consumedLabel: "Calorias Consumidas",
-      aboveGoal: "{{value}} kcal acima da meta",
       redistributionNote: "Meta ajustada por redistribuição: {{value}} kcal/dia",
       redistributionUndo: "Desfazer ajuste",
       redistributionUndoConfirmTitle: "Desfazer ajuste?",
