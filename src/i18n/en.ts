@@ -85,6 +85,7 @@ const en: Dictionary = {
     },
     checkInDueCard: {
       title: "Your check-in is today",
+      titleOverdue: "Your check-in is {{count}} day(s) overdue",
     },
     goalTrend: {
       title: "Your goal",
@@ -92,6 +93,7 @@ const en: Dictionary = {
       checkInToday: "check-in today",
       checkInTomorrow: "check-in tomorrow",
       checkInInDays: "check-in in {{count}} days",
+      checkInOverdue: "{{count}} day(s) overdue",
       trendLabel: "Trend pace",
       plannedLabel: "Planned",
       weeklyUnit: "kg/wk",
@@ -130,6 +132,8 @@ const en: Dictionary = {
   checkInDayModal: {
     title: "{{name}}, today is your check-in day",
     description: "Take a minute to log your weight and see how your progress is going.",
+    titleOverdue: "{{name}}, your check-in is {{count}} day(s) overdue",
+    descriptionOverdue: "There's still time! Log your weight to keep your tracking up to date.",
     checkInNow: "Check in now",
     later: "Not now",
   },

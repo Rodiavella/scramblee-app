@@ -83,6 +83,7 @@ const pt = {
     },
     checkInDueCard: {
       title: "Seu check-in é hoje",
+      titleOverdue: "Seu check-in está atrasado há {{count}} dia(s)",
     },
     goalTrend: {
       title: "Seu objetivo",
@@ -90,6 +91,7 @@ const pt = {
       checkInToday: "check-in hoje",
       checkInTomorrow: "check-in amanhã",
       checkInInDays: "check-in em {{count}} dias",
+      checkInOverdue: "atrasado há {{count}} dia(s)",
       trendLabel: "Seu ritmo atual",
       plannedLabel: "Planejado",
       weeklyUnit: "kg/sem",
@@ -128,6 +130,9 @@ const pt = {
   checkInDayModal: {
     title: "{{name}}, hoje é dia do seu check-in",
     description: "Reserve um minuto para registrar seu peso e ver como está o seu progresso.",
+    titleOverdue: "{{name}}, seu check-in está atrasado há {{count}} dia(s)",
+    descriptionOverdue:
+      "Ainda dá tempo! Registre seu peso para manter o acompanhamento em dia.",
     checkInNow: "Fazer check-in",
     later: "Deixar para depois",
   },

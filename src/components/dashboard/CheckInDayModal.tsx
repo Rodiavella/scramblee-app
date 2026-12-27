@@ -10,9 +10,10 @@ import { toDateOnlyString } from "@/lib/date-utils";
 
 type CheckInDayModalProps = {
   open: boolean;
+  overdueDays?: number | null;
 };
 
-export function CheckInDayModal({ open }: CheckInDayModalProps) {
+export function CheckInDayModal({ open, overdueDays }: CheckInDayModalProps) {
   const { t } = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -34,10 +35,17 @@ export function CheckInDayModal({ open }: CheckInDayModalProps) {
         <Pressable onPress={() => {}} className="w-full gap-4 rounded-md bg-card p-4">
           <View className="gap-1">
             <AppText variant="headingMd">
-              {t("checkInDayModal.title", { name: user?.firstName ?? "" })}
+              {overdueDays != null
+                ? t("checkInDayModal.titleOverdue", {
+                    name: user?.firstName ?? "",
+                    count: String(overdueDays),
+                  })
+                : t("checkInDayModal.title", { name: user?.firstName ?? "" })}
             </AppText>
             <AppText variant="bodySm" color="mutedForeground">
-              {t("checkInDayModal.description")}
+              {overdueDays != null
+                ? t("checkInDayModal.descriptionOverdue")
+                : t("checkInDayModal.description")}
             </AppText>
           </View>
           <View className="flex-row justify-end gap-3">

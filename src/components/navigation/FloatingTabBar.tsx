@@ -29,8 +29,8 @@ export function useFloatingTabBarHeight() {
 
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { t } = useLocale();
-  const { daysUntilCheckIn } = useDaysUntilCheckIn();
-  const checkInDue = daysUntilCheckIn === 0;
+  const { daysUntilCheckIn, overdueDays } = useDaysUntilCheckIn();
+  const checkInDue = daysUntilCheckIn === 0 || overdueDays != null;
   const [innerWidth, setInnerWidth] = useState(0);
   const itemWidth = state.routes.length > 0 ? innerWidth / state.routes.length : 0;
   const translateX = useSharedValue(0);

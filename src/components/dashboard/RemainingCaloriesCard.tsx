@@ -15,6 +15,7 @@ type RemainingCaloriesCardProps = {
   goal: number | null | undefined;
   objective: Goal | null;
   daysUntilCheckIn: number | null;
+  overdueDays?: number | null;
   tdee: number | null;
   basal: number | null;
 };
@@ -24,6 +25,7 @@ export function RemainingCaloriesCard({
   goal,
   objective,
   daysUntilCheckIn,
+  overdueDays,
   tdee,
   basal,
 }: RemainingCaloriesCardProps) {
@@ -42,19 +44,23 @@ export function RemainingCaloriesCard({
               </AppText>
             </View>
 
-            {daysUntilCheckIn != null && (
+            {(daysUntilCheckIn != null || overdueDays != null) && (
               <View className="flex-row shrink-0 items-center gap-1 rounded-full bg-muted px-3 py-1.5">
-                {daysUntilCheckIn <= 1 && (
+                {(overdueDays != null || (daysUntilCheckIn ?? 2) <= 1) && (
                   <CircleAlert size={14} color={colors.foreground} />
                 )}
                 <AppText variant="caption" style={{ fontFamily: fontFamily.bold }}>
-                  {daysUntilCheckIn === 0
-                    ? t("dashboard.goalTrend.checkInToday")
-                    : daysUntilCheckIn === 1
-                      ? t("dashboard.goalTrend.checkInTomorrow")
-                      : t("dashboard.goalTrend.checkInInDays", {
-                          count: String(daysUntilCheckIn),
-                        })}
+                  {overdueDays != null
+                    ? t("dashboard.goalTrend.checkInOverdue", {
+                        count: String(overdueDays),
+                      })
+                    : daysUntilCheckIn === 0
+                      ? t("dashboard.goalTrend.checkInToday")
+                      : daysUntilCheckIn === 1
+                        ? t("dashboard.goalTrend.checkInTomorrow")
+                        : t("dashboard.goalTrend.checkInInDays", {
+                            count: String(daysUntilCheckIn),
+                          })}
                 </AppText>
               </View>
             )}

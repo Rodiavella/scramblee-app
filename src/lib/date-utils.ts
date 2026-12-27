@@ -36,20 +36,39 @@ export function addDays(date: Date, amount: number): Date {
   return result;
 }
 
+export const CHECK_IN_OVERDUE_WARNING_DAYS = 2;
+
+function nextCheckInDueDate(
+  lastCheckInDate: Date | null,
+  weekday: Weekday,
+  intervalDays: number,
+): Date {
+  const today = new Date();
+  if (!lastCheckInDate) {
+    return addDays(today, daysUntilWeekdayFrom(today, weekday));
+  }
+  const earliest = addDays(lastCheckInDate, intervalDays - CHECK_IN_OVERDUE_WARNING_DAYS);
+  return addDays(earliest, daysUntilWeekdayFrom(earliest, weekday));
+}
+
 export function daysUntilNextCheckIn(
   lastCheckInDate: Date | null,
   weekday: Weekday,
-  minIntervalDays: number,
+  intervalDays: number,
 ): number {
-  const today = new Date();
-  const earliestAllowed = lastCheckInDate
-    ? addDays(lastCheckInDate, minIntervalDays)
-    : today;
-  const anchor =
-    daysBetweenDays(today, earliestAllowed) > 0 ? earliestAllowed : today;
-  return (
-    daysBetweenDays(today, anchor) + daysUntilWeekdayFrom(anchor, weekday)
-  );
+  const dueDate = nextCheckInDueDate(lastCheckInDate, weekday, intervalDays);
+  return Math.max(0, daysBetweenDays(new Date(), dueDate));
+}
+
+export function checkInOverdueDays(
+  lastCheckInDate: Date | null,
+  weekday: Weekday,
+  intervalDays: number,
+): number | null {
+  if (!lastCheckInDate) return null;
+  const dueDate = nextCheckInDueDate(lastCheckInDate, weekday, intervalDays);
+  const overdue = daysBetweenDays(dueDate, new Date());
+  return overdue >= 1 && overdue <= CHECK_IN_OVERDUE_WARNING_DAYS ? overdue : null;
 }
 
 export function toNaiveIsoString(date: Date): string {

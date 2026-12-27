@@ -65,7 +65,7 @@ export default function TodayScreen() {
   const workoutSessionsQuery = useWorkoutSessions(enabled);
   const activitiesQuery = useActivities(enabled);
   const workoutsQuery = useWorkouts(enabled);
-  const { daysUntilCheckIn, latestCheckInQuery } = useDaysUntilCheckIn();
+  const { daysUntilCheckIn, overdueDays, latestCheckInQuery } = useDaysUntilCheckIn();
   const latestWeeklyCheckInQuery = useLatestWeeklyCheckIn(enabled);
   const weeklyBalanceQuery = useWeeklyBalance(enabled);
   const checkInsQuery = useCheckIns(enabled);
@@ -116,7 +116,8 @@ export default function TodayScreen() {
       : null;
   const checkInBannerDismissedToday =
     user?.preference?.checkInBannerDismissedDate === dateOnly;
-  const showCheckInModal = daysUntilCheckIn === 0 && !checkInBannerDismissedToday;
+  const isCheckInDue = daysUntilCheckIn === 0 || overdueDays != null;
+  const showCheckInModal = isCheckInDue && !checkInBannerDismissedToday;
 
   const waterGoalMl =
     user?.preference != null
@@ -189,12 +190,15 @@ export default function TodayScreen() {
           <DashboardSkeleton />
         ) : (
           <>
-            {daysUntilCheckIn === 0 && dayGoal?.goal != null && <CheckInDueCard />}
+            {isCheckInDue && dayGoal?.goal != null && (
+              <CheckInDueCard overdueDays={overdueDays} />
+            )}
             <RemainingCaloriesCard
               consumed={dayTotals.calories}
               goal={effectiveCalorieGoal}
               objective={dayGoal?.goal ?? null}
               daysUntilCheckIn={daysUntilCheckIn}
+              overdueDays={overdueDays}
               tdee={effectiveTdee}
               basal={user?.basalMetabolicRate ?? null}
             />
@@ -264,7 +268,7 @@ export default function TodayScreen() {
         )}
       </ScrollView>
 
-      <CheckInDayModal open={showCheckInModal} />
+      <CheckInDayModal open={showCheckInModal} overdueDays={overdueDays} />
 
       <AddWaterDialog
         open={waterDialogOpen}
