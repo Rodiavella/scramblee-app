@@ -1,8 +1,9 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
-import { View } from "react-native";
+import { Keyboard, ScrollView, TextInput, View } from "react-native";
 import { loginUser } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
@@ -15,9 +16,43 @@ import { TextField } from "@/components/ui/TextField";
 import { useLocale } from "@/i18n";
 import { createLoginSchema, type LoginFormInput } from "@/lib/schemas/login";
 
+const KEYBOARD_SCROLL_ROOM = 400;
+
 export default function LoginScreen() {
   const auth = useAuth();
   const { t } = useLocale();
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const formRef = useRef<React.ComponentRef<typeof View>>(null);
+
+  const centerForm = useCallback(() => {
+    const scroll = scrollRef.current;
+    const inner = scroll?.getInnerViewRef();
+    const form = formRef.current;
+    if (!scroll || !inner || !form) return;
+    scroll.measureInWindow((_x, _y, _width, viewportHeight) => {
+      form.measureLayout(inner, (_fx, formY, _fw, formHeight) => {
+        scroll.scrollTo({ y: Math.max(0, formY + formHeight / 2 - viewportHeight / 2), animated: true });
+      });
+    });
+  }, []);
+
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!keyboardVisible) return;
+    const timeout = setTimeout(centerForm, 50);
+    return () => clearTimeout(timeout);
+  }, [keyboardVisible, centerForm]);
 
   const form = useForm<LoginFormInput>({
     resolver: zodResolver(createLoginSchema(t)),
@@ -37,6 +72,8 @@ export default function LoginScreen() {
 
   return (
     <AuthScreenLayout
+      scrollRef={scrollRef}
+      automaticallyAdjustKeyboardInsets={false}
       footer={
         <>
           <Button
@@ -75,7 +112,7 @@ export default function LoginScreen() {
         </AppText>
       )}
 
-      <View className="gap-4">
+      <View ref={formRef} className="gap-4">
         <Controller
           control={form.control}
           name="email"
@@ -86,6 +123,9 @@ export default function LoginScreen() {
               autoCorrect={false}
               keyboardType="email-address"
               textContentType="emailAddress"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -100,8 +140,11 @@ export default function LoginScreen() {
             name="password"
             render={({ field, fieldState }) => (
               <PasswordField
+                ref={passwordRef}
                 label={t("login.passwordLabel")}
                 textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={() => void form.handleSubmit(onSubmit)()}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -118,6 +161,8 @@ export default function LoginScreen() {
           </View>
         </View>
       </View>
+
+      {keyboardVisible && <View style={{ height: KEYBOARD_SCROLL_ROOM }} />}
     </AuthScreenLayout>
   );
 }
