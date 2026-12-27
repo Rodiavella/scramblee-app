@@ -161,10 +161,6 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
 
   return (
     <View className="gap-4">
-      <AppText variant="bodySm" color="mutedForeground">
-        {t("createFood.disclaimer")}
-      </AppText>
-
       {mutation.error && (
         <AppText variant="bodySm" color="destructive" accessibilityRole="alert">
           {mutation.error instanceof ApiError ? mutation.error.message : t("createFood.genericError")}

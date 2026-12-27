@@ -226,8 +226,6 @@ const en: Dictionary = {
       transFatExceedsFat: "Trans fat can't be greater than total fat",
       requireBrand: "Enter the brand",
     },
-    disclaimer:
-      "This food will be available to every Scramblee user — worth checking it doesn't already exist before creating it.",
     genericError: "Couldn't create the food.",
     nameLabel: "Name",
     brandLabel: "Brand",

@@ -228,8 +228,6 @@ const pt = {
         "Gordura trans não pode ser maior que a gordura total",
       requireBrand: "Informe a marca",
     },
-    disclaimer:
-      "Esse alimento vai ficar disponível pra todos os usuários do Scramblee — vale conferir se ele já não existe antes de criar.",
     genericError: "Não foi possível criar o alimento.",
     nameLabel: "Nome",
     brandLabel: "Marca",
