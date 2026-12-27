@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { router } from "expo-router";
-import { ArrowDown, ArrowUp, ChevronDown, Trash2, X } from "lucide-react-native";
-import { Pressable, Switch, TextInput, View } from "react-native";
+import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from "lucide-react-native";
+import { BackHandler, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import Animated, { LayoutAnimationConfig, SlideInLeft, SlideInRight, SlideOutLeft, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -162,6 +163,16 @@ export function WorkoutBuilderForm({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [restSheetExerciseTempId, setRestSheetExerciseTempId] = useState<string | null>(null);
   const [techniqueTarget, setTechniqueTarget] = useState<{ exerciseTempId: string; setTempId: string } | null>(null);
+  const [step, setStep] = useState<"details" | "exercises">("details");
+
+  useEffect(() => {
+    if (step !== "exercises") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setStep("details");
+      return true;
+    });
+    return () => subscription.remove();
+  }, [step]);
 
   const [initialSnapshot] = useState(() => serializeForComparison(initialName, initialDaysOfWeek, initialExercises));
   const isDirty = useMemo(
@@ -258,6 +269,8 @@ export function WorkoutBuilderForm({
     item.sets.some((set) => hasRangeError(set.repsMin, set.repsMax) || hasRangeError(set.rirMin, set.rirMax)),
   );
 
+  const canContinue = name.trim().length > 0;
+
   const canSubmit =
     name.trim().length > 0 && exercises.length > 0 && exercises.every((item) => item.sets.length > 0) && !hasInvalidRanges && isDirty;
 
@@ -294,292 +307,314 @@ export function WorkoutBuilderForm({
   return (
     <View className="flex-1 bg-background">
       <View style={{ paddingTop: insets.top + 12 }} className="flex-row items-center gap-3 px-4 pb-3">
-        <Pressable accessibilityLabel={t("common.close")} onPress={handleClose}>
-          <X size={20} color={colors.foreground} />
-        </Pressable>
-        <AppText variant="headingMd">{onDelete ? t("workoutBuilder.editTitle") : t("workoutBuilder.newTitle")}</AppText>
+        <AppText variant="headingLg">{onDelete ? t("workoutBuilder.editTitle") : t("workoutBuilder.newTitle")}</AppText>
       </View>
 
-      <View className="flex-1 gap-6 px-4 py-2">
-        <TextInput
-          placeholder={t("workoutBuilder.namePlaceholder")}
-          placeholderTextColor={colors.mutedForeground}
-          value={name}
-          onChangeText={setName}
-          style={[textStyles.headingLg, { color: colors.foreground, paddingVertical: 4 }]}
-        />
-
-        <View className="gap-2">
-          <AppText variant="label">{t("workoutBuilder.daysQuestion")}</AppText>
-          <View className="flex-row flex-wrap gap-2">
-            {DAY_OF_WEEK_OPTIONS.map((option) => {
-              const active = daysOfWeek.includes(option.value);
-              return (
-                <Pressable
-                  key={option.value}
-                  accessibilityLabel={t(`dayOfWeek.${option.value}`)}
-                  onPress={() => toggleDay(option.value)}
-                  className="size-[38px] items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: active ? colors.foreground : "transparent",
-                    borderWidth: active ? 0 : 1,
-                    borderColor: colors.border,
-                  }}
-                >
-                  <AppText variant="bodySm" style={{ color: active ? colors.background : colors.mutedForeground, fontFamily: fontFamily.semibold }}>
-                    {t(`dayOfWeek.${option.value}`).charAt(0)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-          <AppText variant="caption" color="mutedForeground">
-            {daysOfWeek.length > 0 ? t("workoutBuilder.daysSummary", { count: String(daysOfWeek.length) }) : t("workoutBuilder.daysSummaryNone")}
-          </AppText>
-        </View>
-
-        {exercises.map((builderExercise, exerciseIndex) => (
-          <View key={builderExercise.tempId} className="gap-3 rounded-md bg-card p-3">
-            <View className="flex-row items-start justify-between">
-              <View className="gap-1">
-                <AppText variant="headingMd">{getExerciseName(builderExercise.exercise, locale)}</AppText>
-                <View className="flex-row gap-1.5">
-                  <View className="self-start rounded-md bg-muted px-2 py-0.5">
-                    <AppText variant="caption" color="mutedForeground">
-                      {t(`muscleGroup.${builderExercise.exercise.primaryMuscleGroup}`)}
-                    </AppText>
-                  </View>
-                  {builderExercise.exercise.laterality === "UNILATERAL" && (
-                    <View className="self-start rounded-md bg-muted px-2 py-0.5">
-                      <AppText variant="caption" color="mutedForeground">
-                        {t("workoutBuilder.unilateralTag")}
-                      </AppText>
-                    </View>
-                  )}
+      <View className="flex-1 overflow-hidden">
+        <LayoutAnimationConfig skipEntering>
+          {step === "details" ? (
+            <Animated.View key="details" entering={SlideInLeft} exiting={SlideOutLeft} style={StyleSheet.absoluteFill}>
+              <ScrollView className="flex-1" contentContainerClassName="gap-6 px-4 pb-2 pt-10" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+                <View style={{ gap: 12 }}>
+                  <AppText variant="label">{t("workoutBuilder.nameLabel")}</AppText>
+                  <TextInput
+                    accessibilityLabel={t("workoutBuilder.nameLabel")}
+                    placeholder={t("workoutBuilder.namePlaceholder")}
+                    placeholderTextColor={colors.mutedForeground}
+                    value={name}
+                    onChangeText={setName}
+                    style={[textStyles.headingLg, { color: colors.foreground, paddingVertical: 4 }]}
+                  />
                 </View>
-              </View>
-              <View className="flex-row items-center gap-3">
-                <Pressable
-                  accessibilityLabel={t("workoutBuilder.moveUpAria")}
-                  disabled={exerciseIndex === 0}
-                  onPress={() => moveExercise(builderExercise.tempId, -1)}
-                  style={{ opacity: exerciseIndex === 0 ? 0.3 : 1 }}
-                >
-                  <ArrowUp size={16} color={colors.mutedForeground} />
-                </Pressable>
-                <Pressable
-                  accessibilityLabel={t("workoutBuilder.moveDownAria")}
-                  disabled={exerciseIndex === exercises.length - 1}
-                  onPress={() => moveExercise(builderExercise.tempId, 1)}
-                  style={{ opacity: exerciseIndex === exercises.length - 1 ? 0.3 : 1 }}
-                >
-                  <ArrowDown size={16} color={colors.mutedForeground} />
-                </Pressable>
-                <Pressable accessibilityLabel={t("workoutBuilder.removeExerciseAria")} onPress={() => removeExercise(builderExercise.tempId)}>
-                  <Trash2 size={16} color={colors.mutedForeground} />
-                </Pressable>
-              </View>
-            </View>
 
-            {builderExercise.exercise.laterality === "OPTIONAL" && (
-              <View className="flex-row items-center justify-between gap-3">
-                <View className="flex-1">
-                  <AppText variant="bodySm" style={{ fontFamily: fontFamily.semibold }}>
-                    {t("workoutBuilder.unilateralLabel")}
-                  </AppText>
-                  <AppText variant="caption" color="mutedForeground">
-                    {t("workoutBuilder.unilateralHint")}
-                  </AppText>
-                </View>
-                <Switch
-                  accessibilityLabel={t("workoutBuilder.unilateralLabel")}
-                  value={builderExercise.unilateral}
-                  onValueChange={(value) => updateExercise(builderExercise.tempId, { unilateral: value })}
-                  trackColor={{ true: colors.primary, false: colors.muted }}
-                />
-              </View>
-            )}
-
-            <View className="gap-1">
-              <AppText variant="caption" color="mutedForeground">
-                {t("workoutBuilder.restLabel")}
-              </AppText>
-              <Pressable
-                onPress={() => setRestSheetExerciseTempId(builderExercise.tempId)}
-                className="flex-row items-center gap-1.5 self-start rounded-md border border-input px-2 py-1"
-              >
-                <AppText variant="bodySm">{restSecondsLabel(builderExercise.restSeconds, t)}</AppText>
-                <ChevronDown size={14} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-
-            <View className="gap-2">
-              {builderExercise.sets.map((set) => {
-                const repsError = hasRangeError(set.repsMin, set.repsMax);
-                const rirError = hasRangeError(set.rirMin, set.rirMax);
-                return (
-                  <View key={set.tempId} className="gap-1.5 rounded-md bg-muted/40 p-2">
-                    <View className="flex-row items-center gap-2">
-                      <Pressable
-                        onPress={() => setTechniqueTarget({ exerciseTempId: builderExercise.tempId, setTempId: set.tempId })}
-                        className="size-7 shrink-0 items-center justify-center rounded-full bg-muted"
-                      >
-                        <AppText variant="caption" style={{ fontFamily: fontFamily.semibold }}>
-                          {setLabel(set)}
-                        </AppText>
-                      </Pressable>
-                      {isDurationExercise(builderExercise) ? (
-                        <>
-                          <View className="rounded-md border border-input px-2 py-1">
-                            <TextInput
-                              keyboardType="number-pad"
-                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                              placeholder={t("workoutBuilder.durationPlaceholder")}
-                              placeholderTextColor={colors.mutedForeground}
-                              value={set.durationSec}
-                              onChangeText={(text) => {
-                                const next = sanitizeIntegerInput(text);
-                                if (next !== null) updateSet(builderExercise.tempId, set.tempId, { durationSec: next });
-                              }}
-                              style={[textStyles.bodySm, { color: colors.foreground, width: 80 }]}
-                            />
-                          </View>
-                          <AppText variant="caption" color="mutedForeground">
-                            {t("workoutBuilder.durationUnit")}
-                          </AppText>
-                        </>
-                      ) : (
-                        <>
-                          <View className="rounded-md border border-input px-2 py-1">
-                            <TextInput
-                              keyboardType="number-pad"
-                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                              placeholder={t("workoutBuilder.repsMinPlaceholder")}
-                              placeholderTextColor={colors.mutedForeground}
-                              value={set.repsMin}
-                              onChangeText={(text) => {
-                                const next = sanitizeIntegerInput(text);
-                                if (next !== null) updateSet(builderExercise.tempId, set.tempId, { repsMin: next });
-                              }}
-                              style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
-                            />
-                          </View>
-                          <AppText variant="bodySm" color="mutedForeground">
-                            –
-                          </AppText>
-                          <View className="rounded-md border border-input px-2 py-1">
-                            <TextInput
-                              keyboardType="number-pad"
-                              inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                              placeholder={t("workoutBuilder.repsMaxPlaceholder")}
-                              placeholderTextColor={colors.mutedForeground}
-                              value={set.repsMax}
-                              onChangeText={(text) => {
-                                const next = sanitizeIntegerInput(text);
-                                if (next !== null) updateSet(builderExercise.tempId, set.tempId, { repsMax: next });
-                              }}
-                              style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
-                            />
-                          </View>
-                          <AppText variant="caption" color="mutedForeground">
-                            {t("workoutBuilder.repsUnit")}
-                          </AppText>
-                        </>
-                      )}
-                      {builderExercise.sets.length > 1 && (
+                <View style={{ gap: 12 }}>
+                  <AppText variant="label">{t("workoutBuilder.daysQuestion")}</AppText>
+                  <View className="flex-row flex-wrap gap-2">
+                    {DAY_OF_WEEK_OPTIONS.map((option) => {
+                      const active = daysOfWeek.includes(option.value);
+                      return (
                         <Pressable
-                          accessibilityLabel={t("workoutBuilder.removeSetAria")}
-                          onPress={() => removeSet(builderExercise.tempId, set.tempId)}
-                          className="ml-auto"
+                          key={option.value}
+                          accessibilityLabel={t(`dayOfWeek.${option.value}`)}
+                          onPress={() => toggleDay(option.value)}
+                          className="size-[38px] items-center justify-center rounded-full"
+                          style={{
+                            backgroundColor: active ? colors.foreground : "transparent",
+                            borderWidth: active ? 0 : 1,
+                            borderColor: colors.border,
+                          }}
                         >
-                          <Trash2 size={14} color={colors.mutedForeground} />
+                          <AppText variant="bodySm" style={{ color: active ? colors.background : colors.mutedForeground, fontFamily: fontFamily.semibold }}>
+                            {t(`dayOfWeek.${option.value}`).charAt(0)}
+                          </AppText>
                         </Pressable>
-                      )}
+                      );
+                    })}
+                  </View>
+                  <AppText variant="caption" color="mutedForeground">
+                    {daysOfWeek.length > 0 ? t("workoutBuilder.daysSummary", { count: String(daysOfWeek.length) }) : t("workoutBuilder.daysSummaryNone")}
+                  </AppText>
+                </View>
+
+                {onDelete && (
+                  <Button label={t("workoutBuilder.deleteWorkout")} variant="ghost" onPress={() => setDeleteDialogOpen(true)} />
+                )}
+              </ScrollView>
+            </Animated.View>
+          ) : (
+            <Animated.View key="exercises" entering={SlideInRight} exiting={SlideOutRight} style={StyleSheet.absoluteFill}>
+              <ScrollView className="flex-1" contentContainerClassName="gap-6 px-4 py-2" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+                {exercises.map((builderExercise, exerciseIndex) => (
+                  <View key={builderExercise.tempId} className="gap-3 rounded-md bg-card p-3">
+                    <View className="flex-row items-start justify-between">
+                      <View className="gap-1">
+                        <AppText variant="headingMd">{getExerciseName(builderExercise.exercise, locale)}</AppText>
+                        <View className="flex-row gap-1.5">
+                          <View className="self-start rounded-md bg-muted px-2 py-0.5">
+                            <AppText variant="caption" color="mutedForeground">
+                              {t(`muscleGroup.${builderExercise.exercise.primaryMuscleGroup}`)}
+                            </AppText>
+                          </View>
+                          {builderExercise.exercise.laterality === "UNILATERAL" && (
+                            <View className="self-start rounded-md bg-muted px-2 py-0.5">
+                              <AppText variant="caption" color="mutedForeground">
+                                {t("workoutBuilder.unilateralTag")}
+                              </AppText>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                      <View className="flex-row items-center gap-3">
+                        <Pressable
+                          accessibilityLabel={t("workoutBuilder.moveUpAria")}
+                          disabled={exerciseIndex === 0}
+                          onPress={() => moveExercise(builderExercise.tempId, -1)}
+                          style={{ opacity: exerciseIndex === 0 ? 0.3 : 1 }}
+                        >
+                          <ArrowUp size={16} color={colors.mutedForeground} />
+                        </Pressable>
+                        <Pressable
+                          accessibilityLabel={t("workoutBuilder.moveDownAria")}
+                          disabled={exerciseIndex === exercises.length - 1}
+                          onPress={() => moveExercise(builderExercise.tempId, 1)}
+                          style={{ opacity: exerciseIndex === exercises.length - 1 ? 0.3 : 1 }}
+                        >
+                          <ArrowDown size={16} color={colors.mutedForeground} />
+                        </Pressable>
+                        <Pressable accessibilityLabel={t("workoutBuilder.removeExerciseAria")} onPress={() => removeExercise(builderExercise.tempId)}>
+                          <Trash2 size={16} color={colors.mutedForeground} />
+                        </Pressable>
+                      </View>
                     </View>
-                    {repsError && (
-                      <AppText variant="caption" color="destructive" style={{ paddingLeft: 36 }}>
-                        {t("workoutBuilder.repsRangeError")}
-                      </AppText>
-                    )}
-                    {!isDurationExercise(builderExercise) && (
-                      <View className="flex-row items-center gap-2" style={{ paddingLeft: 36 }}>
-                        <View className="rounded-md border border-input px-2 py-1">
-                          <TextInput
-                            keyboardType="number-pad"
-                            inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                            placeholder={t("workoutBuilder.repsMinPlaceholder")}
-                            placeholderTextColor={colors.mutedForeground}
-                            value={set.rirMin}
-                            onChangeText={(text) => {
-                              const next = sanitizeIntegerInput(text);
-                              if (next !== null) updateSet(builderExercise.tempId, set.tempId, { rirMin: next });
-                            }}
-                            style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
-                          />
+
+                    {builderExercise.exercise.laterality === "OPTIONAL" && (
+                      <View className="flex-row items-center justify-between gap-3">
+                        <View className="flex-1">
+                          <AppText variant="bodySm" style={{ fontFamily: fontFamily.semibold }}>
+                            {t("workoutBuilder.unilateralLabel")}
+                          </AppText>
+                          <AppText variant="caption" color="mutedForeground">
+                            {t("workoutBuilder.unilateralHint")}
+                          </AppText>
                         </View>
-                        <AppText variant="bodySm" color="mutedForeground">
-                          –
-                        </AppText>
-                        <View className="rounded-md border border-input px-2 py-1">
-                          <TextInput
-                            keyboardType="number-pad"
-                            inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
-                            placeholder={t("workoutBuilder.repsMaxPlaceholder")}
-                            placeholderTextColor={colors.mutedForeground}
-                            value={set.rirMax}
-                            onChangeText={(text) => {
-                              const next = sanitizeIntegerInput(text);
-                              if (next !== null) updateSet(builderExercise.tempId, set.tempId, { rirMax: next });
-                            }}
-                            style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
-                          />
-                        </View>
-                        <AppText variant="caption" color="mutedForeground">
-                          {t("workoutBuilder.rirUnit")}
-                        </AppText>
+                        <Switch
+                          accessibilityLabel={t("workoutBuilder.unilateralLabel")}
+                          value={builderExercise.unilateral}
+                          onValueChange={(value) => updateExercise(builderExercise.tempId, { unilateral: value })}
+                          trackColor={{ true: colors.primary, false: colors.muted }}
+                        />
                       </View>
                     )}
-                    {rirError && (
-                      <AppText variant="caption" color="destructive" style={{ paddingLeft: 36 }}>
-                        {t("workoutBuilder.rirRangeError")}
+
+                    <View className="gap-1">
+                      <AppText variant="caption" color="mutedForeground">
+                        {t("workoutBuilder.restLabel")}
                       </AppText>
-                    )}
+                      <Pressable
+                        onPress={() => setRestSheetExerciseTempId(builderExercise.tempId)}
+                        className="flex-row items-center gap-1.5 self-start rounded-md border border-input px-2 py-1"
+                      >
+                        <AppText variant="bodySm">{restSecondsLabel(builderExercise.restSeconds, t)}</AppText>
+                        <ChevronDown size={14} color={colors.mutedForeground} />
+                      </Pressable>
+                    </View>
+
+                    <View className="gap-2">
+                      {builderExercise.sets.map((set) => {
+                        const repsError = hasRangeError(set.repsMin, set.repsMax);
+                        const rirError = hasRangeError(set.rirMin, set.rirMax);
+                        return (
+                          <View key={set.tempId} className="gap-1.5 rounded-md bg-muted/40 p-2">
+                            <View className="flex-row items-center gap-2">
+                              <Pressable
+                                onPress={() => setTechniqueTarget({ exerciseTempId: builderExercise.tempId, setTempId: set.tempId })}
+                                className="size-7 shrink-0 items-center justify-center rounded-full bg-muted"
+                              >
+                                <AppText variant="caption" style={{ fontFamily: fontFamily.semibold }}>
+                                  {setLabel(set)}
+                                </AppText>
+                              </Pressable>
+                              {isDurationExercise(builderExercise) ? (
+                                <>
+                                  <View className="rounded-md border border-input px-2 py-1">
+                                    <TextInput
+                                      keyboardType="number-pad"
+                                      inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+                                      placeholder={t("workoutBuilder.durationPlaceholder")}
+                                      placeholderTextColor={colors.mutedForeground}
+                                      value={set.durationSec}
+                                      onChangeText={(text) => {
+                                        const next = sanitizeIntegerInput(text);
+                                        if (next !== null) updateSet(builderExercise.tempId, set.tempId, { durationSec: next });
+                                      }}
+                                      style={[textStyles.bodySm, { color: colors.foreground, width: 80 }]}
+                                    />
+                                  </View>
+                                  <AppText variant="caption" color="mutedForeground">
+                                    {t("workoutBuilder.durationUnit")}
+                                  </AppText>
+                                </>
+                              ) : (
+                                <>
+                                  <View className="rounded-md border border-input px-2 py-1">
+                                    <TextInput
+                                      keyboardType="number-pad"
+                                      inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+                                      placeholder={t("workoutBuilder.repsMinPlaceholder")}
+                                      placeholderTextColor={colors.mutedForeground}
+                                      value={set.repsMin}
+                                      onChangeText={(text) => {
+                                        const next = sanitizeIntegerInput(text);
+                                        if (next !== null) updateSet(builderExercise.tempId, set.tempId, { repsMin: next });
+                                      }}
+                                      style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
+                                    />
+                                  </View>
+                                  <AppText variant="bodySm" color="mutedForeground">
+                                    –
+                                  </AppText>
+                                  <View className="rounded-md border border-input px-2 py-1">
+                                    <TextInput
+                                      keyboardType="number-pad"
+                                      inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+                                      placeholder={t("workoutBuilder.repsMaxPlaceholder")}
+                                      placeholderTextColor={colors.mutedForeground}
+                                      value={set.repsMax}
+                                      onChangeText={(text) => {
+                                        const next = sanitizeIntegerInput(text);
+                                        if (next !== null) updateSet(builderExercise.tempId, set.tempId, { repsMax: next });
+                                      }}
+                                      style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
+                                    />
+                                  </View>
+                                  <AppText variant="caption" color="mutedForeground">
+                                    {t("workoutBuilder.repsUnit")}
+                                  </AppText>
+                                </>
+                              )}
+                              {builderExercise.sets.length > 1 && (
+                                <Pressable
+                                  accessibilityLabel={t("workoutBuilder.removeSetAria")}
+                                  onPress={() => removeSet(builderExercise.tempId, set.tempId)}
+                                  className="ml-auto"
+                                >
+                                  <Trash2 size={14} color={colors.mutedForeground} />
+                                </Pressable>
+                              )}
+                            </View>
+                            {repsError && (
+                              <AppText variant="caption" color="destructive" style={{ paddingLeft: 36 }}>
+                                {t("workoutBuilder.repsRangeError")}
+                              </AppText>
+                            )}
+                            {!isDurationExercise(builderExercise) && (
+                              <View className="flex-row items-center gap-2" style={{ paddingLeft: 36 }}>
+                                <View className="rounded-md border border-input px-2 py-1">
+                                  <TextInput
+                                    keyboardType="number-pad"
+                                    inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+                                    placeholder={t("workoutBuilder.repsMinPlaceholder")}
+                                    placeholderTextColor={colors.mutedForeground}
+                                    value={set.rirMin}
+                                    onChangeText={(text) => {
+                                      const next = sanitizeIntegerInput(text);
+                                      if (next !== null) updateSet(builderExercise.tempId, set.tempId, { rirMin: next });
+                                    }}
+                                    style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
+                                  />
+                                </View>
+                                <AppText variant="bodySm" color="mutedForeground">
+                                  –
+                                </AppText>
+                                <View className="rounded-md border border-input px-2 py-1">
+                                  <TextInput
+                                    keyboardType="number-pad"
+                                    inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
+                                    placeholder={t("workoutBuilder.repsMaxPlaceholder")}
+                                    placeholderTextColor={colors.mutedForeground}
+                                    value={set.rirMax}
+                                    onChangeText={(text) => {
+                                      const next = sanitizeIntegerInput(text);
+                                      if (next !== null) updateSet(builderExercise.tempId, set.tempId, { rirMax: next });
+                                    }}
+                                    style={[textStyles.bodySm, { color: colors.foreground, width: 44 }]}
+                                  />
+                                </View>
+                                <AppText variant="caption" color="mutedForeground">
+                                  {t("workoutBuilder.rirUnit")}
+                                </AppText>
+                              </View>
+                            )}
+                            {rirError && (
+                              <AppText variant="caption" color="destructive" style={{ paddingLeft: 36 }}>
+                                {t("workoutBuilder.rirRangeError")}
+                              </AppText>
+                            )}
+                          </View>
+                        );
+                      })}
+                    </View>
+
+                    <View className="flex-row items-center justify-between">
+                      <Button label={t("workoutBuilder.addSet")} variant="ghost" size="sm" onPress={() => addSet(builderExercise.tempId)} />
+                      <AppText variant="caption" color="mutedForeground">
+                        {t("workoutBuilder.abbreviationLegend")}
+                      </AppText>
+                    </View>
                   </View>
-                );
-              })}
-            </View>
+                ))}
 
-            <View className="flex-row items-center justify-between">
-              <Button label={t("workoutBuilder.addSet")} variant="ghost" size="sm" onPress={() => addSet(builderExercise.tempId)} />
-              <AppText variant="caption" color="mutedForeground">
-                {t("workoutBuilder.abbreviationLegend")}
-              </AppText>
-            </View>
-          </View>
-        ))}
+                {exercises.length === 0 && (
+                  <AppText variant="bodySm" color="mutedForeground">
+                    {t("workoutBuilder.emptyExercisesHint")}
+                  </AppText>
+                )}
 
-        {exercises.length === 0 && (
-          <AppText variant="bodySm" color="mutedForeground">
-            {t("workoutBuilder.emptyExercisesHint")}
-          </AppText>
-        )}
+                <Button label={t("workoutBuilder.addExercise")} variant="secondary" onPress={handleAddExercise} />
 
-        <Button label={t("workoutBuilder.addExercise")} variant="secondary" onPress={handleAddExercise} />
-
-        {error != null && (
-          <AppText variant="bodySm" color="destructive" accessibilityRole="alert">
-            {error instanceof ApiError ? error.message : t("workoutBuilder.genericError")}
-          </AppText>
-        )}
-
-        {onDelete && (
-          <Button label={t("workoutBuilder.deleteWorkout")} variant="ghost" onPress={() => setDeleteDialogOpen(true)} />
-        )}
+                {error != null && (
+                  <AppText variant="bodySm" color="destructive" accessibilityRole="alert">
+                    {error instanceof ApiError ? error.message : t("workoutBuilder.genericError")}
+                  </AppText>
+                )}
+              </ScrollView>
+            </Animated.View>
+          )}
+        </LayoutAnimationConfig>
       </View>
 
       <View style={{ paddingBottom: insets.bottom + 24 }} className="flex-row gap-3 bg-background px-4 pt-2">
-        <Button label={t("common.cancel")} variant="ghost" className="flex-1" onPress={handleClose} />
-        <Button label={isPending ? t("workoutBuilder.saving") : submitLabel} className="flex-1" disabled={!canSubmit || isPending} onPress={handleSubmit} />
+        {step === "details" ? (
+          <>
+            <Button label={t("common.cancel")} variant="ghost" className="flex-1" onPress={handleClose} />
+            <Button label={t("common.next")} className="flex-1" disabled={!canContinue} onPress={() => setStep("exercises")} />
+          </>
+        ) : (
+          <>
+            <Button label={t("common.back")} variant="ghost" className="flex-1" onPress={() => setStep("details")} />
+            <Button label={isPending ? t("workoutBuilder.saving") : submitLabel} className="flex-1" disabled={!canSubmit || isPending} onPress={handleSubmit} />
+          </>
+        )}
       </View>
 
       {restSheetExercise && (
