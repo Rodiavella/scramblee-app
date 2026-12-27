@@ -1078,6 +1078,7 @@ const en: Dictionary = {
       subtitle: "Start with today's weight. If you can, weigh yourself fasted, right after waking up.",
       sinceLast: "{{value}} kg since your last check-in",
       sinceStart: "since the start",
+      weightLabel: "Weight",
       previousLabel: "Previous check-in · {{day}}",
       startLabel: "Start · {{day}}",
       required: "Enter your weight",

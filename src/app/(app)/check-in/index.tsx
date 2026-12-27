@@ -296,6 +296,7 @@ export default function CheckInScreen() {
           }
         >
           <TextField
+            label={t("weeklyCheckIn.weight.weightLabel")}
             placeholder="kg"
             keyboardType="decimal-pad"
             value={weightInput}
@@ -353,7 +354,7 @@ export default function CheckInScreen() {
             </AppText>
           )}
           {data.lastCheckIn && (
-            <View className="flex-row items-center justify-between rounded-md bg-card p-3">
+            <View className="gap-1 rounded-md bg-card p-3">
               <AppText variant="bodySm" color="mutedForeground">
                 {t(data.lastCheckIn.onboarding ? "weeklyCheckIn.weight.startLabel" : "weeklyCheckIn.weight.previousLabel", {
                   day: formatFullDayDate(parseDateOnly(data.lastCheckIn.date), locale),

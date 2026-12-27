@@ -1097,6 +1097,7 @@ const pt = {
       subtitle: "Comece pelo peso de hoje. Se puder, pese em jejum, logo depois de acordar.",
       sinceLast: "{{value}} kg desde o último check-in",
       sinceStart: "desde o início",
+      weightLabel: "Peso",
       previousLabel: "Check-in anterior · {{day}}",
       startLabel: "No início · {{day}}",
       required: "Informe seu peso",
