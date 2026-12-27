@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChefHat, ChevronRight, Plus, ScanBarcode, Search, X } from "lucide-react-native";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -209,7 +209,7 @@ export default function FoodLogScreen() {
   ];
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <View className="flex-1 bg-background">
       <View style={{ paddingTop: insets.top + 12 }} className="gap-3 px-4 pb-3">
         <View className="flex-row items-center justify-between gap-3">
           <Pressable
@@ -473,6 +473,6 @@ export default function FoodLogScreen() {
           bottomInset={insets.bottom}
         />
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
