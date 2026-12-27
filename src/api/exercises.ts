@@ -1,4 +1,5 @@
 import type {
+  Equipment,
   Exercise,
   ExerciseLastPerformance,
   ExerciseLaterality,
@@ -15,11 +16,13 @@ export function searchExercises(
   locale: Locale,
   primaryMuscleGroup?: MuscleGroup,
   mine?: boolean,
+  equipment?: Equipment,
 ) {
   const params = new URLSearchParams({ take: "20", locale });
   if (search) params.set("search", search);
   if (primaryMuscleGroup) params.set("primaryMuscleGroup", primaryMuscleGroup);
   if (mine) params.set("mine", "true");
+  if (equipment) params.set("equipment", equipment);
   return apiClient.get<Exercise[]>(`/exercises?${params.toString()}`);
 }
 
@@ -27,6 +30,7 @@ export type CreateExercisePayload = {
   name: string;
   locale: Locale;
   primaryMuscleGroup: MuscleGroup;
+  equipment: Equipment;
   secondaryMuscleGroups?: MuscleGroup[];
   movementPattern?: MovementPattern;
   muscleSubRegion?: MuscleSubRegion;

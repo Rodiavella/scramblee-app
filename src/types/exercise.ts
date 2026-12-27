@@ -35,6 +35,17 @@ export type SetTechnique =
 
 export type ExerciseSource = "CATALOG" | "CUSTOM";
 
+export type Equipment =
+  | "BARBELL"
+  | "DUMBBELL"
+  | "MACHINE"
+  | "ASSISTED_MACHINE"
+  | "SMITH_MACHINE"
+  | "CABLE"
+  | "BODYWEIGHT"
+  | "KETTLEBELL"
+  | "OTHER";
+
 export type ExerciseLaterality = "BILATERAL" | "UNILATERAL" | "OPTIONAL";
 
 export type SetSide = "BOTH" | "LEFT" | "RIGHT";
@@ -88,6 +99,7 @@ export type Exercise = {
   muscleSubRegion: MuscleSubRegion | null;
   laterality: ExerciseLaterality;
   measurementType: ExerciseMeasurementType;
+  equipment: Equipment | null;
   source: ExerciseSource;
   createdByUserId: string | null;
 };

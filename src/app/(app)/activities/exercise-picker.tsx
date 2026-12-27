@@ -16,13 +16,14 @@ import { deleteExercise, searchExercises } from "@/api/exercises";
 import { useLocale } from "@/i18n";
 import { getExerciseName } from "@/lib/exercise-name";
 import { consumeAlreadyInWorkoutIds, consumeExercisePickerSelection } from "@/lib/exercise-picker-bridge";
-import { MUSCLE_GROUP_OPTIONS } from "@/lib/workout-constants";
+import { EQUIPMENT_OPTIONS, MUSCLE_GROUP_OPTIONS } from "@/lib/workout-constants";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
-import type { Exercise, MuscleGroup } from "@/types/exercise";
+import type { Equipment, Exercise, MuscleGroup } from "@/types/exercise";
 
 type ActiveTab = "add" | "create";
 type GroupFilter = "ALL" | "MINE" | MuscleGroup;
+type EquipmentFilter = "ALL" | Equipment;
 
 export default function ExercisePickerScreen() {
   const alreadyInWorkoutIds = consumeAlreadyInWorkoutIds();
@@ -35,6 +36,8 @@ export default function ExercisePickerScreen() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("ALL");
   const [groupFilterSheetOpen, setGroupFilterSheetOpen] = useState(false);
+  const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>("ALL");
+  const [equipmentFilterSheetOpen, setEquipmentFilterSheetOpen] = useState(false);
   const [selected, setSelected] = useState<Exercise[]>([]);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const [createPrefillKey, setCreatePrefillKey] = useState(0);
@@ -46,13 +49,14 @@ export default function ExercisePickerScreen() {
   }, [search]);
 
   const searchQuery = useQuery({
-    queryKey: ["exercises-search", debouncedSearch, locale, groupFilter],
+    queryKey: ["exercises-search", debouncedSearch, locale, groupFilter, equipmentFilter],
     queryFn: () =>
       searchExercises(
         debouncedSearch,
         locale,
         groupFilter !== "ALL" && groupFilter !== "MINE" ? groupFilter : undefined,
         groupFilter === "MINE",
+        equipmentFilter !== "ALL" ? equipmentFilter : undefined,
       ),
   });
 
@@ -104,6 +108,11 @@ export default function ExercisePickerScreen() {
     ...MUSCLE_GROUP_OPTIONS.map((option) => ({ value: option.value as GroupFilter, label: t(`muscleGroup.${option.value}`) })),
   ];
 
+  const equipmentFilterOptions = [
+    { value: "ALL" as EquipmentFilter, label: t("exercisePicker.allEquipment") },
+    ...EQUIPMENT_OPTIONS.map((option) => ({ value: option.value as EquipmentFilter, label: t(`equipment.${option.value}`) })),
+  ];
+
   return (
     <View className="flex-1 bg-background">
       <View style={{ paddingTop: insets.top + 12 }} className="flex-row items-center gap-3 px-4 pb-3">
@@ -147,13 +156,26 @@ export default function ExercisePickerScreen() {
             onChangeText={setSearch}
           />
 
-          <Pressable
-            onPress={() => setGroupFilterSheetOpen(true)}
-            className="flex-row items-center justify-between rounded-md border border-input px-3 py-2.5"
-          >
-            <AppText variant="bodyMd">{groupFilterOptions.find((o) => o.value === groupFilter)?.label}</AppText>
-            <ChevronDown size={16} color={colors.mutedForeground} />
-          </Pressable>
+          <View className="flex-row gap-2">
+            <Pressable
+              onPress={() => setGroupFilterSheetOpen(true)}
+              className="min-w-0 flex-1 flex-row items-center justify-between gap-1 rounded-md border border-input px-3 py-2.5"
+            >
+              <AppText variant="bodyMd" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {groupFilterOptions.find((o) => o.value === groupFilter)?.label}
+              </AppText>
+              <ChevronDown size={16} color={colors.mutedForeground} />
+            </Pressable>
+            <Pressable
+              onPress={() => setEquipmentFilterSheetOpen(true)}
+              className="min-w-0 flex-1 flex-row items-center justify-between gap-1 rounded-md border border-input px-3 py-2.5"
+            >
+              <AppText variant="bodyMd" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {equipmentFilterOptions.find((o) => o.value === equipmentFilter)?.label}
+              </AppText>
+              <ChevronDown size={16} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
 
           {searchQuery.isLoading && (
             <ListRowsSkeleton count={6} leadingCircle showTag />
@@ -284,6 +306,14 @@ export default function ExercisePickerScreen() {
         options={groupFilterOptions}
         value={groupFilter}
         onSelect={setGroupFilter}
+      />
+
+      <OptionListSheet
+        open={equipmentFilterSheetOpen}
+        onOpenChange={setEquipmentFilterSheetOpen}
+        options={equipmentFilterOptions}
+        value={equipmentFilter}
+        onSelect={setEquipmentFilter}
       />
 
       <ConfirmDialog

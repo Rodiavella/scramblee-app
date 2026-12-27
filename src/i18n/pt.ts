@@ -908,6 +908,7 @@ const pt = {
     empty: "Nenhum exercício encontrado.",
     customTag: "custom",
     allGroups: "Todos os grupos",
+    allEquipment: "Todos os equipamentos",
     mine: "Meus exercícios",
     addTab: "Adicionar",
     timed: "por tempo",
@@ -922,11 +923,13 @@ const pt = {
   createExercise: {
     schema: {
       requireName: "Informe o nome do exercício",
+      requireEquipment: "Escolha o equipamento",
     },
     disclaimer:
       "Esse exercício vai ficar disponível pra todos os usuários do Scramblee — vale conferir se ele já não existe antes de criar.",
     genericError: "Não foi possível criar o exercício.",
     nameLabel: "Nome",
+    equipmentLabel: "Equipamento",
     muscleGroupLabel: "Grupo muscular principal",
     subRegionLabel: "Sub-região (opcional)",
     noSubRegion: "Nenhuma (grupo inteiro)",
@@ -959,6 +962,17 @@ const pt = {
     creating: "Criando...",
     create: "Criar exercício",
     save: "Salvar",
+  },
+  equipment: {
+    BARBELL: "Barra",
+    DUMBBELL: "Halter",
+    MACHINE: "Máquina",
+    ASSISTED_MACHINE: "Graviton",
+    SMITH_MACHINE: "Smith",
+    CABLE: "Polia",
+    BODYWEIGHT: "Peso corporal",
+    KETTLEBELL: "Kettlebell",
+    OTHER: "Outros",
   },
   muscleGroup: {
     CHEST: "Peito",

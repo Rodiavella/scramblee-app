@@ -1,4 +1,4 @@
-import type { DayOfWeek, MovementPattern, MuscleGroup, MuscleSubRegion, SetTechnique } from "@/types/exercise";
+import type { DayOfWeek, Equipment, MovementPattern, MuscleGroup, MuscleSubRegion, SetTechnique } from "@/types/exercise";
 
 export const SET_TECHNIQUE_OPTIONS: { value: SetTechnique }[] = [
   { value: "WARMUP" },
@@ -52,6 +52,18 @@ export const MOVEMENT_PATTERN_OPTIONS: { value: MovementPattern }[] = [
   { value: "CARRY" },
   { value: "ROTATION" },
   { value: "ISOLATION" },
+  { value: "OTHER" },
+];
+
+export const EQUIPMENT_OPTIONS: { value: Equipment }[] = [
+  { value: "BARBELL" },
+  { value: "DUMBBELL" },
+  { value: "MACHINE" },
+  { value: "ASSISTED_MACHINE" },
+  { value: "SMITH_MACHINE" },
+  { value: "CABLE" },
+  { value: "BODYWEIGHT" },
+  { value: "KETTLEBELL" },
   { value: "OTHER" },
 ];
 

@@ -12,7 +12,7 @@ import { TextField } from "@/components/ui/TextField";
 import { ApiError } from "@/api/client";
 import { createExercise, updateExercise } from "@/api/exercises";
 import { useLocale } from "@/i18n";
-import { getExerciseName } from "@/lib/exercise-name";
+import { getExerciseBaseName } from "@/lib/exercise-name";
 import {
   createExerciseFormSchema,
   EXERCISE_LATERALITY_OPTIONS,
@@ -20,7 +20,7 @@ import {
   type CreateExerciseFormInput,
   type CreateExerciseFormOutput,
 } from "@/lib/schemas/create-exercise";
-import { MOVEMENT_PATTERN_OPTIONS, MUSCLE_GROUP_OPTIONS, MUSCLE_SUB_REGION_OPTIONS } from "@/lib/workout-constants";
+import { EQUIPMENT_OPTIONS, MOVEMENT_PATTERN_OPTIONS, MUSCLE_GROUP_OPTIONS, MUSCLE_SUB_REGION_OPTIONS } from "@/lib/workout-constants";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { Exercise, MovementPattern, MuscleGroup, MuscleSubRegion } from "@/types/exercise";
@@ -37,7 +37,8 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
   const form = useForm<CreateExerciseFormInput, unknown, CreateExerciseFormOutput>({
     resolver: zodResolver(createExerciseFormSchema(t)),
     defaultValues: {
-      name: editingExercise ? getExerciseName(editingExercise, locale) : initialName,
+      name: editingExercise ? getExerciseBaseName(editingExercise, locale) : initialName,
+      equipment: editingExercise?.equipment ?? "",
       primaryMuscleGroup: editingExercise?.primaryMuscleGroup ?? "CHEST",
       muscleSubRegion: editingExercise?.muscleSubRegion ?? "",
       measurementType: editingExercise?.measurementType ?? "REPS_WEIGHT",
@@ -51,6 +52,7 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
   );
   const [showMoreDetails, setShowMoreDetails] = useState(false);
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
+  const [equipmentSheetOpen, setEquipmentSheetOpen] = useState(false);
   const [subRegionSheetOpen, setSubRegionSheetOpen] = useState(false);
   const [movementSheetOpen, setMovementSheetOpen] = useState(false);
   const [secondarySheetOpen, setSecondarySheetOpen] = useState(false);
@@ -68,6 +70,8 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
   const laterality = form.watch("laterality");
   const movementPattern = form.watch("movementPattern");
   const muscleSubRegion = form.watch("muscleSubRegion");
+  const equipment = form.watch("equipment");
+  const equipmentError = form.formState.errors.equipment?.message;
   const subRegionOptions = MUSCLE_SUB_REGION_OPTIONS.filter((option) => option.parent === selectedGroup);
   const secondaryOptions = MUSCLE_GROUP_OPTIONS.filter((option) => option.value !== selectedGroup).map((option) => ({
     value: option.value,
@@ -100,6 +104,25 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
           />
         )}
       />
+
+      <View className="gap-1.5">
+        <AppText variant="label">{t("createExercise.equipmentLabel")}</AppText>
+        <Pressable
+          onPress={() => setEquipmentSheetOpen(true)}
+          className="flex-row items-center justify-between rounded-md border px-3 py-2.5"
+          style={{ borderColor: equipmentError ? colors.destructive : colors.input }}
+        >
+          <AppText variant="bodyMd" color={equipment ? undefined : "mutedForeground"}>
+            {equipment ? t(`equipment.${equipment}`) : t("common.selectPlaceholder")}
+          </AppText>
+          <ChevronDown size={16} color={colors.mutedForeground} />
+        </Pressable>
+        {equipmentError && (
+          <AppText variant="caption" color="destructive">
+            {equipmentError}
+          </AppText>
+        )}
+      </View>
 
       <View className="gap-1.5">
         <AppText variant="label">{t("createExercise.measurementTypeLabel")}</AppText>
@@ -274,6 +297,14 @@ export function CreateExerciseForm({ initialName, editingExercise, onCreated, on
         ]}
         value={muscleSubRegion ?? ""}
         onSelect={(value: MuscleSubRegion | "") => form.setValue("muscleSubRegion", value)}
+      />
+
+      <OptionListSheet
+        open={equipmentSheetOpen}
+        onOpenChange={setEquipmentSheetOpen}
+        options={EQUIPMENT_OPTIONS.map((option) => ({ value: option.value, label: t(`equipment.${option.value}`) }))}
+        value={equipment ?? ""}
+        onSelect={(value) => form.setValue("equipment", value, { shouldValidate: true })}
       />
 
       <OptionListSheet

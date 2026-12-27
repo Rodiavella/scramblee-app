@@ -1,11 +1,13 @@
 import { z } from "zod";
 import type { TranslationKey } from "@/i18n/translate";
-import { MOVEMENT_PATTERN_OPTIONS, MUSCLE_SUB_REGION_OPTIONS } from "@/lib/workout-constants";
-import type { MovementPattern, MuscleSubRegion } from "@/types/exercise";
+import { EQUIPMENT_OPTIONS, MOVEMENT_PATTERN_OPTIONS, MUSCLE_SUB_REGION_OPTIONS } from "@/lib/workout-constants";
+import type { Equipment, MovementPattern, MuscleSubRegion } from "@/types/exercise";
 
 const MUSCLE_SUB_REGION_VALUES = MUSCLE_SUB_REGION_OPTIONS.map(
   (option) => option.value,
 ) as [MuscleSubRegion, ...MuscleSubRegion[]];
+
+const EQUIPMENT_VALUES = EQUIPMENT_OPTIONS.map((option) => option.value) as [Equipment, ...Equipment[]];
 
 const MOVEMENT_PATTERN_VALUES = MOVEMENT_PATTERN_OPTIONS.map(
   (option) => option.value,
@@ -39,6 +41,10 @@ export function createExerciseFormSchema(t: (key: TranslationKey) => string) {
       "FOREARMS",
       "FULL_BODY",
     ]),
+    equipment: z
+      .union([z.enum(EQUIPMENT_VALUES), z.literal("")])
+      .refine((value) => value !== "", t("createExercise.schema.requireEquipment"))
+      .transform((value) => value as Equipment),
     muscleSubRegion: z
       .union([z.enum(MUSCLE_SUB_REGION_VALUES), z.literal("")])
       .optional()

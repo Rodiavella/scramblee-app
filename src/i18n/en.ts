@@ -891,6 +891,7 @@ const en: Dictionary = {
     empty: "No exercise found.",
     customTag: "custom",
     allGroups: "All groups",
+    allEquipment: "All equipment",
     mine: "My exercises",
     addTab: "Add",
     timed: "timed",
@@ -905,11 +906,13 @@ const en: Dictionary = {
   createExercise: {
     schema: {
       requireName: "Enter the exercise name",
+      requireEquipment: "Choose the equipment",
     },
     disclaimer:
       "This exercise will be available to every Scramblee user — worth checking it doesn't already exist before creating it.",
     genericError: "Couldn't create the exercise.",
     nameLabel: "Name",
+    equipmentLabel: "Equipment",
     muscleGroupLabel: "Primary muscle group",
     subRegionLabel: "Sub-region (optional)",
     noSubRegion: "None (whole group)",
@@ -940,6 +943,17 @@ const en: Dictionary = {
     creating: "Creating...",
     create: "Create exercise",
     save: "Save",
+  },
+  equipment: {
+    BARBELL: "Barbell",
+    DUMBBELL: "Dumbbell",
+    MACHINE: "Machine",
+    ASSISTED_MACHINE: "Assisted machine",
+    SMITH_MACHINE: "Smith machine",
+    CABLE: "Cable",
+    BODYWEIGHT: "Bodyweight",
+    KETTLEBELL: "Kettlebell",
+    OTHER: "Other",
   },
   muscleGroup: {
     CHEST: "Chest",
