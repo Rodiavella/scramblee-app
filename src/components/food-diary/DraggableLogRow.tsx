@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { useContext } from "react";
 import { Platform } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -7,6 +8,7 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 import { AppText } from "@/components/ui/AppText";
+import { DragAutoScrollContext } from "@/components/food-diary/DragAutoScrollContext";
 import { formatNumber } from "@/lib/format-number";
 import { colors } from "@/theme/colors";
 import type { FoodLog } from "@/types/foodLog";
@@ -38,6 +40,7 @@ export function DraggableLogRow({
   onDrop,
   onDragEnd,
 }: DraggableLogRowProps) {
+  const autoScroll = useContext(DragAutoScrollContext);
   const translateY = useSharedValue(0);
   const dragging = useSharedValue(false);
   const startAbsoluteY = useSharedValue(0);
@@ -51,14 +54,23 @@ export function DraggableLogRow({
     .onStart((event) => {
       dragging.value = true;
       startAbsoluteY.value = event.absoluteY;
+      if (autoScroll) {
+        const offset = autoScroll.scrollOffset.get();
+        autoScroll.dragScrollStart.set(offset);
+        autoScroll.dragScroll.set(offset);
+        autoScroll.fingerY.set(event.absoluteY);
+      }
       runOnJS(triggerHoldHaptic)();
       runOnJS(onLongPressMenu)();
       runOnJS(onDragStart)();
     })
     .onUpdate((event) => {
       translateY.value = event.translationY;
+      const scrolled = autoScroll ? autoScroll.dragScroll.get() - autoScroll.dragScrollStart.get() : 0;
+      if (autoScroll) autoScroll.fingerY.set(event.absoluteY);
       if (Math.abs(event.absoluteY - startAbsoluteY.value) > MOVE_DEADZONE_PX) {
-        runOnJS(onDragOver)(event.absoluteY);
+        if (autoScroll) autoScroll.dragActive.set(true);
+        runOnJS(onDragOver)(event.absoluteY + scrolled);
       }
     })
     .onEnd(() => {
@@ -67,13 +79,22 @@ export function DraggableLogRow({
     .onFinalize(() => {
       translateY.value = 0;
       dragging.value = false;
+      if (autoScroll) autoScroll.dragActive.set(false);
       runOnJS(onDragEnd)();
     });
 
   const composed = Gesture.Simultaneous(pan, tap);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
+    transform: [
+      {
+        translateY:
+          translateY.value +
+          (dragging.value && autoScroll
+            ? autoScroll.dragScroll.get() - autoScroll.dragScrollStart.get()
+            : 0),
+      },
+    ],
     zIndex: dragging.value ? 10 : 0,
     backgroundColor: dragging.value ? colors.card : "transparent",
     borderRadius: dragging.value ? 8 : 0,

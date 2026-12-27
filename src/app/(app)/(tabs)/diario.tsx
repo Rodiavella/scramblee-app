@@ -1,7 +1,15 @@
-import { type ComponentRef, useRef, useState } from "react";
+import { type ComponentRef, useMemo, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Droplet, Moon } from "lucide-react-native";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
+import Animated, {
+  runOnJS,
+  scrollTo,
+  useAnimatedRef,
+  useFrameCallback,
+  useScrollOffset,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/auth/AuthContext";
@@ -20,6 +28,7 @@ import {
 } from "@/hooks/dashboard/useTodayDailyMetric";
 import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
+import { DragAutoScrollContext } from "@/components/food-diary/DragAutoScrollContext";
 import { HourRow } from "@/components/food-diary/HourRow";
 import {
   createFoodLog,
@@ -57,6 +66,8 @@ import { useFloatingTabBarHeight } from "@/components/navigation/FloatingTabBar"
 
 const VISIBLE_HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
 const COLLAPSED_HOURS = Array.from({ length: 6 }, (_, i) => i);
+const AUTO_SCROLL_EDGE_PX = 80;
+const AUTO_SCROLL_MAX_SPEED_PX = 14;
 
 const MACROS: { key: Macro; indicatorClassName: string }[] = [
   { key: "protein", indicatorClassName: "bg-macro-protein" },
@@ -84,6 +95,21 @@ export default function DiaryScreen() {
   const hourBoundsRef = useRef<{ hour: number; top: number; bottom: number }[]>([]);
   const logRowRefs = useRef<Map<string, ComponentRef<typeof View> | null>>(new Map());
   const logRowBoundsRef = useRef<Map<string, { top: number; bottom: number }>>(new Map());
+  const scrollContainerRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollOffset = useScrollOffset(scrollRef);
+  const dragScroll = useSharedValue(0);
+  const dragScrollStart = useSharedValue(0);
+  const fingerY = useSharedValue(0);
+  const dragActive = useSharedValue(false);
+  const viewportTop = useSharedValue(0);
+  const viewportBottom = useSharedValue(0);
+  const contentHeight = useSharedValue(0);
+  const maxScrollAtDragStart = useSharedValue(0);
+  const autoScroll = useMemo(
+    () => ({ scrollOffset, dragScroll, dragScrollStart, fingerY, dragActive }),
+    [scrollOffset, dragScroll, dragScrollStart, fingerY, dragActive],
+  );
 
   if (params.day !== lastDayParam) {
     setLastDayParam(params.day);
@@ -234,6 +260,11 @@ export default function DiaryScreen() {
   function handleDragStart() {
     measureHourRows();
     measureLogRows();
+    scrollContainerRef.current?.measureInWindow((_x: number, y: number, _width: number, height: number) => {
+      viewportTop.set(y);
+      viewportBottom.set(y + height - tabBarHeight);
+      maxScrollAtDragStart.set(Math.max(0, contentHeight.get() - height));
+    });
   }
 
   function handleDragOver(absoluteY: number) {
@@ -263,6 +294,24 @@ export default function DiaryScreen() {
       return { hour: targetHour.hour, index: insertIndex };
     });
   }
+
+  useFrameCallback(() => {
+    if (!dragActive.get()) return;
+    const y = fingerY.get();
+    const top = viewportTop.get() + AUTO_SCROLL_EDGE_PX;
+    const bottom = viewportBottom.get() - AUTO_SCROLL_EDGE_PX;
+    let speed = 0;
+    if (y < top) speed = -AUTO_SCROLL_MAX_SPEED_PX * Math.min(1, (top - y) / AUTO_SCROLL_EDGE_PX);
+    else if (y > bottom) speed = AUTO_SCROLL_MAX_SPEED_PX * Math.min(1, (y - bottom) / AUTO_SCROLL_EDGE_PX);
+    if (speed === 0) return;
+    const maxOffset = maxScrollAtDragStart.get();
+    const current = dragScroll.get();
+    const next = Math.min(maxOffset, Math.max(0, current + speed));
+    if (next === current) return;
+    dragScroll.set(next);
+    scrollTo(scrollRef, 0, next, false);
+    runOnJS(handleDragOver)(y + next - dragScrollStart.get());
+  });
 
   function handleDragEnd() {
     setHoverTarget(null);
@@ -461,8 +510,14 @@ export default function DiaryScreen() {
         </Card>
       </View>
 
-      <ScrollView className="flex-1" contentContainerClassName="px-4"
-        contentContainerStyle={{ paddingBottom: tabBarHeight + 24 }}>
+      <View ref={scrollContainerRef} collapsable={false} className="flex-1">
+      <DragAutoScrollContext.Provider value={autoScroll}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabBarHeight + 24 }}
+        onContentSizeChange={(_width, height) => contentHeight.set(height)}
+      >
         <Pressable
           onPress={() => setShowCollapsed((value) => !value || hasCollapsedLogs)}
           className="flex-row items-center gap-2 border-t border-border py-2"
@@ -522,7 +577,9 @@ export default function DiaryScreen() {
             />
           </View>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
+      </DragAutoScrollContext.Provider>
+      </View>
 
       <AddWaterDialog
         open={waterDialogOpen}
