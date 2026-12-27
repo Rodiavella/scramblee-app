@@ -7,6 +7,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
 import { useLocale } from "@/i18n";
+import { formatNumber } from "@/lib/format-number";
 import { colors } from "@/theme/colors";
 import { textStyles } from "@/theme/typography";
 
@@ -66,7 +67,7 @@ export function AddWaterDialog({
 
           <View className="flex-row items-center gap-3">
             <TextInput
-              value={amount}
+              value={amount ? formatNumber(Number(amount)) : ""}
               onChangeText={(text) => setAmount(text.replace(/[^0-9]/g, ""))}
               keyboardType="number-pad"
               inputAccessoryViewID={NUMERIC_KEYBOARD_ACCESSORY_ID}
