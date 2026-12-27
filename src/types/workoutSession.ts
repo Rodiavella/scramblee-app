@@ -14,6 +14,27 @@ export type SetLog = {
   durationSec: number | null;
   reachedFailure: boolean;
   technique: SetTechnique;
+  updatedAt: string;
+};
+
+export type WorkoutSessionLayoutSet = {
+  key: string;
+  plannedSetId: string | null;
+  setNumber: number;
+  targetRepsMin: number | null;
+  targetRepsMax: number | null;
+  targetRirMin: number | null;
+  targetRirMax: number | null;
+  targetDurationSec: number | null;
+  technique: SetTechnique;
+};
+
+export type WorkoutSessionLayoutExercise = {
+  key: string;
+  exercise: Exercise;
+  restSeconds: number | null;
+  unilateral: boolean;
+  sets: WorkoutSessionLayoutSet[];
 };
 
 export type WorkoutSession = {
@@ -22,6 +43,7 @@ export type WorkoutSession = {
   workoutId: string | null;
   date: string;
   durationMin: number | null;
+  layout: WorkoutSessionLayoutExercise[] | null;
   createdAt: string;
 };
 

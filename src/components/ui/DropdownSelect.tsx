@@ -11,6 +11,7 @@ type DropdownSelectProps<T extends string> = {
   options: Option<T>[];
   onSelect: (value: T) => void;
   accessibilityLabel?: string;
+  compact?: boolean;
 };
 
 type Anchor = { x: number; y: number; width: number; height: number };
@@ -25,6 +26,7 @@ export function DropdownSelect<T extends string>({
   options,
   onSelect,
   accessibilityLabel,
+  compact = false,
 }: DropdownSelectProps<T>) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const triggerRef = useRef<ComponentRef<typeof Pressable>>(null);
@@ -62,15 +64,16 @@ export function DropdownSelect<T extends string>({
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ expanded: open }}
         className={[
-          "flex-row items-center justify-between rounded-md border px-3 py-2.5",
+          "flex-row items-center justify-between rounded-md border",
+          compact ? "px-2.5 py-1" : "px-3 py-2.5",
           open ? "border-ring" : "border-input",
         ].join(" ")}
       >
-        <AppText variant="bodyMd">{selectedLabel}</AppText>
+        <AppText variant={compact ? "bodySm" : "bodyMd"}>{selectedLabel}</AppText>
         {open ? (
-          <ChevronUp size={18} color={colors.mutedForeground} />
+          <ChevronUp size={compact ? 16 : 18} color={colors.mutedForeground} />
         ) : (
-          <ChevronDown size={18} color={colors.mutedForeground} />
+          <ChevronDown size={compact ? 16 : 18} color={colors.mutedForeground} />
         )}
       </Pressable>
 

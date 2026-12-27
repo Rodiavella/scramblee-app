@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clock, Ellipsis, Trophy } from "lucide-react-native";
-import { Modal, Pressable, ScrollView, Switch, TextInput, Vibration, View } from "react-native";
+import { Check, Clock, Ellipsis, Minus, Plus, Trash2, Trophy, X } from "lucide-react-native";
+import { Pressable, ScrollView, Switch, TextInput, Vibration, View } from "react-native";
+import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { DropdownSelect } from "@/components/ui/DropdownSelect";
 import { Button } from "@/components/ui/Button";
 import { NUMERIC_KEYBOARD_ACCESSORY_ID } from "@/components/ui/NumericKeyboardAccessory";
 import { SessionSkeleton } from "@/components/skeletons/SessionSkeleton";
@@ -19,18 +21,26 @@ import {
   updateSetLog,
   updateWorkoutSession,
 } from "@/api/workoutSessions";
-import { getWorkout } from "@/api/workouts";
+import { getWorkout, updateWorkout } from "@/api/workouts";
+import type { CreateWorkoutExercisePayload } from "@/api/workouts";
 import { useLocale } from "@/i18n";
 import { formatRecentDateLabel } from "@/lib/locale";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput, sanitizeIntegerInput } from "@/lib/decimal-input";
 import { openExercisePicker } from "@/lib/exercise-picker-bridge";
 import { getExerciseName } from "@/lib/exercise-name";
+import { cancelRestAlarm, scheduleRestAlarm } from "@/lib/rest-alarm";
 import { generateTempId } from "@/lib/temp-id";
+import { invalidateWorkoutQueries } from "@/lib/workout-query-keys";
 import { SET_TECHNIQUE_OPTIONS } from "@/lib/workout-constants";
 import { colors } from "@/theme/colors";
 import { fontFamily, textStyles } from "@/theme/typography";
 import type { Exercise, ExerciseLastPerformance, SetSide, SetTechnique } from "@/types/exercise";
-import type { SetLog, WorkoutSessionDetail } from "@/types/workoutSession";
+import type {
+  SetLog,
+  WorkoutSessionDetail,
+  WorkoutSessionLayoutExercise,
+  WorkoutSessionLayoutSet,
+} from "@/types/workoutSession";
 import type { Workout } from "@/types/workout";
 
 type DropRow = { key: string; dropIndex: number; main: SideEntry; left: SideEntry };
@@ -39,14 +49,7 @@ type SideEntry = { weight: string; reps: string; durationSec: string; setLogId: 
 
 type EntryKey = "main" | "left";
 
-type SessionSetRow = {
-  key: string;
-  plannedSetId: string | null;
-  setNumber: number;
-  targetRepsMin: number | null;
-  targetRepsMax: number | null;
-  targetDurationSec: number | null;
-  technique: SetTechnique;
+type SessionSetRow = WorkoutSessionLayoutSet & {
   reachedFailure: boolean;
   isNewBest: boolean;
   main: SideEntry;
@@ -63,6 +66,9 @@ type SessionExerciseGroup = {
 };
 
 const DEFAULT_REST_SECONDS = 90;
+const SET_NUMBER_SIZE = 28;
+const SET_ROW_GAP = 8;
+const SET_CONTENT_INDENT = SET_NUMBER_SIZE + SET_ROW_GAP;
 const REST_ADJUST_STEP_SECONDS = 15;
 
 function toInputValue(value: number): string {
@@ -119,15 +125,27 @@ function sidesFor(unilateral: boolean): { side: SetSide; entryKey: EntryKey }[] 
     : [{ side: "BOTH", entryKey: "main" }];
 }
 
-function newAdHocSet(setNumber: number): SessionSetRow {
+function newLayoutSet(setNumber: number, technique: SetTechnique = "STANDARD"): WorkoutSessionLayoutSet {
   return {
     key: generateTempId(),
     plannedSetId: null,
     setNumber,
     targetRepsMin: null,
     targetRepsMax: null,
+    targetRirMin: null,
+    targetRirMax: null,
     targetDurationSec: null,
-    technique: "STANDARD",
+    technique,
+  };
+}
+
+function nextSetNumber(sets: SessionSetRow[]): number {
+  return Math.max(0, ...sets.map((row) => row.setNumber)) + 1;
+}
+
+function newAdHocSet(setNumber: number): SessionSetRow {
+  return {
+    ...newLayoutSet(setNumber),
     reachedFailure: false,
     isNewBest: false,
     main: emptyEntry(),
@@ -150,39 +168,187 @@ function buildDropRows(exerciseId: string, setNumber: number, logs: SetLog[], un
   });
 }
 
-function buildGroupsFromTemplate(workoutExercises: Workout["exercises"], existingLogs: SetLog[]): SessionExerciseGroup[] {
-  return workoutExercises.map((we) => {
-    const allExerciseLogs = existingLogs.filter((log) => log.exerciseId === we.exercise.id);
-    const exerciseLogs = allExerciseLogs.filter((log) => log.dropIndex === 0);
-    const unilateral = allExerciseLogs.length > 0 ? allExerciseLogs.some((log) => log.side !== "BOTH") : we.unilateral;
-    return {
-      key: we.id,
-      exercise: we.exercise,
-      restSeconds: we.restSeconds,
-      unilateral,
-      sets: [...we.sets]
-        .sort((a, b) => a.setNumber - b.setNumber)
-        .map((plannedSet) => {
-          const logsOfSet = exerciseLogs.filter((log) => log.plannedSetId === plannedSet.id);
-          const main = logsOfSet.find((log) => log.side === (unilateral ? "RIGHT" : "BOTH"));
-          const left = logsOfSet.find((log) => log.side === "LEFT");
-          return {
+function templateLayout(workoutExercises: Workout["exercises"], existingLogs: SetLog[]): WorkoutSessionLayoutExercise[] {
+  return [...workoutExercises]
+    .sort((a, b) => a.order - b.order)
+    .map((we) => {
+      const exerciseLogs = existingLogs.filter((log) => log.exerciseId === we.exercise.id);
+      return {
+        key: we.id,
+        exercise: we.exercise,
+        restSeconds: we.restSeconds,
+        unilateral: exerciseLogs.length > 0 ? exerciseLogs.some((log) => log.side !== "BOTH") : we.unilateral,
+        sets: [...we.sets]
+          .sort((a, b) => a.setNumber - b.setNumber)
+          .map((plannedSet) => ({
             key: plannedSet.id,
             plannedSetId: plannedSet.id,
             setNumber: plannedSet.setNumber,
             targetRepsMin: plannedSet.targetRepsMin,
             targetRepsMax: plannedSet.targetRepsMax,
+            targetRirMin: plannedSet.targetRirMin,
+            targetRirMax: plannedSet.targetRirMax,
             targetDurationSec: plannedSet.targetDurationSec,
             technique: plannedSet.technique,
-            reachedFailure: main?.reachedFailure ?? false,
-            isNewBest: false,
-            main: entryFromLog(main),
-            left: entryFromLog(unilateral ? left : undefined),
-            dropRows: buildDropRows(we.exercise.id, plannedSet.setNumber, existingLogs, unilateral),
-          };
-        }),
-    };
-  });
+          })),
+      };
+    });
+}
+
+function logsOfLayoutSet(exerciseId: string, set: WorkoutSessionLayoutSet, logs: SetLog[]): SetLog[] {
+  return logs.filter(
+    (log) =>
+      log.dropIndex === 0 &&
+      (set.plannedSetId
+        ? log.plannedSetId === set.plannedSetId
+        : log.exerciseId === exerciseId && log.plannedSetId == null && log.setNumber === set.setNumber),
+  );
+}
+
+function rowFromLogs(
+  exerciseId: string,
+  set: WorkoutSessionLayoutSet,
+  setLogs: SetLog[],
+  allLogs: SetLog[],
+  unilateral: boolean,
+): SessionSetRow {
+  const main = setLogs.find((log) => log.side === (unilateral ? "RIGHT" : "BOTH"));
+  const left = unilateral ? setLogs.find((log) => log.side === "LEFT") : undefined;
+  return {
+    ...set,
+    reachedFailure: main?.reachedFailure ?? false,
+    isNewBest: false,
+    main: entryFromLog(main),
+    left: entryFromLog(left),
+    dropRows: buildDropRows(exerciseId, set.setNumber, allLogs, unilateral),
+  };
+}
+
+function buildGroupsFromLayout(layout: WorkoutSessionLayoutExercise[], logs: SetLog[]): SessionExerciseGroup[] {
+  return layout.map((item) => ({
+    key: item.key,
+    exercise: item.exercise,
+    restSeconds: item.restSeconds,
+    unilateral: item.unilateral,
+    sets: item.sets.map((set) =>
+      rowFromLogs(item.exercise.id, set, logsOfLayoutSet(item.exercise.id, set, logs), logs, item.unilateral),
+    ),
+  }));
+}
+
+function appendUnmatchedLogs(groups: SessionExerciseGroup[], logs: SetLog[]): SessionExerciseGroup[] {
+  const usedLogIds = new Set(groups.flatMap((group) => group.sets.flatMap((row) => [row.main.setLogId, row.left.setLogId])));
+  const unmatched = logs.filter((log) => log.dropIndex === 0 && !usedLogIds.has(log.id));
+  if (unmatched.length === 0) return groups;
+
+  const next = groups.map((group) => ({ ...group, sets: [...group.sets] }));
+  for (const exerciseId of new Set(unmatched.map((log) => log.exerciseId))) {
+    const exerciseLogs = unmatched.filter((log) => log.exerciseId === exerciseId);
+    let group = next.find((item) => item.exercise.id === exerciseId);
+    if (!group) {
+      group = {
+        key: generateTempId(),
+        exercise: exerciseLogs[0].exercise,
+        restSeconds: null,
+        unilateral: exerciseLogs.some((log) => log.side !== "BOTH"),
+        sets: [],
+      };
+      next.push(group);
+    }
+    const targetGroup = group;
+    const setNumbers = [...new Set(exerciseLogs.map((log) => log.setNumber))].sort((a, b) => a - b);
+    for (const setNumber of setNumbers) {
+      const setLogs = exerciseLogs.filter((log) => log.setNumber === setNumber);
+      const set = { ...newLayoutSet(setNumber, setLogs[0].technique), plannedSetId: setLogs[0].plannedSetId };
+      targetGroup.sets.push(rowFromLogs(exerciseId, set, setLogs, logs, targetGroup.unilateral));
+    }
+  }
+  return next;
+}
+
+function groupsToWorkoutExercises(groups: SessionExerciseGroup[]): CreateWorkoutExercisePayload[] {
+  return toWorkoutExercises(
+    groups.map((group) => ({
+      exerciseId: group.exercise.id,
+      restSeconds: group.restSeconds,
+      unilateral: group.unilateral,
+      sets: group.sets,
+    })),
+  );
+}
+
+function templateToWorkoutExercises(workout: Workout): CreateWorkoutExercisePayload[] {
+  return toWorkoutExercises(
+    [...workout.exercises]
+      .sort((a, b) => a.order - b.order)
+      .map((we) => ({
+        exerciseId: we.exercise.id,
+        restSeconds: we.restSeconds,
+        unilateral: we.unilateral,
+        sets: [...we.sets].sort((a, b) => a.setNumber - b.setNumber),
+      })),
+  );
+}
+
+function buildInitialGroups(session: WorkoutSessionDetail, workout: Workout | null): SessionExerciseGroup[] {
+  const layout = session.layout ?? (workout ? templateLayout(workout.exercises, session.setLogs) : []);
+  return appendUnmatchedLogs(buildGroupsFromLayout(layout, session.setLogs), session.setLogs);
+}
+
+function groupKeyOfLatestLog(groups: SessionExerciseGroup[], logs: SetLog[]): string | null {
+  const latest = logs.reduce<SetLog | null>(
+    (current, log) => (current == null || log.updatedAt > current.updatedAt ? log : current),
+    null,
+  );
+  if (!latest) return null;
+  const owner = groups.find((group) =>
+    group.sets.some((row) =>
+      [row, ...row.dropRows].some((entries) => entries.main.setLogId === latest.id || entries.left.setLogId === latest.id),
+    ),
+  );
+  return owner?.key ?? null;
+}
+
+function toLayout(groups: SessionExerciseGroup[]): WorkoutSessionLayoutExercise[] {
+  return groups.map((group) => ({
+    key: group.key,
+    exercise: group.exercise,
+    restSeconds: group.restSeconds,
+    unilateral: group.unilateral,
+    sets: group.sets.map((row) => ({
+      key: row.key,
+      plannedSetId: row.plannedSetId,
+      setNumber: row.setNumber,
+      targetRepsMin: row.targetRepsMin,
+      targetRepsMax: row.targetRepsMax,
+      targetRirMin: row.targetRirMin,
+      targetRirMax: row.targetRirMax,
+      targetDurationSec: row.targetDurationSec,
+      technique: row.technique,
+    })),
+  }));
+}
+
+function toWorkoutExercises(
+  items: { exerciseId: string; restSeconds: number | null; unilateral: boolean; sets: Omit<WorkoutSessionLayoutSet, "key" | "plannedSetId" | "setNumber">[] }[],
+): CreateWorkoutExercisePayload[] {
+  return items
+    .filter((item) => item.sets.length > 0)
+    .map((item, index) => ({
+      exerciseId: item.exerciseId,
+      order: index + 1,
+      restSeconds: item.restSeconds ?? undefined,
+      unilateral: item.unilateral,
+      sets: item.sets.map((set, setIndex) => ({
+        setNumber: setIndex + 1,
+        targetRepsMin: set.targetRepsMin ?? undefined,
+        targetRepsMax: set.targetRepsMax ?? undefined,
+        targetRirMin: set.targetRirMin ?? undefined,
+        targetRirMax: set.targetRirMax ?? undefined,
+        targetDurationSec: set.targetDurationSec ?? undefined,
+        technique: set.technique,
+      })),
+    }));
 }
 
 function formatElapsed(totalSeconds: number): string {
@@ -193,9 +359,9 @@ function formatElapsed(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
 }
 
-function setLabel(row: SessionSetRow): string {
-  if (row.technique === "WARMUP") return "A";
-  return String(row.setNumber);
+function setLabel(rows: SessionSetRow[], index: number): string {
+  if (rows[index].technique === "WARMUP") return "A";
+  return String(rows.slice(0, index + 1).filter((row) => row.technique !== "WARMUP").length);
 }
 
 export default function WorkoutSessionScreen() {
@@ -203,7 +369,11 @@ export default function WorkoutSessionScreen() {
   const { t } = useLocale();
   const insets = useSafeAreaInsets();
 
-  const sessionQuery = useQuery({ queryKey: ["workout-session", sessionId], queryFn: () => getWorkoutSession(sessionId) });
+  const sessionQuery = useQuery({
+    queryKey: ["workout-session", sessionId],
+    queryFn: () => getWorkoutSession(sessionId),
+    gcTime: 0,
+  });
   const session = sessionQuery.data;
 
   const workoutQuery = useQuery({
@@ -254,15 +424,38 @@ function SessionExperience({
   const queryClient = useQueryClient();
   const { locale, t } = useLocale();
 
-  const [groups, setGroups] = useState<SessionExerciseGroup[]>(() =>
-    workout ? buildGroupsFromTemplate(workout.exercises, session.setLogs) : [],
-  );
+  const [initialState] = useState(() => {
+    const initialGroups = buildInitialGroups(session, workout);
+    return {
+      groups: initialGroups,
+      layoutJson: JSON.stringify(toLayout(initialGroups)),
+      lastConfirmedGroupKey: groupKeyOfLatestLog(initialGroups, session.setLogs),
+    };
+  });
+  const [groups, setGroups] = useState<SessionExerciseGroup[]>(initialState.groups);
+  const savedLayoutJsonRef = useRef<string | null>(initialState.layoutJson);
+  const layoutSaveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const sessionClosedRef = useRef(false);
+  const layoutJson = useMemo(() => JSON.stringify(toLayout(groups)), [groups]);
+
+  useEffect(() => {
+    if (layoutJson === savedLayoutJsonRef.current) return;
+    savedLayoutJsonRef.current = layoutJson;
+    const layout = JSON.parse(layoutJson) as WorkoutSessionLayoutExercise[];
+    layoutSaveChainRef.current = layoutSaveChainRef.current.then(async () => {
+      if (sessionClosedRef.current) return;
+      try {
+        await updateWorkoutSession(sessionId, { layout });
+      } catch {
+        savedLayoutJsonRef.current = null;
+      }
+    });
+  }, [layoutJson, sessionId]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [finished, setFinished] = useState<{ durationMin: number } | null>(null);
   const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
   const [finishSheetOpen, setFinishSheetOpen] = useState(false);
-  const [techniqueTarget, setTechniqueTarget] = useState<{ groupKey: string; setKey: string } | null>(null);
   const [exerciseMenuTarget, setExerciseMenuTarget] = useState<string | null>(null);
   const [recordToast, setRecordToast] = useState<string | null>(null);
   const [restTimer, setRestTimer] = useState<{
@@ -272,6 +465,7 @@ function SessionExperience({
     totalSeconds: number;
   } | null>(null);
   const [restRemainingSeconds, setRestRemainingSeconds] = useState(0);
+  const [lastConfirmedGroupKey, setLastConfirmedGroupKey] = useState<string | null>(initialState.lastConfirmedGroupKey);
   const restVibratedRef = useRef(false);
   const prefilledWeightKeys = useRef(new Set<string>());
 
@@ -304,17 +498,37 @@ function SessionExperience({
     return () => clearInterval(interval);
   }, [restTimer]);
 
+  function restAlarmContent() {
+    return { title: t("activities.session.restAlarmTitle"), body: t("activities.session.restDone") };
+  }
+
   function startRestTimer(groupKey: string, exerciseName: string, seconds: number) {
     // eslint-disable-next-line react-hooks/purity
     setRestTimer({ groupKey, exerciseName, startedAt: Date.now(), totalSeconds: seconds });
+    void scheduleRestAlarm(seconds, restAlarmContent());
+  }
+
+  function handleStartRest() {
+    const lastGroup = groups.find((item) => item.key === lastConfirmedGroupKey);
+    const group = lastGroup && hasAnyLog(lastGroup) ? lastGroup : undefined;
+    startRestTimer(
+      group?.key ?? "",
+      group ? getExerciseName(group.exercise, locale) : "",
+      group?.restSeconds ?? DEFAULT_REST_SECONDS,
+    );
   }
 
   function adjustRestTimer(deltaSeconds: number) {
-    setRestTimer((current) => (current ? { ...current, totalSeconds: Math.max(0, current.totalSeconds + deltaSeconds) } : current));
+    if (!restTimer) return;
+    const next = { ...restTimer, totalSeconds: Math.max(0, restTimer.totalSeconds + deltaSeconds) };
+    setRestTimer(next);
+    const elapsedSeconds = Math.floor((Date.now() - next.startedAt) / 1000);
+    void scheduleRestAlarm(Math.max(1, next.totalSeconds - elapsedSeconds), restAlarmContent());
   }
 
   function dismissRestTimer() {
     setRestTimer(null);
+    void cancelRestAlarm();
   }
 
   const exerciseIds = useMemo(() => [...new Set(groups.map((group) => group.exercise.id))], [groups]);
@@ -435,6 +649,7 @@ function SessionExperience({
       }
       invalidateDownstream();
       const savedGroup = groups.find((group) => group.key === groupKey);
+      setLastConfirmedGroupKey(groupKey);
       if (savedGroup) {
         startRestTimer(groupKey, getExerciseName(savedGroup.exercise, locale), savedGroup.restSeconds ?? DEFAULT_REST_SECONDS);
       }
@@ -462,24 +677,47 @@ function SessionExperience({
         updateDropEntry(groupKey, setKey, dropKey, entryKey, { setLogId: setLog.id, dirty: false });
       }
     },
-    onSuccess: () => invalidateDownstream(),
+    onSuccess: (_, { groupKey }) => {
+      setLastConfirmedGroupKey(groupKey);
+      invalidateDownstream();
+    },
   });
 
   const finishMutation = useMutation({
-    mutationFn: (durationMin: number) => updateWorkoutSession(sessionId, { durationMin }),
-    onSuccess: (_, durationMin) => {
+    mutationFn: async ({ durationMin, saveToWorkout }: { durationMin: number; saveToWorkout: boolean }) => {
+      if (saveToWorkout && workout) {
+        await updateWorkout(workout.id, { name: workout.name, daysOfWeek: workout.daysOfWeek, exercises: groupsToWorkoutExercises(groups) });
+      }
+      sessionClosedRef.current = true;
+      await layoutSaveChainRef.current;
+      return updateWorkoutSession(sessionId, { durationMin });
+    },
+    onSuccess: (_, { durationMin, saveToWorkout }) => {
+      if (saveToWorkout && workout) invalidateWorkoutQueries(queryClient, workout.id);
       invalidateDownstream();
       clearActiveSessionState();
+      void cancelRestAlarm();
       setFinished({ durationMin });
+    },
+    onError: () => {
+      sessionClosedRef.current = false;
     },
   });
 
   const cancelMutation = useMutation({
-    mutationFn: () => deleteWorkoutSession(sessionId),
+    mutationFn: async () => {
+      sessionClosedRef.current = true;
+      await layoutSaveChainRef.current;
+      return deleteWorkoutSession(sessionId);
+    },
+    onError: () => {
+      sessionClosedRef.current = false;
+    },
     onSuccess: () => {
       invalidateDownstream();
       clearActiveSessionState();
       setCancelSheetOpen(false);
+      void cancelRestAlarm();
       router.push("/exercicios");
     },
   });
@@ -501,7 +739,6 @@ function SessionExperience({
         list.map((group) => (group.key !== groupKey ? group : { ...group, sets: group.sets.filter((row) => row.key !== setKey) })),
       );
       invalidateDownstream();
-      setTechniqueTarget(null);
     },
   });
 
@@ -640,7 +877,7 @@ function SessionExperience({
         const isDuration = group.exercise.measurementType === "DURATION";
         const carry = (entry: SideEntry | undefined): SideEntry =>
           isDuration ? { ...emptyEntry(), durationSec: entry?.durationSec ?? "" } : { ...emptyEntry(), weight: entry?.weight ?? "" };
-        const nextSet = newAdHocSet(group.sets.length + 1);
+        const nextSet = newAdHocSet(nextSetNumber(group.sets));
         return {
           ...group,
           sets: [...group.sets, { ...nextSet, main: carry(previousSet?.main), left: carry(previousSet?.left) }],
@@ -661,14 +898,22 @@ function SessionExperience({
     [groups, locale],
   );
 
-  function handleFinish() {
+  const workoutChanged = useMemo(() => {
+    if (!workout) return false;
+    const sessionExercises = groupsToWorkoutExercises(groups);
+    if (sessionExercises.length === 0) return false;
+    return JSON.stringify(templateToWorkoutExercises(workout)) !== JSON.stringify(sessionExercises);
+  }, [workout, groups]);
+
+  function finishSession(saveToWorkout: boolean) {
+    setFinishSheetOpen(false);
     const durationMin = Math.max(1, Math.round(elapsedSeconds / 60));
-    finishMutation.mutate(durationMin);
+    finishMutation.mutate({ durationMin, saveToWorkout });
   }
 
   function handleFinishClick() {
-    if (pendingExercises.length > 0) setFinishSheetOpen(true);
-    else handleFinish();
+    if (pendingExercises.length > 0 || workoutChanged) setFinishSheetOpen(true);
+    else finishSession(false);
   }
 
   const loggedSets = useMemo(
@@ -698,8 +943,10 @@ function SessionExperience({
     [groups],
   );
 
-  const techniqueGroup = techniqueTarget ? groups.find((group) => group.key === techniqueTarget.groupKey) : null;
-  const techniqueRow = techniqueGroup ? techniqueGroup.sets.find((row) => row.key === techniqueTarget!.setKey) : null;
+  const techniqueOptions = SET_TECHNIQUE_OPTIONS.map((option) => ({
+    value: option.value,
+    label: t(`setTechnique.${option.value}`),
+  }));
   const exerciseMenuGroup = exerciseMenuTarget ? groups.find((group) => group.key === exerciseMenuTarget) : null;
 
   if (finished) {
@@ -736,13 +983,65 @@ function SessionExperience({
         </Pressable>
       </View>
 
+      {restTimer && (
+        <Animated.View
+          entering={FadeInUp}
+          exiting={FadeOutUp}
+          className="mx-4 mb-3 flex-row items-center gap-3 rounded-md bg-card px-3 py-2.5"
+        >
+          <View className="flex-1">
+            <AppText variant="caption" color="mutedForeground" numberOfLines={1}>
+              {restTimer.exerciseName !== ""
+                ? `${t("activities.session.restSheetTitle")} · ${restTimer.exerciseName}`
+                : t("activities.session.restSheetTitle")}
+            </AppText>
+            {restRemainingSeconds === 0 ? (
+              <AppText variant="bodyMd" color="primary" style={{ fontFamily: fontFamily.semibold }}>
+                {t("activities.session.restDone")}
+              </AppText>
+            ) : (
+              <AppText variant="numberLg">{formatElapsed(restRemainingSeconds)}</AppText>
+            )}
+          </View>
+          <Pressable
+            accessibilityLabel={t("activities.session.restSubtractLabel")}
+            disabled={restRemainingSeconds === 0}
+            onPress={() => adjustRestTimer(-REST_ADJUST_STEP_SECONDS)}
+            className="size-9 items-center justify-center rounded-full border border-foreground"
+            style={{ opacity: restRemainingSeconds === 0 ? 0.3 : 1 }}
+          >
+            <Minus size={18} color={colors.foreground} />
+          </Pressable>
+          <Pressable
+            accessibilityLabel={t("activities.session.restAddLabel")}
+            disabled={restRemainingSeconds === 0}
+            onPress={() => adjustRestTimer(REST_ADJUST_STEP_SECONDS)}
+            className="size-9 items-center justify-center rounded-full border border-foreground"
+            style={{ opacity: restRemainingSeconds === 0 ? 0.3 : 1 }}
+          >
+            <Plus size={18} color={colors.foreground} />
+          </Pressable>
+          <Pressable
+            accessibilityLabel={t("common.close")}
+            onPress={dismissRestTimer}
+            hitSlop={8}
+            className="size-7 items-center justify-center"
+          >
+            <X size={18} color={colors.mutedForeground} />
+          </Pressable>
+        </Animated.View>
+      )}
+
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-28">
         {groups.map((group) => {
           const lastPerformance = lastPerformanceByExerciseId.get(group.exercise.id);
           return (
             <View key={group.key} className="gap-3 rounded-md bg-card p-3">
-              {!workout && (
-                <View className="flex-row justify-end">
+              <View className="gap-1">
+                <View className="flex-row items-start gap-2">
+                  <AppText variant="headingMd" style={{ flex: 1 }}>
+                    {getExerciseName(group.exercise, locale)}
+                  </AppText>
                   <Pressable
                     accessibilityLabel={t("activities.session.exerciseMenuAria")}
                     onPress={() => setExerciseMenuTarget(group.key)}
@@ -751,9 +1050,6 @@ function SessionExperience({
                     <Ellipsis size={18} color={colors.mutedForeground} />
                   </Pressable>
                 </View>
-              )}
-              <View className="gap-1">
-                <AppText variant="headingMd">{getExerciseName(group.exercise, locale)}</AppText>
                 <View className="flex-row flex-wrap items-center gap-2">
                   <View className="rounded-md bg-muted px-2 py-0.5">
                     <AppText variant="caption" color="mutedForeground">
@@ -797,11 +1093,7 @@ function SessionExperience({
                     />
                   </View>
                 )}
-                {!lastPerformance ? (
-                  <AppText variant="caption" color="mutedForeground">
-                    {t("activities.session.firstTime")}
-                  </AppText>
-                ) : (
+                {lastPerformance && (
                   <AppText variant="caption" color="mutedForeground">
                     {lastPerformance.measurementType === "DURATION"
                       ? t("activities.session.lastPerformanceDuration", {
@@ -821,8 +1113,8 @@ function SessionExperience({
                 )}
               </View>
 
-              <View className="gap-2">
-                {group.sets.map((row) => {
+              <View style={{ gap: 18 }}>
+                {group.sets.map((row, rowIndex) => {
                   const isPendingThis =
                     saveSetMutation.isPending &&
                     saveSetMutation.variables?.groupKey === group.key &&
@@ -838,15 +1130,36 @@ function SessionExperience({
                   };
                   return (
                     <View key={row.key} className="gap-1.5">
-                      <View className="flex-row items-center gap-2">
-                        <Pressable
-                          onPress={() => setTechniqueTarget({ groupKey: group.key, setKey: row.key })}
-                          className="size-7 shrink-0 items-center justify-center rounded-full bg-muted"
+                      <View className="flex-row items-center" style={{ gap: SET_ROW_GAP }}>
+                        <View
+                          className="shrink-0 items-center justify-center rounded-full bg-muted"
+                          style={{ width: SET_NUMBER_SIZE, height: SET_NUMBER_SIZE }}
                         >
-                          <AppText variant="caption" style={{ fontFamily: fontFamily.semibold }}>
-                            {setLabel(row)}
+                          <AppText variant="bodySm" style={{ fontFamily: fontFamily.semibold }}>
+                            {setLabel(group.sets, rowIndex)}
                           </AppText>
+                        </View>
+                        <View className="flex-1">
+                          <DropdownSelect
+                            value={row.technique}
+                            options={techniqueOptions}
+                            onSelect={(technique) => updateRow(group.key, row.key, { technique })}
+                            accessibilityLabel={t("activities.session.techniqueSheetTitle")}
+                            compact
+                          />
+                        </View>
+                        <Pressable
+                          accessibilityLabel={t("activities.session.removeSet")}
+                          disabled={removeSetMutation.isPending}
+                          onPress={() => removeSetMutation.mutate({ groupKey: group.key, setKey: row.key })}
+                          hitSlop={6}
+                          className="size-7 shrink-0 items-center justify-center rounded-full"
+                        >
+                          <Trash2 size={16} color={colors.mutedForeground} />
                         </Pressable>
+                      </View>
+
+                      <View className="flex-row items-center" style={{ gap: SET_ROW_GAP, marginTop: 6, paddingLeft: SET_CONTENT_INDENT }}>
                         {group.unilateral ? (
                           <View className="flex-1 gap-1.5">
                             <SetEntryInputs
@@ -893,7 +1206,7 @@ function SessionExperience({
                           const dropConfirmed = isRowConfirmed(drop, group.unilateral);
                           const dropEntryProps = { isDuration: false, targetDurationSec: null, targetRepsMin: null, targetRepsMax: null };
                           return (
-                            <View key={drop.key} className="flex-row items-center gap-2" style={{ paddingLeft: 36 }}>
+                            <View key={drop.key} className="flex-row items-center gap-2" style={{ paddingLeft: SET_CONTENT_INDENT }}>
                               <AppText variant="caption" color="mutedForeground">
                                 {t("activities.session.dropLabel", { number: String(drop.dropIndex) })}
                               </AppText>
@@ -938,8 +1251,22 @@ function SessionExperience({
                           );
                         })}
 
+                      {row.technique === "DROP_SET" && (
+                        <Pressable onPress={() => addDropRow(group.key, row.key)} className="self-start" style={{ paddingLeft: SET_CONTENT_INDENT }}>
+                          <AppText variant="caption" color="primary" style={{ fontFamily: fontFamily.semibold }}>
+                            + {t("activities.session.addDrop")}
+                          </AppText>
+                        </Pressable>
+                      )}
+
+                      {row.technique === "WARMUP" && (
+                        <AppText variant="caption" color="mutedForeground" style={{ paddingLeft: SET_CONTENT_INDENT }}>
+                          {t("activities.session.warmupNote")}
+                        </AppText>
+                      )}
+
                       {row.isNewBest && (
-                        <View className="flex-row items-center gap-1" style={{ paddingLeft: 36 }}>
+                        <View className="flex-row items-center gap-1" style={{ paddingLeft: SET_CONTENT_INDENT }}>
                           <Trophy size={14} color={colors.primary} />
                           <AppText variant="caption" color="primary">
                             {group.exercise.measurementType === "DURATION" ? t("activities.session.newBestDuration") : t("activities.session.newBest")}
@@ -951,15 +1278,8 @@ function SessionExperience({
                 })}
               </View>
 
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center" style={{ marginTop: 10 }}>
                 <Button label={t("activities.session.addSet")} variant="ghost" size="sm" onPress={() => addAdHocSet(group.key)} />
-                {group.restSeconds == null && (
-                  <Pressable onPress={() => startRestTimer(group.key, getExerciseName(group.exercise, locale), DEFAULT_REST_SECONDS)}>
-                    <AppText variant="caption" color="mutedForeground" style={{ textDecorationLine: "underline" }}>
-                      {t("activities.session.startRestDefault")}
-                    </AppText>
-                  </Pressable>
-                )}
               </View>
             </View>
           );
@@ -978,43 +1298,8 @@ function SessionExperience({
         )}
       </ScrollView>
 
-      {restTimer && (
-        <Modal visible transparent animationType="fade" onRequestClose={dismissRestTimer}>
-          <Pressable className="flex-1 items-center justify-center bg-black/50 px-6" onPress={dismissRestTimer}>
-            <Pressable onPress={() => {}} className="w-full items-center gap-6 rounded-md bg-card px-4 py-6">
-              <View className="items-center gap-1">
-                <AppText variant="headingMd">{t("activities.session.restSheetTitle")}</AppText>
-                <AppText variant="caption" color="mutedForeground">
-                  {restTimer.exerciseName}
-                </AppText>
-              </View>
-              <AppText variant="numberXl">{formatElapsed(restRemainingSeconds)}</AppText>
-              {restRemainingSeconds === 0 && (
-                <AppText variant="bodySm" color="primary" style={{ fontFamily: fontFamily.semibold }}>
-                  {t("activities.session.restDone")}
-                </AppText>
-              )}
-              <View className="flex-row items-center justify-center gap-8">
-                <Button
-                  label={t("activities.session.restSubtractLabel")}
-                  variant="secondary"
-                  disabled={restRemainingSeconds === 0}
-                  onPress={() => adjustRestTimer(-REST_ADJUST_STEP_SECONDS)}
-                />
-                <Button
-                  label={t("activities.session.restAddLabel")}
-                  variant="secondary"
-                  disabled={restRemainingSeconds === 0}
-                  onPress={() => adjustRestTimer(REST_ADJUST_STEP_SECONDS)}
-                />
-              </View>
-              <Button label={t("common.close")} variant="ghost" onPress={dismissRestTimer} />
-            </Pressable>
-          </Pressable>
-        </Modal>
-      )}
-
-      <View style={{ paddingBottom: insetsBottom + 24 }} className="bg-background px-4 pt-2">
+      <View style={{ paddingBottom: insetsBottom + 24, gap: 10 }} className="bg-background px-4 pt-2">
+        <Button label={t("activities.session.startRestDefault")} variant="secondary" onPress={handleStartRest} />
         <Button
           label={finishMutation.isPending ? t("activities.session.finishing") : t("activities.session.finishButton")}
           disabled={finishMutation.isPending}
@@ -1044,69 +1329,6 @@ function SessionExperience({
         </Pressable>
       </BottomSheet>
 
-      {techniqueGroup && techniqueRow && (
-        <BottomSheet open onOpenChange={(next) => !next && setTechniqueTarget(null)}>
-          <AppText variant="headingMd">{t("activities.session.techniqueSheetTitle")}</AppText>
-          <View className="flex-row flex-wrap gap-2">
-            {SET_TECHNIQUE_OPTIONS.map((option) => {
-              const active = option.value === techniqueRow.technique;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => updateRow(techniqueGroup.key, techniqueRow.key, { technique: option.value })}
-                  className="rounded-full px-3 py-2"
-                  style={{ backgroundColor: active ? colors.primary : "transparent", borderWidth: active ? 0 : 1, borderColor: colors.border }}
-                >
-                  <AppText variant="bodySm" style={{ color: active ? colors.primaryForeground : colors.foreground, fontFamily: fontFamily.semibold }}>
-                    {t(`setTechnique.${option.value}`)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {techniqueGroup.exercise.measurementType === "REPS_WEIGHT" && (
-            <Pressable
-              onPress={() => updateRow(techniqueGroup.key, techniqueRow.key, { reachedFailure: !techniqueRow.reachedFailure })}
-              className="flex-row items-center gap-2"
-            >
-              <View
-                className="size-5 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: techniqueRow.reachedFailure ? colors.primary : "transparent",
-                  borderWidth: techniqueRow.reachedFailure ? 0 : 1,
-                  borderColor: colors.border,
-                }}
-              >
-                {techniqueRow.reachedFailure && <Check size={12} color={colors.primaryForeground} />}
-              </View>
-              <AppText variant="bodySm">{t("activities.session.failureLabel")}</AppText>
-            </Pressable>
-          )}
-
-          <AppText variant="caption" color="mutedForeground">
-            {t("activities.session.warmupNote")}
-          </AppText>
-
-          {techniqueRow.technique === "DROP_SET" && (
-            <Button
-              label={t("activities.session.addDrop")}
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              onPress={() => addDropRow(techniqueGroup.key, techniqueRow.key)}
-            />
-          )}
-
-          <Button
-            label={t("activities.session.removeSet")}
-            variant="destructive"
-            disabled={removeSetMutation.isPending}
-            onPress={() => removeSetMutation.mutate({ groupKey: techniqueGroup.key, setKey: techniqueRow.key })}
-          />
-        </BottomSheet>
-      )}
-
       {exerciseMenuGroup && (
         <BottomSheet open onOpenChange={(next) => !next && setExerciseMenuTarget(null)}>
           <AppText variant="headingMd">{getExerciseName(exerciseMenuGroup.exercise, locale)}</AppText>
@@ -1129,26 +1351,42 @@ function SessionExperience({
       )}
 
       <BottomSheet open={finishSheetOpen} onOpenChange={setFinishSheetOpen}>
-        <AppText variant="headingMd">{t("activities.session.finishIncompleteTitle")}</AppText>
-        <View className="gap-1">
-          {pendingExercises.map((item) => (
-            <AppText key={item.key} variant="bodySm">
-              {item.name} · {item.missing} {t("activities.session.setsUnit")}
-            </AppText>
-          ))}
-        </View>
-        <AppText variant="caption" color="mutedForeground">
-          {t("activities.session.finishIncompleteNote")}
+        <AppText variant="headingMd">
+          {pendingExercises.length > 0
+            ? t("activities.session.finishIncompleteTitle")
+            : t("activities.session.updateWorkoutTitle")}
         </AppText>
-        <Button label={t("activities.session.continueWorkout")} onPress={() => setFinishSheetOpen(false)} />
-        <Button
-          label={t("activities.session.finishAnyway")}
-          variant="ghost"
-          onPress={() => {
-            setFinishSheetOpen(false);
-            handleFinish();
-          }}
-        />
+        {pendingExercises.length > 0 && (
+          <>
+            <View className="gap-1">
+              {pendingExercises.map((item) => (
+                <AppText key={item.key} variant="bodySm">
+                  {item.name} · {item.missing} {t("activities.session.setsUnit")}
+                </AppText>
+              ))}
+            </View>
+            <AppText variant="caption" color="mutedForeground">
+              {t("activities.session.finishIncompleteNote")}
+            </AppText>
+          </>
+        )}
+        {workoutChanged && workout && (
+          <AppText variant="bodySm" color="mutedForeground">
+            {t("activities.session.updateWorkoutDescription", { name: workout.name })}
+          </AppText>
+        )}
+        {workoutChanged ? (
+          <>
+            <Button label={t("activities.session.updateWorkoutConfirm")} onPress={() => finishSession(true)} />
+            <Button label={t("activities.session.updateWorkoutKeep")} variant="secondary" onPress={() => finishSession(false)} />
+            <Button label={t("activities.session.continueWorkout")} variant="ghost" onPress={() => setFinishSheetOpen(false)} />
+          </>
+        ) : (
+          <>
+            <Button label={t("activities.session.continueWorkout")} onPress={() => setFinishSheetOpen(false)} />
+            <Button label={t("activities.session.finishAnyway")} variant="ghost" onPress={() => finishSession(false)} />
+          </>
+        )}
       </BottomSheet>
 
       <BottomSheet open={cancelSheetOpen} onOpenChange={setCancelSheetOpen}>

@@ -8,7 +8,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
 import { NumericKeyboardAccessory } from "@/components/ui/NumericKeyboardAccessory";
-import { LocaleProvider } from "@/i18n";
+import { LocaleProvider, useLocale } from "@/i18n";
+import { configureRestAlarm } from "@/lib/rest-alarm";
 import { colors } from "@/theme/colors";
 import { useAppFonts } from "@/theme/useAppFonts";
 
@@ -22,6 +23,11 @@ const queryClient = new QueryClient();
 
 function RootNavigator() {
   const { status } = useAuth();
+  const { t } = useLocale();
+
+  useEffect(() => {
+    configureRestAlarm(t("activities.session.restAlarmChannel"));
+  }, [t]);
 
   useEffect(() => {
     if (status !== "bootstrapping") {

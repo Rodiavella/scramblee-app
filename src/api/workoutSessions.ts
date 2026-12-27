@@ -1,5 +1,11 @@
 import type { SetSide, SetTechnique } from "@/types/exercise";
-import type { SetLog, WorkoutSession, WorkoutSessionDetail, WorkoutSessionSummary } from "@/types/workoutSession";
+import type {
+  SetLog,
+  WorkoutSession,
+  WorkoutSessionDetail,
+  WorkoutSessionLayoutExercise,
+  WorkoutSessionSummary,
+} from "@/types/workoutSession";
 import { apiClient } from "./client";
 
 export type CreateWorkoutSessionPayload = {
@@ -30,6 +36,7 @@ export function deleteWorkoutSession(id: string) {
 export type UpdateWorkoutSessionPayload = {
   date?: string;
   durationMin?: number;
+  layout?: WorkoutSessionLayoutExercise[];
 };
 
 export function updateWorkoutSession(id: string, payload: UpdateWorkoutSessionPayload) {
