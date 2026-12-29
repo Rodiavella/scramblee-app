@@ -22,7 +22,9 @@ function StepProgress({ progressKey, progress }: { progressKey: string; progress
 
   return (
     <View className="h-2 w-full overflow-hidden rounded-full bg-muted">
-      <Animated.View className="h-full rounded-full bg-primary" style={indicatorStyle} />
+      <Animated.View style={[{ height: "100%" }, indicatorStyle]}>
+        <View className="h-full w-full rounded-full bg-primary" />
+      </Animated.View>
     </View>
   );
 }

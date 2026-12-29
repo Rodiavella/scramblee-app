@@ -977,51 +977,49 @@ function SessionExperience({
       </View>
 
       {restTimer && (
-        <Animated.View
-          entering={FadeInUp}
-          exiting={FadeOutUp}
-          className="mx-4 mb-3 flex-row items-center gap-3 rounded-md bg-card px-3 py-2.5"
-        >
-          <View className="flex-1">
-            <AppText variant="caption" color="mutedForeground" numberOfLines={1}>
-              {restTimer.exerciseName !== ""
-                ? `${t("activities.session.restSheetTitle")} · ${restTimer.exerciseName}`
-                : t("activities.session.restSheetTitle")}
-            </AppText>
-            {restRemainingSeconds === 0 ? (
-              <AppText variant="bodyMd" color="primary" style={{ fontFamily: fontFamily.semibold }}>
-                {t("activities.session.restDone")}
+        <Animated.View entering={FadeInUp} exiting={FadeOutUp}>
+          <View className="mx-4 mb-3 flex-row items-center gap-3 rounded-md bg-card px-3 py-2.5">
+            <View className="flex-1">
+              <AppText variant="caption" color="mutedForeground" numberOfLines={1}>
+                {restTimer.exerciseName !== ""
+                  ? `${t("activities.session.restSheetTitle")} · ${restTimer.exerciseName}`
+                  : t("activities.session.restSheetTitle")}
               </AppText>
-            ) : (
-              <AppText variant="numberLg">{formatElapsed(restRemainingSeconds)}</AppText>
-            )}
+              {restRemainingSeconds === 0 ? (
+                <AppText variant="bodyMd" color="primary" style={{ fontFamily: fontFamily.semibold }}>
+                  {t("activities.session.restDone")}
+                </AppText>
+              ) : (
+                <AppText variant="numberLg">{formatElapsed(restRemainingSeconds)}</AppText>
+              )}
+            </View>
+            <Pressable
+              accessibilityLabel={t("activities.session.restSubtractLabel")}
+              disabled={restRemainingSeconds === 0}
+              onPress={() => adjustRestTimer(-REST_ADJUST_STEP_SECONDS)}
+              className="size-9 items-center justify-center rounded-full border border-foreground"
+              style={{ opacity: restRemainingSeconds === 0 ? 0.3 : 1 }}
+            >
+              <Minus size={18} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              accessibilityLabel={t("activities.session.restAddLabel")}
+              disabled={restRemainingSeconds === 0}
+              onPress={() => adjustRestTimer(REST_ADJUST_STEP_SECONDS)}
+              className="size-9 items-center justify-center rounded-full border border-foreground"
+              style={{ opacity: restRemainingSeconds === 0 ? 0.3 : 1 }}
+            >
+              <Plus size={18} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              accessibilityLabel={t("common.close")}
+              onPress={dismissRestTimer}
+              hitSlop={8}
+              className="size-7 items-center justify-center"
+            >
+              <X size={18} color={colors.mutedForeground} />
+            </Pressable>
           </View>
-          <Pressable
-            accessibilityLabel={t("activities.session.restSubtractLabel")}
-            disabled={restRemainingSeconds === 0}
-            onPress={() => adjustRestTimer(-REST_ADJUST_STEP_SECONDS)}
-            className="size-9 items-center justify-center rounded-full border border-foreground"
-            style={{ opacity: restRemainingSeconds === 0 ? 0.3 : 1 }}
-          >
-            <Minus size={18} color={colors.foreground} />
-          </Pressable>
-          <Pressable
-            accessibilityLabel={t("activities.session.restAddLabel")}
-            disabled={restRemainingSeconds === 0}
-            onPress={() => adjustRestTimer(REST_ADJUST_STEP_SECONDS)}
-            className="size-9 items-center justify-center rounded-full border border-foreground"
-            style={{ opacity: restRemainingSeconds === 0 ? 0.3 : 1 }}
-          >
-            <Plus size={18} color={colors.foreground} />
-          </Pressable>
-          <Pressable
-            accessibilityLabel={t("common.close")}
-            onPress={dismissRestTimer}
-            hitSlop={8}
-            className="size-7 items-center justify-center"
-          >
-            <X size={18} color={colors.mutedForeground} />
-          </Pressable>
         </Animated.View>
       )}
 

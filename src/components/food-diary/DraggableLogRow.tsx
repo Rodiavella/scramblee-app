@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useContext } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -110,13 +110,15 @@ export function DraggableLogRow({
 
   return (
     <GestureDetector gesture={composed}>
-      <Animated.View style={animatedStyle} className="flex-row items-center justify-between gap-2">
-        <AppText variant="bodyMd" numberOfLines={1} className="min-w-0 flex-1">
-          {log.food.name}
-        </AppText>
-        <AppText variant="bodySm" color="mutedForeground" className="shrink-0">
-          {formatNumber(log.calories)} kcal
-        </AppText>
+      <Animated.View style={animatedStyle}>
+        <View className="flex-row items-center justify-between gap-2">
+          <AppText variant="bodyMd" numberOfLines={1} className="min-w-0 flex-1">
+            {log.food.name}
+          </AppText>
+          <AppText variant="bodySm" color="mutedForeground" className="shrink-0">
+            {formatNumber(log.calories)} kcal
+          </AppText>
+        </View>
       </Animated.View>
     </GestureDetector>
   );
