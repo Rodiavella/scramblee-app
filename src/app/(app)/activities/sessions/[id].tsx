@@ -30,6 +30,7 @@ import { openExercisePicker } from "@/lib/exercise-picker-bridge";
 import { getExerciseName } from "@/lib/exercise-name";
 import { cancelRestAlarm, scheduleRestAlarm } from "@/lib/rest-alarm";
 import { generateTempId } from "@/lib/temp-id";
+import { SET_CONTENT_INDENT, SET_NUMBER_SIZE, SET_ROW_GAP, setLabel } from "@/lib/set-row-layout";
 import { invalidateWorkoutQueries } from "@/lib/workout-query-keys";
 import { SET_TECHNIQUE_OPTIONS } from "@/lib/workout-constants";
 import { colors } from "@/theme/colors";
@@ -66,9 +67,6 @@ type SessionExerciseGroup = {
 };
 
 const DEFAULT_REST_SECONDS = 90;
-const SET_NUMBER_SIZE = 28;
-const SET_ROW_GAP = 8;
-const SET_CONTENT_INDENT = SET_NUMBER_SIZE + SET_ROW_GAP;
 const REST_ADJUST_STEP_SECONDS = 15;
 
 function toInputValue(value: number): string {
@@ -357,11 +355,6 @@ function formatElapsed(totalSeconds: number): string {
   const seconds = totalSeconds % 60;
   const pad = (value: number) => String(value).padStart(2, "0");
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
-}
-
-function setLabel(rows: SessionSetRow[], index: number): string {
-  if (rows[index].technique === "WARMUP") return "A";
-  return String(rows.slice(0, index + 1).filter((row) => row.technique !== "WARMUP").length);
 }
 
 export default function WorkoutSessionScreen() {
