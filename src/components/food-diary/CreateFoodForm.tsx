@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -18,6 +18,7 @@ import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/li
 import { foodSourceLabel, formatFoodAmount } from "@/lib/nutrition";
 import { createFoodFormSchema, type CreateFoodFormInput, type CreateFoodFormOutput } from "@/lib/schemas/create-food";
 import { generateTempId } from "@/lib/temp-id";
+import type { FocusableInput } from "@/hooks/useCenterFocusedInput";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { Food } from "@/types/food";
@@ -30,6 +31,7 @@ type CreateFoodFormProps = {
   editingFood?: Food;
   onCreated: (food: Food) => void;
   onCancel: () => void;
+  onFocusInput?: (input: FocusableInput | null) => void;
 };
 
 function toInputValue(value: number): string {
@@ -40,9 +42,18 @@ function toOptionalInputValue(value: number | null | undefined): string {
   return value == null ? "" : toInputValue(value);
 }
 
-export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCreated, onCancel }: CreateFoodFormProps) {
+export function CreateFoodForm({
+  initialName,
+  initialBarcode,
+  editingFood,
+  onCreated,
+  onCancel,
+  onFocusInput,
+}: CreateFoodFormProps) {
   const { t } = useLocale();
   const { user } = useAuth();
+  const brandInputRef = useRef<FocusableInput>(null);
+  const caloriesInputRef = useRef<FocusableInput>(null);
   const canEditInPlace = editingFood != null && editingFood.createdByUserId === user?.id;
   const form = useForm<CreateFoodFormInput, unknown, CreateFoodFormOutput>({
     resolver: zodResolver(createFoodFormSchema(t, !!initialBarcode)),
@@ -176,6 +187,9 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
           <TextField
             label={t("createFood.nameLabel")}
             autoFocus
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => brandInputRef.current?.focus()}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -189,7 +203,11 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
         name="brand"
         render={({ field, fieldState }) => (
           <TextField
+            ref={brandInputRef}
             label={t("createFood.brandLabel")}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => caloriesInputRef.current?.focus()}
             value={field.value}
             onChangeText={field.onChange}
             onBlur={field.onBlur}
@@ -270,7 +288,7 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
         </View>
       )}
 
-      <NumericField control={form.control} name="calories" label={t("createFood.caloriesLabel")} />
+      <NumericField control={form.control} name="calories" onFocusInput={onFocusInput} inputRef={caloriesInputRef} label={t("createFood.caloriesLabel")} />
 
       <View className="gap-1.5">
         <View className="flex-row items-center gap-1.5">
@@ -279,12 +297,12 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
             {t("createFood.carbsLabel")}
           </AppText>
         </View>
-        <NumericField control={form.control} name="carbs" />
+        <NumericField control={form.control} name="carbs" onFocusInput={onFocusInput} />
       </View>
 
       <View className="gap-3 border-l-2 border-border pl-3">
-        <NumericField control={form.control} name="sugars" label={t("createFood.sugarsLabel")} />
-        <NumericField control={form.control} name="addedSugars" label={t("createFood.addedSugarsLabel")} />
+        <NumericField control={form.control} name="sugars" onFocusInput={onFocusInput} label={t("createFood.sugarsLabel")} />
+        <NumericField control={form.control} name="addedSugars" onFocusInput={onFocusInput} label={t("createFood.addedSugarsLabel")} />
       </View>
 
       <View className="gap-1.5">
@@ -294,7 +312,7 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
             {t("createFood.proteinLabel")}
           </AppText>
         </View>
-        <NumericField control={form.control} name="protein" />
+        <NumericField control={form.control} name="protein" onFocusInput={onFocusInput} />
       </View>
 
       <View className="gap-1.5">
@@ -304,12 +322,12 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
             {t("createFood.fatLabel")}
           </AppText>
         </View>
-        <NumericField control={form.control} name="fat" />
+        <NumericField control={form.control} name="fat" onFocusInput={onFocusInput} />
       </View>
 
       <View className="gap-3 border-l-2 border-border pl-3">
-        <NumericField control={form.control} name="saturatedFat" label={t("createFood.saturatedFatLabel")} />
-        <NumericField control={form.control} name="transFat" label={t("createFood.transFatLabel")} />
+        <NumericField control={form.control} name="saturatedFat" onFocusInput={onFocusInput} label={t("createFood.saturatedFatLabel")} />
+        <NumericField control={form.control} name="transFat" onFocusInput={onFocusInput} label={t("createFood.transFatLabel")} />
       </View>
 
       {showMacroMismatch && (
@@ -321,8 +339,8 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
         </View>
       )}
 
-      <NumericField control={form.control} name="fiber" label={t("createFood.fiberLabel")} />
-      <NumericField control={form.control} name="sodium" label={t("createFood.sodiumLabel")} />
+      <NumericField control={form.control} name="fiber" onFocusInput={onFocusInput} label={t("createFood.fiberLabel")} />
+      <NumericField control={form.control} name="sodium" onFocusInput={onFocusInput} label={t("createFood.sodiumLabel")} />
 
       {!isServing && (
         <View className="mt-4 gap-2">

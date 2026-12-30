@@ -33,6 +33,7 @@ import { useLocale } from "@/i18n";
 import { dayRange, parseDateOnly, toDateOnlyString } from "@/lib/date-utils";
 import { foodSourceLabel, formatFoodAmount, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
+import { useCenterFocusedInput } from "@/hooks/useCenterFocusedInput";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
 import type { Food } from "@/types/food";
@@ -93,6 +94,7 @@ export default function FoodLogScreen() {
   const [addedCount, setAddedCount] = useState(0);
   const [toast, setToast] = useState<{ message: string; logId: string } | null>(null);
   const [ingredientMode, setIngredientMode] = useState(false);
+  const { scrollRef, onLayout: onScrollLayout, onScroll, centerInput } = useCenterFocusedInput();
   const [ingredients, setIngredients] = useState<PendingIngredient[]>([]);
   const [recipesView, setRecipesView] = useState<"list" | "create">("list");
 
@@ -272,6 +274,10 @@ export default function FoodLogScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
+        onLayout={onScrollLayout}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         className="flex-1"
         contentContainerClassName="gap-4 px-4 pb-6"
         keyboardShouldPersistTaps="handled"
@@ -355,6 +361,7 @@ export default function FoodLogScreen() {
             editingFood={editingFood ?? undefined}
             onCreated={handleFoodCreated}
             onCancel={handleCancelCreateFood}
+            onFocusInput={centerInput}
           />
         </View>
 

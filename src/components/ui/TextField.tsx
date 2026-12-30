@@ -1,4 +1,5 @@
 import { Platform, Text, TextInput, View } from "react-native";
+import type { ComponentRef, Ref } from "react";
 import type { TextInputProps } from "react-native";
 import { NUMERIC_KEYBOARD_ACCESSORY_ID, NUMERIC_KEYBOARD_TYPES } from "@/components/ui/NumericKeyboardAccessory";
 import { colors } from "@/theme/colors";
@@ -8,6 +9,7 @@ export type TextFieldProps = TextInputProps & {
   label?: string;
   error?: string;
   invalid?: boolean;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 export function TextField({ label, error, invalid, style, keyboardType, inputAccessoryViewID, ...rest }: TextFieldProps) {
