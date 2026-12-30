@@ -28,9 +28,10 @@ import {
   calculateNutritionForQuantity,
   foodSourceLabel,
   foodUnitAbbr,
+  formatFoodAmount,
   formatLoggedQuantity,
-  formatPortionCount,
 } from "@/lib/nutrition";
+import type { TranslationKey } from "@/i18n/translate";
 import type { Macro } from "@/lib/macros";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
@@ -48,8 +49,11 @@ const MACRO_FILL_COLOR: Record<Macro, string> = {
 
 type UnitOption = { key: string; label: string; unitsPerBase: number };
 
-function buildUnitOptions(food: Food): UnitOption[] {
-  const baseLabel = foodUnitAbbr(food.baseUnit);
+function buildUnitOptions(food: Food, t: (key: TranslationKey) => string): UnitOption[] {
+  const baseLabel = foodUnitAbbr(food.baseUnit, t);
+  if (food.baseUnit === "SERVING") {
+    return [{ key: "base", label: baseLabel, unitsPerBase: 1 }];
+  }
   const bigLabel = food.baseUnit === "MILLILITER" ? "L" : "kg";
   const options: UnitOption[] = [
     { key: "base", label: baseLabel, unitsPerBase: 1 },
@@ -101,7 +105,7 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
   const { food, calorieGoal, macroGoals, dayTotalsExcluding, onEditFood } = props;
   const { t } = useLocale();
   const { user } = useAuth();
-  const unitOptions = buildUnitOptions(food);
+  const unitOptions = buildUnitOptions(food, t);
   const sourceLabel = foodSourceLabel(food, user?.id, t);
 
   const initialUnitKey = isEditProps(props)
@@ -113,7 +117,7 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
     ? props.log.portionId != null
       ? props.log.portionQuantity ?? 1
       : props.log.quantity
-    : food.portions.length > 0
+    : food.portions.length > 0 || food.baseUnit === "SERVING"
       ? 1
       : 100;
   // Edit mode has no hour picker of its own -- keep the log's current
@@ -161,6 +165,7 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
     ? `${formatLoggedQuantity(
         props.log.quantity,
         food.baseUnit,
+        t,
         props.log.portion,
         props.log.portionQuantity,
       )} · ${formatNumber(props.log.calories)} kcal`
@@ -283,7 +288,7 @@ export function FoodLogPortionSheet(props: FoodLogPortionSheetProps) {
         {isPortionUnit && (
           <AppText variant="caption" color="mutedForeground">
             {t("foodLog.equalsCaption", {
-              amount: `${formatPortionCount(quantityBaseUnits)}${foodUnitAbbr(food.baseUnit)}`,
+              amount: formatFoodAmount(quantityBaseUnits, food.baseUnit, t),
             })}
           </AppText>
         )}

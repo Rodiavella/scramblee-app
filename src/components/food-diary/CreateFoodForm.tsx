@@ -15,7 +15,7 @@ import { ApiError } from "@/api/client";
 import { createFood, getFoodDuplicates, updateFood, type CreateFoodPayload } from "@/api/foods";
 import { useLocale } from "@/i18n";
 import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
-import { foodSourceLabel, foodUnitAbbr } from "@/lib/nutrition";
+import { foodSourceLabel, formatFoodAmount } from "@/lib/nutrition";
 import { createFoodFormSchema, type CreateFoodFormInput, type CreateFoodFormOutput } from "@/lib/schemas/create-food";
 import { generateTempId } from "@/lib/temp-id";
 import { colors } from "@/theme/colors";
@@ -82,6 +82,7 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
 
   const errors = form.formState.errors;
   const baseUnit = form.watch("baseUnit");
+  const isServing = baseUnit === "SERVING";
   const unitAbbr = baseUnit === "MILLILITER" ? "mL" : "g";
 
   const proteinValue = form.watch("protein");
@@ -150,10 +151,11 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
   );
 
   function onSubmit(data: CreateFoodFormOutput) {
-    if (hasInvalidPortion) return;
+    if (!isServing && hasInvalidPortion) return;
     void submitPayload({
       ...data,
-      portions: validPortions.length > 0 ? validPortions : undefined,
+      portionWeight: isServing ? 1 : data.portionWeight,
+      portions: !isServing && validPortions.length > 0 ? validPortions : undefined,
       barcode: initialBarcode,
       barcodeType: initialBarcode ? "OTHER" : undefined,
     });
@@ -209,13 +211,21 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
           name="baseUnit"
           render={({ field }) => (
             <View className="flex-row gap-2">
-              {(["GRAM", "MILLILITER"] as const).map((option) => {
+              {(["GRAM", "MILLILITER", "SERVING"] as const).map((option) => {
                 const active = field.value === option;
                 return (
                   <Pressable
                     key={option}
-                    onPress={() => field.onChange(option)}
-                    className="flex-1 items-center rounded-full py-2"
+                    onPress={() => {
+                      if (option === field.value) return;
+                      if (option === "SERVING") {
+                        form.setValue("portionWeight", "1");
+                      } else if (field.value === "SERVING") {
+                        form.setValue("portionWeight", "100");
+                      }
+                      field.onChange(option);
+                    }}
+                    className="flex-1 items-center justify-center rounded-full px-2 py-2"
                     style={{ backgroundColor: active ? colors.foreground : colors.muted }}
                   >
                     <AppText
@@ -225,7 +235,13 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
                         color: active ? colors.background : colors.foreground,
                       }}
                     >
-                      {t(option === "GRAM" ? "createFood.unitGram" : "createFood.unitMilliliter")}
+                      {t(
+                        option === "GRAM"
+                          ? "createFood.unitGram"
+                          : option === "MILLILITER"
+                            ? "createFood.unitMilliliter"
+                            : "createFood.unitServing",
+                      )}
                     </AppText>
                   </Pressable>
                 );
@@ -235,18 +251,24 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
         />
       </View>
 
-      <View className="gap-1.5">
-        <NumericField
-          control={form.control}
-          name="portionWeight"
-          label={t("createFood.portionLabel", { unit: unitAbbr })}
-        />
-        {errors.portionWeight && (
-          <AppText variant="caption" color="destructive">
-            {errors.portionWeight.message}
-          </AppText>
-        )}
-      </View>
+      {isServing ? (
+        <AppText variant="caption" color="mutedForeground">
+          {t("createFood.servingHint")}
+        </AppText>
+      ) : (
+        <View className="gap-1.5">
+          <NumericField
+            control={form.control}
+            name="portionWeight"
+            label={t("createFood.portionLabel", { unit: unitAbbr })}
+          />
+          {errors.portionWeight && (
+            <AppText variant="caption" color="destructive">
+              {errors.portionWeight.message}
+            </AppText>
+          )}
+        </View>
+      )}
 
       <NumericField control={form.control} name="calories" label={t("createFood.caloriesLabel")} />
 
@@ -302,50 +324,52 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
       <NumericField control={form.control} name="fiber" label={t("createFood.fiberLabel")} />
       <NumericField control={form.control} name="sodium" label={t("createFood.sodiumLabel")} />
 
-      <View className="mt-4 gap-2">
-        <AppText variant="label">{t("createFood.namedPortionsTitle")}</AppText>
-        <AppText variant="caption" color="mutedForeground">
-          {t("createFood.namedPortionsHint", { unit: unitAbbr })}
-        </AppText>
+      {!isServing && (
+        <View className="mt-4 gap-2">
+          <AppText variant="label">{t("createFood.namedPortionsTitle")}</AppText>
+          <AppText variant="caption" color="mutedForeground">
+            {t("createFood.namedPortionsHint", { unit: unitAbbr })}
+          </AppText>
 
-        {portions.map((portion) => (
-          <View key={portion.tempId} className="flex-row items-center gap-2">
-            <View className="flex-1">
-              <TextField
-                placeholder={t("createFood.portionNamePlaceholder")}
-                value={portion.label}
-                onChangeText={(text) => updatePortion(portion.tempId, { label: text })}
-              />
+          {portions.map((portion) => (
+            <View key={portion.tempId} className="flex-row items-center gap-2">
+              <View className="flex-1">
+                <TextField
+                  placeholder={t("createFood.portionNamePlaceholder")}
+                  value={portion.label}
+                  onChangeText={(text) => updatePortion(portion.tempId, { label: text })}
+                />
+              </View>
+              <View style={{ width: 88 }}>
+                <TextField
+                  keyboardType="decimal-pad"
+                  placeholder={unitAbbr}
+                  value={portion.gramsEquivalent}
+                  onChangeText={(text) => {
+                    const next = sanitizeDecimalInput(text);
+                    if (next !== null) updatePortion(portion.tempId, { gramsEquivalent: next });
+                  }}
+                />
+              </View>
+              <Pressable
+                accessibilityLabel={t("createFood.removePortionAria")}
+                onPress={() => removePortion(portion.tempId)}
+                className="shrink-0 p-1"
+              >
+                <X size={16} color={colors.mutedForeground} />
+              </Pressable>
             </View>
-            <View style={{ width: 88 }}>
-              <TextField
-                keyboardType="decimal-pad"
-                placeholder={unitAbbr}
-                value={portion.gramsEquivalent}
-                onChangeText={(text) => {
-                  const next = sanitizeDecimalInput(text);
-                  if (next !== null) updatePortion(portion.tempId, { gramsEquivalent: next });
-                }}
-              />
-            </View>
-            <Pressable
-              accessibilityLabel={t("createFood.removePortionAria")}
-              onPress={() => removePortion(portion.tempId)}
-              className="shrink-0 p-1"
-            >
-              <X size={16} color={colors.mutedForeground} />
-            </Pressable>
-          </View>
-        ))}
+          ))}
 
-        <Button
-          label={t("createFood.addPortion")}
-          variant="secondary"
-          size="sm"
-          icon={<Plus size={14} color={colors.foreground} />}
-          onPress={addPortion}
-        />
-      </View>
+          <Button
+            label={t("createFood.addPortion")}
+            variant="secondary"
+            size="sm"
+            icon={<Plus size={14} color={colors.foreground} />}
+            onPress={addPortion}
+          />
+        </View>
+      )}
 
       <View className="mt-4 flex-row gap-2">
         <Button label={t("createFood.cancel")} variant="secondary" className="flex-1" onPress={onCancel} />
@@ -379,8 +403,7 @@ export function CreateFoodForm({ initialName, initialBarcode, editingFood, onCre
                   </AppText>
                   <AppText variant="caption" color="mutedForeground">
                     {sourceLabel ? `${sourceLabel} · ` : ""}
-                    {Math.round(food.calories)} kcal / {food.portionWeight}
-                    {foodUnitAbbr(food.baseUnit)}
+                    {Math.round(food.calories)} kcal / {formatFoodAmount(food.portionWeight, food.baseUnit, t)}
                   </AppText>
                 </View>
                 <Button

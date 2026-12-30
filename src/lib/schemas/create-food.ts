@@ -26,7 +26,7 @@ export function createFoodFormSchema(
     .object({
       name: z.string().min(1, t("createFood.schema.requireName")),
       brand: z.string().optional(),
-      baseUnit: z.enum(["GRAM", "MILLILITER"]),
+      baseUnit: z.enum(["GRAM", "MILLILITER", "SERVING"]),
       portionWeight: z
         .string()
         .min(1, t("createFood.schema.requirePortion"))

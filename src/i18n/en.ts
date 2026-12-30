@@ -210,6 +210,10 @@ const en: Dictionary = {
     beforeLabel: "Before: {{description}}",
     barcodeValue: "Barcode: {{code}}",
   },
+  foodUnit: {
+    servingOne: "serving",
+    servingOther: "servings",
+  },
   createFood: {
     schema: {
       requireName: "Enter the food name",
@@ -239,6 +243,9 @@ const en: Dictionary = {
     unitLabel: "Unit of measure",
     unitGram: "Grams (g)",
     unitMilliliter: "Milliliters (mL)",
+    unitServing: "Single serving",
+    servingHint:
+      "For a dish without a known weight, like a burger at a restaurant. Enter the calories and macros of the whole dish.",
     basisLabel: "Nutrition values basis",
     basisFixed: "100{{unit}}",
     basisPortion: "Per portion",

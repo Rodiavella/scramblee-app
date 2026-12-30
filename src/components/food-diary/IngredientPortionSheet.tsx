@@ -53,7 +53,7 @@ export function IngredientPortionSheet({
           style={{ textAlign: "center" }}
         />
         <View className="flex-row flex-wrap gap-2">
-          {[{ key: "grams", label: foodUnitAbbr(food.baseUnit) }, ...food.portions.map((p) => ({ key: p.id, label: p.label }))].map(
+          {[{ key: "grams", label: foodUnitAbbr(food.baseUnit, t) }, ...food.portions.map((p) => ({ key: p.id, label: p.label }))].map(
             (option) => {
               const active = option.key === unitKey;
               return (

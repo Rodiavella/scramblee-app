@@ -9,8 +9,20 @@ export type Nutrition = {
   fat: number;
 };
 
-export function foodUnitAbbr(unit: FoodUnit): string {
+export function foodUnitAbbr(unit: FoodUnit, t: (key: TranslationKey) => string): string {
+  if (unit === "SERVING") return t("foodUnit.servingOne");
   return unit === "MILLILITER" ? "mL" : "g";
+}
+
+export function formatFoodAmount(
+  quantity: number,
+  unit: FoodUnit,
+  t: (key: TranslationKey) => string,
+): string {
+  if (unit === "SERVING") {
+    return `${formatPortionCount(quantity)} ${t(quantity === 1 ? "foodUnit.servingOne" : "foodUnit.servingOther")}`;
+  }
+  return `${formatPortionCount(quantity)}${foodUnitAbbr(unit, t)}`;
 }
 
 export function foodSourceLabel(
@@ -31,10 +43,11 @@ export function formatPortionCount(value: number): string {
 export function formatLoggedQuantity(
   quantity: number,
   unit: FoodUnit,
+  t: (key: TranslationKey) => string,
   portion?: FoodPortion | null,
   portionQuantity?: number | null,
 ): string {
-  const gramsText = `${quantity}${foodUnitAbbr(unit)}`;
+  const gramsText = formatFoodAmount(quantity, unit, t);
   if (portion && portionQuantity != null) {
     return `${formatPortionCount(portionQuantity)} ${portion.label} (${gramsText})`;
   }

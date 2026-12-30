@@ -209,6 +209,10 @@ const pt = {
     beforeLabel: "Antes: {{description}}",
     barcodeValue: "Código de barras: {{code}}",
   },
+  foodUnit: {
+    servingOne: "porção",
+    servingOther: "porções",
+  },
   createFood: {
     schema: {
       requireName: "Informe o nome do alimento",
@@ -241,6 +245,9 @@ const pt = {
     unitLabel: "Unidade de medida",
     unitGram: "Gramas (g)",
     unitMilliliter: "Mililitros (mL)",
+    unitServing: "Porção única",
+    servingHint:
+      "Para um prato sem peso conhecido, como um hambúrguer no restaurante. Informe as calorias e os macros do prato inteiro.",
     basisLabel: "Base dos valores nutricionais",
     basisFixed: "100{{unit}}",
     basisPortion: "Por porção",

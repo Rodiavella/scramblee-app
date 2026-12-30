@@ -1,5 +1,5 @@
 export type FoodSource = "TACO" | "CUSTOM" | "RECIPE";
-export type FoodUnit = "GRAM" | "MILLILITER";
+export type FoodUnit = "GRAM" | "MILLILITER" | "SERVING";
 export type BarcodeType = "EAN_13" | "EAN_8" | "UPC_A" | "UPC_E" | "OTHER";
 
 export type FoodPortion = {

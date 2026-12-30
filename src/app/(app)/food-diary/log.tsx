@@ -31,7 +31,7 @@ import { useTodayFoodLogs } from "@/hooks/dashboard/useTodayFoodLogs";
 import { useTodayGoal } from "@/hooks/dashboard/useTodayGoal";
 import { useLocale } from "@/i18n";
 import { dayRange, parseDateOnly, toDateOnlyString } from "@/lib/date-utils";
-import { foodSourceLabel, foodUnitAbbr, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
+import { foodSourceLabel, formatFoodAmount, nutritionFromLog, sumNutrition } from "@/lib/nutrition";
 import { adjustMacrosForNewCalorieGoal } from "@/lib/weekly-check-in";
 import { colors } from "@/theme/colors";
 import { fontFamily } from "@/theme/typography";
@@ -316,7 +316,7 @@ export default function FoodLogScreen() {
               )}
             </View>
           )}
-          {items?.map((food) => {
+          {items?.filter((food) => !ingredientMode || food.baseUnit !== "SERVING").map((food) => {
             const sourceLabel = foodSourceLabel(food, user?.id, t);
             return (
               <Pressable
@@ -338,8 +338,7 @@ export default function FoodLogScreen() {
                     )}
                   </View>
                   <AppText variant="caption" color="mutedForeground">
-                    {food.portionWeight}
-                    {foodUnitAbbr(food.baseUnit)} · {Math.round(food.calories)} kcal
+                    {formatFoodAmount(food.portionWeight, food.baseUnit, t)} · {Math.round(food.calories)} kcal
                   </AppText>
                 </View>
                 <ChevronRight size={16} color={colors.mutedForeground} />

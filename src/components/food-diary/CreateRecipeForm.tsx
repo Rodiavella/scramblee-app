@@ -9,7 +9,7 @@ import { ApiError } from "@/api/client";
 import { createRecipe } from "@/api/recipes";
 import { useLocale } from "@/i18n";
 import { parseDecimalInput, sanitizeDecimalInput } from "@/lib/decimal-input";
-import { calculateNutritionForQuantity, foodUnitAbbr, sumNutrition } from "@/lib/nutrition";
+import { calculateNutritionForQuantity, formatFoodAmount, sumNutrition } from "@/lib/nutrition";
 import { generateTempId } from "@/lib/temp-id";
 import { colors } from "@/theme/colors";
 import type { Food } from "@/types/food";
@@ -98,8 +98,7 @@ export function CreateRecipeForm({
               return (
                 <View key={item.tempId} className="flex-row items-center justify-between gap-2 rounded-md bg-muted p-2">
                   <AppText variant="bodySm" numberOfLines={1} className="min-w-0 flex-1">
-                    {item.food.name} · {item.quantity}
-                    {foodUnitAbbr(item.food.baseUnit)}
+                    {item.food.name} · {formatFoodAmount(item.quantity, item.food.baseUnit, t)}
                   </AppText>
                   <View className="flex-row shrink-0 items-center gap-2">
                     <AppText variant="bodySm" color="mutedForeground">
