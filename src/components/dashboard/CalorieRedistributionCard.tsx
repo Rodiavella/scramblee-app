@@ -77,10 +77,11 @@ export function CalorieRedistributionCard({
     router.push({ pathname: "/diario", params: { day: sourceDate } });
   }
 
+  let activeContent: React.ReactNode = null;
   if (active) {
     const isReduction = active.perDayDeltaKcal < 0;
     const sign = isReduction ? "-" : "+";
-    return (
+    activeContent = (
       <>
         <Card className="flex-row items-center justify-between gap-3">
           <AppText variant="bodySm" className="flex-1">
@@ -112,7 +113,7 @@ export function CalorieRedistributionCard({
   }
 
   if (!suggestion?.suggested || suggestion.alreadyDecided) {
-    return null;
+    return activeContent;
   }
 
   const isSurplus = suggestion.deviationKcal > 0;
@@ -121,6 +122,7 @@ export function CalorieRedistributionCard({
 
   return (
     <>
+      {activeContent}
       <Modal
         visible={announcementVisible}
         transparent
