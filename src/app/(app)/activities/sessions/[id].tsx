@@ -29,7 +29,9 @@ import { DECIMAL_SEPARATOR, parseDecimalInput, sanitizeDecimalInput, sanitizeInt
 import { openExercisePicker } from "@/lib/exercise-picker-bridge";
 import { getExerciseName } from "@/lib/exercise-name";
 import { cancelRestAlarm, scheduleRestAlarm } from "@/lib/rest-alarm";
+import { pickRecordSet, strengthRecordKind, type StrengthRecordKind } from "@/lib/personal-record";
 import { generateTempId } from "@/lib/temp-id";
+import type { TranslationKey } from "@/i18n/translate";
 import { SET_CONTENT_INDENT, SET_NUMBER_SIZE, SET_ROW_GAP, setLabel } from "@/lib/set-row-layout";
 import { invalidateWorkoutQueries } from "@/lib/workout-query-keys";
 import { SET_TECHNIQUE_OPTIONS } from "@/lib/workout-constants";
@@ -50,9 +52,13 @@ type SideEntry = { weight: string; reps: string; durationSec: string; setLogId: 
 
 type EntryKey = "main" | "left";
 
+type SetRecordBadge =
+  | { kind: StrengthRecordKind; weight: number; reps: number }
+  | { kind: "duration"; durationSec: number };
+
 type SessionSetRow = WorkoutSessionLayoutSet & {
   reachedFailure: boolean;
-  isNewBest: boolean;
+  newRecord: SetRecordBadge | null;
   main: SideEntry;
   left: SideEntry;
   dropRows: DropRow[];
@@ -137,6 +143,19 @@ function newLayoutSet(setNumber: number, technique: SetTechnique = "STANDARD"): 
   };
 }
 
+function recordBadgeText(record: SetRecordBadge, t: (key: TranslationKey, vars?: Record<string, string | number>) => string): string {
+  switch (record.kind) {
+    case "duration":
+      return t("activities.session.newRecordDuration", { duration: String(record.durationSec) });
+    case "weight":
+      return t("activities.session.newRecordWeight", { weight: toInputValue(record.weight) });
+    case "reps":
+      return t("activities.session.newRecordReps", { reps: String(record.reps), weight: toInputValue(record.weight) });
+    case "estimated":
+      return t("activities.session.newRecordEstimated");
+  }
+}
+
 function nextSetNumber(sets: SessionSetRow[]): number {
   return Math.max(0, ...sets.map((row) => row.setNumber)) + 1;
 }
@@ -145,7 +164,7 @@ function newAdHocSet(setNumber: number): SessionSetRow {
   return {
     ...newLayoutSet(setNumber),
     reachedFailure: false,
-    isNewBest: false,
+    newRecord: null,
     main: emptyEntry(),
     left: emptyEntry(),
     dropRows: [],
@@ -215,7 +234,7 @@ function rowFromLogs(
   return {
     ...set,
     reachedFailure: main?.reachedFailure ?? false,
-    isNewBest: false,
+    newRecord: null,
     main: entryFromLog(main),
     left: entryFromLog(left),
     dropRows: buildDropRows(exerciseId, set.setNumber, allLogs, unilateral),
@@ -450,7 +469,6 @@ function SessionExperience({
   const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
   const [finishSheetOpen, setFinishSheetOpen] = useState(false);
   const [exerciseMenuTarget, setExerciseMenuTarget] = useState<string | null>(null);
-  const [recordToast, setRecordToast] = useState<string | null>(null);
   const [restTimer, setRestTimer] = useState<{
     groupKey: string;
     exerciseName: string;
@@ -593,6 +611,51 @@ function SessionExperience({
     queryClient.setQueryData(["workout-sessions", "active"], null);
   }
 
+  function confirmedSessionEntries(exerciseId: string, excludeSetKey: string): SideEntry[] {
+    const entries: SideEntry[] = [];
+    for (const group of groups) {
+      if (group.exercise.id !== exerciseId) continue;
+      for (const row of group.sets) {
+        if (row.key === excludeSetKey || row.technique === "WARMUP") continue;
+        for (const { entryKey } of sidesFor(group.unilateral)) {
+          const entry = row[entryKey];
+          if (entry.setLogId && !entry.dirty) entries.push(entry);
+        }
+      }
+    }
+    return entries;
+  }
+
+  function detectSetRecord(
+    exerciseId: string,
+    measurementType: Exercise["measurementType"],
+    setKey: string,
+    savedLogs: SetLog[],
+  ): SetRecordBadge | null {
+    const lastPerformance = lastPerformanceByExerciseId.get(exerciseId);
+    const sessionEntries = confirmedSessionEntries(exerciseId, setKey);
+
+    if (measurementType === "DURATION") {
+      if (lastPerformance?.measurementType !== "DURATION") return null;
+      const reference = Math.max(
+        lastPerformance.maxDurationSec,
+        ...sessionEntries.map((entry) => Number(entry.durationSec) || 0),
+      );
+      const best = Math.max(...savedLogs.map((log) => log.durationSec ?? 0));
+      return best > reference ? { kind: "duration", durationSec: best } : null;
+    }
+
+    if (lastPerformance?.measurementType !== "REPS_WEIGHT" || !lastPerformance.recordSet) return null;
+    const reference = pickRecordSet([
+      lastPerformance.recordSet,
+      ...sessionEntries.map((entry) => ({ weight: parseDecimalInput(entry.weight), reps: Number(entry.reps) })),
+    ]);
+    const candidate = pickRecordSet(savedLogs.map((log) => ({ weight: log.weight ?? 0, reps: log.reps ?? 0 })));
+    if (!reference || !candidate) return null;
+    const kind = strengthRecordKind(candidate, reference);
+    return kind ? { kind, weight: candidate.weight, reps: candidate.reps } : null;
+  }
+
   const saveSetMutation = useMutation({
     mutationFn: async ({ groupKey, setKey }: { groupKey: string; setKey: string }) => {
       const group = groups.find((item) => item.key === groupKey)!;
@@ -618,28 +681,15 @@ function SessionExperience({
         updateEntry(groupKey, setKey, entryKey, { setLogId: setLog.id, dirty: false }, false);
         savedLogs.push(setLog);
       }
-      return { groupKey, setKey, savedLogs, exerciseId: group.exercise.id, measurementType, exerciseName: getExerciseName(group.exercise, locale) };
+      return { groupKey, setKey, savedLogs, exerciseId: group.exercise.id, measurementType };
     },
-    onSuccess: ({ groupKey, setKey, savedLogs, exerciseId, measurementType, exerciseName }) => {
-      const lastPerformance = lastPerformanceByExerciseId.get(exerciseId);
-      const bestDuration = Math.max(...savedLogs.map((log) => log.durationSec ?? 0));
-      const bestWeight = Math.max(...savedLogs.map((log) => log.weight ?? 0));
+    onSuccess: ({ groupKey, setKey, savedLogs, exerciseId, measurementType }) => {
       const row = groups.find((group) => group.key === groupKey)?.sets.find((item) => item.key === setKey);
-      let isNewBest = false;
-      if (row && row.technique !== "WARMUP") {
-        isNewBest =
-          measurementType === "DURATION"
-            ? lastPerformance?.measurementType === "DURATION" && bestDuration > lastPerformance.maxDurationSec
-            : lastPerformance?.measurementType === "REPS_WEIGHT" && bestWeight > lastPerformance.maxWeight;
-      }
-      updateRow(groupKey, setKey, { isNewBest });
-      if (isNewBest) {
-        setRecordToast(
-          measurementType === "DURATION"
-            ? t("activities.session.newRecordDuration", { value: String(bestDuration) })
-            : t("activities.session.newRecordWeight", { value: String(bestWeight), exercise: exerciseName }),
-        );
-      }
+      const newRecord =
+        row && row.technique !== "WARMUP"
+          ? detectSetRecord(exerciseId, measurementType, setKey, savedLogs)
+          : null;
+      updateRow(groupKey, setKey, { newRecord });
       invalidateDownstream();
       const savedGroup = groups.find((group) => group.key === groupKey);
       setLastConfirmedGroupKey(groupKey);
@@ -799,7 +849,7 @@ function SessionExperience({
               sets: group.sets.map((row) =>
                 row.key !== setKey
                   ? row
-                  : { ...row, [entryKey]: { ...row[entryKey], ...patch }, isNewBest: resetBest ? false : row.isNewBest },
+                  : { ...row, [entryKey]: { ...row[entryKey], ...patch }, newRecord: resetBest ? null : row.newRecord },
               ),
             },
       ),
@@ -1096,10 +1146,14 @@ function SessionExperience({
                           reps: String(lastPerformance.reps),
                           date: formatRecentDateLabel(new Date(lastPerformance.date), locale, t),
                         })}
-                    {" · "}
                     {lastPerformance.measurementType === "DURATION"
-                      ? t("activities.session.recordDuration", { max: String(lastPerformance.maxDurationSec) })
-                      : t("activities.session.record", { max: String(lastPerformance.maxWeight) })}
+                      ? ` · ${t("activities.session.recordDuration", { max: String(lastPerformance.maxDurationSec) })}`
+                      : lastPerformance.recordSet
+                        ? ` · ${t("activities.session.record", {
+                            weight: toInputValue(lastPerformance.recordSet.weight),
+                            reps: String(lastPerformance.recordSet.reps),
+                          })}`
+                        : ""}
                   </AppText>
                 )}
               </View>
@@ -1256,11 +1310,11 @@ function SessionExperience({
                         </AppText>
                       )}
 
-                      {row.isNewBest && (
+                      {row.newRecord && (
                         <View className="flex-row items-center gap-1" style={{ paddingLeft: SET_CONTENT_INDENT }}>
                           <Trophy size={14} color={colors.primary} />
                           <AppText variant="caption" color="primary">
-                            {group.exercise.measurementType === "DURATION" ? t("activities.session.newBestDuration") : t("activities.session.newBest")}
+                            {recordBadgeText(row.newRecord, t)}
                           </AppText>
                         </View>
                       )}
@@ -1297,15 +1351,6 @@ function SessionExperience({
           onPress={handleFinishClick}
         />
       </View>
-
-      {recordToast && (
-        <View style={{ bottom: insetsBottom + 90 }} className="absolute inset-x-4 flex-row items-center gap-1.5 rounded-md bg-foreground px-3 py-2.5">
-          <Trophy size={16} color={colors.background} />
-          <AppText variant="bodySm" color="background" className="flex-1">
-            {recordToast}
-          </AppText>
-        </View>
-      )}
 
       <BottomSheet open={menuOpen} onOpenChange={setMenuOpen}>
         <Pressable

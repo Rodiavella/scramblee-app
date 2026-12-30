@@ -105,5 +105,11 @@ export type Exercise = {
 };
 
 export type ExerciseLastPerformance =
-  | { measurementType: "REPS_WEIGHT"; weight: number; reps: number; date: string; maxWeight: number }
+  | {
+      measurementType: "REPS_WEIGHT";
+      weight: number;
+      reps: number;
+      date: string;
+      recordSet: { weight: number; reps: number } | null;
+    }
   | { measurementType: "DURATION"; durationSec: number; date: string; maxDurationSec: number };
